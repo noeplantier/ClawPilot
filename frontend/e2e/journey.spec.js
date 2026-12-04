@@ -853,3 +853,31 @@ test("a one-off e-mail is linked to a lead: an unknown address is explained, a l
   expect(sent).toMatchObject({ to: "contact@chez-marcel.example", subject: "Bonjour" });
   expect(sent.lead_id).toMatch(/^[0-9a-f-]{36}$/); // the footer's unsubscribe link belongs to this lead
 });
+
+test("the sales pipeline: a lead dragged to another stage is saved, and survives a reload", async ({ page }) => {
+  await register(page);
+  const token = await page.evaluate(() => localStorage.getItem("outreachos_token"));
+  const headers = { authorization: `Bearer ${token}` };
+  const created = await page.request.post(`${API}/api/leads`, { headers, data: { full_name: "Garage Martin", company: "Garage Martin", email: "garage@martin.example" } });
+  const lead = await created.json();
+  await page.goto("/app/leads?view=pipeline");
+  const card = page.getByTestId(`pipeline-card-${lead.id}`);
+  await expect(card).toBeVisible();
+  await expect(page.getByTestId("pipeline-count-new")).toHaveText("1");
+  // A real mouse gesture (press, move step by step, release): HTML5 drag and drop as a person does it.
+  const from = await card.boundingBox();
+  const to = await page.getByTestId("pipeline-col-contacted").boundingBox();
+  await page.mouse.move(from.x + 20, from.y + 10);
+  await page.mouse.down();
+  for (let i = 1; i <= 15; i++) await page.mouse.move(from.x + 20 + ((to.x + to.width / 2 - from.x - 20) * i) / 15, from.y + 10 + ((to.y + 80 - from.y - 10) * i) / 15);
+  await page.mouse.up();
+  await expect(page.getByTestId("pipeline-count-contacted")).toHaveText("1");
+  await page.reload();
+  await expect(page.getByTestId("pipeline-count-contacted")).toHaveText("1");
+  await expect(page.getByTestId("pipeline-count-new")).toHaveText("0");
+  const saved = await (await page.request.get(`${API}/api/leads/${lead.id}`, { headers })).json();
+  expect(saved.stage).toBe("contacted");
+  // The keyboard way: its « Déplacer vers » menu.
+  await page.getByTestId(`pipeline-move-${lead.id}`).selectOption("proposal");
+  await expect(page.getByTestId("pipeline-count-proposal")).toHaveText("1");
+});

@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from db.models.lead import LEAD_STAGES
 from db.session import get_db_session
 from deps import get_current_user
 from repositories import activity_repo, agent_repo, campaign_repo, lead_repo, outreach_repo
@@ -29,7 +30,7 @@ async def overview(
 
     # Pipeline breakdown (leads now live in Postgres — see repositories/lead_repo.py)
     counts = await lead_repo.pipeline_breakdown(session, account_id)
-    pipeline = {s: 0 for s in ["new", "contacted", "engaged", "qualified", "won", "lost"]}
+    pipeline = {s: 0 for s in LEAD_STAGES}
     pipeline.update(counts)
 
     # Timeseries last 14 days — real counts from outreach_events (replaces the

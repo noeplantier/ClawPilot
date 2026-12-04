@@ -4,8 +4,10 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
 import {
-  Plus, MagnifyingGlass, Envelope, Phone, Trash, Table, Sparkle, X, UploadSimple, PaperPlaneTilt, MapTrifold,
+  Plus, MagnifyingGlass, Envelope, Phone, Trash, Table, Sparkle, X, UploadSimple, PaperPlaneTilt, MapTrifold, Kanban,
 } from "@phosphor-icons/react";
+import PipelineBoard from "@/components/crm/PipelineBoard";
+import { PIPELINE, moveLead, stageMeta } from "@/lib/crmFormat";
 import AIComposerModal from "@/components/AIComposerModal";
 import BulkLeadsModal from "@/components/BulkLeadsModal";
 import BatchComposerModal from "@/components/BatchComposerModal";
@@ -21,21 +23,18 @@ import { readPref, writePref } from "@/lib/uiPrefs";
 // Where a prospect from discovery (map, sources, import) stands in the human review; a CRM lead has none.
 const REVIEW_LABEL = { pending: "to review", approved: "approved", rejected: "rejected" };
 const REVIEW_CHIP = { pending: "chip-warn", approved: "chip-success", rejected: "chip-danger" };
-// The views of the CRM, drawn like the review tabs of Prospects. No separate pipeline: each lead's stage is a column of the CRM,
-// and an old « ?view=kanban » link opens the CRM itself.
+// The views of the CRM, drawn like the review tabs of Prospects: the list, the sales pipeline (an old « ?view=kanban » link
+// opens it too) and the one map.
 const VIEWS = [
   { key: "table", label: "CRM", Icon: Table },
+  { key: "pipeline", label: "Pipeline", Icon: Kanban },
   { key: "map", label: "Map", Icon: MapTrifold },
 ];
-const STAGES = ["new", "contacted", "engaged", "qualified", "won", "lost"];
-const STAGE_COLORS = {
-  new: "#9B74FA", contacted: "#94A3B8", engaged: "#C4B5FD",
-  qualified: "#F59E0B", won: "#10B981", lost: "#EF4444",
-};
 
 export default function Leads() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const view = searchParams.get("view") === "map" ? "map" : "table";
+  const rawView = searchParams.get("view");
+  const view = rawView === "map" ? "map" : rawView === "pipeline" || rawView === "kanban" ? "pipeline" : "table";
   const [search, setSearch] = useState("");
   const [lane, setLane] = useState("all"); // heat filter: all | top | hot | warm | cold
   const [showEmpty, setShowEmpty] = useState(() => readPref("leads.showEmpty", false)); // leads with no e-mail, phone or website
@@ -151,9 +150,18 @@ export default function Leads() {
     return () => { stopped = true; clearTimeout(timer); };
   }, [activeJobId, liveReload]);
 
+  const [moved, setMoved] = useState({}); // optimistic stages, until the server's list replaces them
   const updateStage = async (id, stage) => {
-    await api.patch(`/leads/${id}`, { stage });
-    load();
+    setMoved((m) => ({ ...m, [id]: stage }));
+    try {
+      await api.patch(`/leads/${id}`, { stage });
+      toast.success(`Étape : ${stageMeta(stage).label}`);
+    } catch {
+      toast.error("L'étape n'a pas pu être enregistrée : le lead reste où il était.");
+    } finally {
+      setMoved((m) => { const n = { ...m }; delete n[id]; return n; });
+      load();
+    }
   };
 
   const remove = async (id) => {
@@ -283,6 +291,9 @@ export default function Leads() {
         </div>
       )}
 
+        {view === "pipeline" ? (
+          <PipelineBoard leads={Object.entries(moved).reduce((list, [id, stage]) => moveLead(list, id, stage), leads)} onMove={updateStage} onOpen={setDetailLeadId} />
+        ) : (
         <div className="surface overflow-hidden overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-white/[0.04] border-b border-border">
@@ -355,12 +366,11 @@ export default function Leads() {
                     <select
                       value={l.stage}
                       onChange={(e) => updateStage(l.id, e.target.value)}
-                      className="bg-transparent border border-border rounded px-2 py-1 text-xs font-mono uppercase"
-                      style={{ color: STAGE_COLORS[l.stage] }}
-                      aria-label={`Stage of ${l.full_name}`}
+                      className="bg-transparent border border-border rounded px-2 py-1 text-xs"
+                      aria-label={`Étape de ${l.full_name}`}
                       data-testid={`stage-select-${l.id}`}
                     >
-                      {STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
+                      {PIPELINE.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
                     </select>
                   </td>
                   <td className="p-3"><HeatBadge heat={l.heat} /></td>
@@ -402,6 +412,7 @@ export default function Leads() {
             </tbody>
           </table>
         </div>
+        )}
 
       {showCreate && <CreateLead onClose={() => setShowCreate(false)} onSaved={() => { setShowCreate(false); load(); }} />}
       <BulkLeadsModal open={showBulk} onClose={() => setShowBulk(false)} onDone={load} />

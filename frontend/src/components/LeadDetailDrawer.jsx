@@ -7,10 +7,7 @@ import {
   ClockCounterClockwise, Plus, Trash, Check, CircleNotch, WhatsappLogo, PaperPlaneTilt,
 } from "@phosphor-icons/react";
 
-const STAGE_COLORS = {
-  new: "#9B74FA", contacted: "#94A3B8", engaged: "#C4B5FD",
-  qualified: "#F59E0B", won: "#10B981", lost: "#EF4444",
-};
+import { stageMeta } from "@/lib/crmFormat";
 const CONSENT_CHIP = {
   opted_in: "chip-success", opted_out: "chip-danger", unknown: "chip",
 };
@@ -62,7 +59,7 @@ export default function LeadDetailDrawer({ open, leadId, onClose, onUpdate }) {
         >
           <div className="sticky top-0 bg-card border-b border-border px-6 py-4 flex items-center justify-between z-10">
             <div>
-              <div className="mono-accent" style={{ color: STAGE_COLORS[lead.stage] }}>/// lead · {lead.stage}</div>
+              <div className="mono-accent">/// lead · {stageMeta(lead.stage).label}</div>
               <h2 className="text-2xl font-black tracking-tighter text-foreground">{lead.full_name}</h2>
             </div>
             <button onClick={onClose} className="text-soft hover:text-brand-lilac" data-testid="close-lead-drawer">

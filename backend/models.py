@@ -56,7 +56,7 @@ class TokenOut(BaseModel):
 
 
 # ------------------------ Leads / CRM ------------------------
-LeadStage = Literal["new", "contacted", "engaged", "qualified", "won", "lost"]
+LeadStage = Literal["new", "qualified", "contacted", "replied", "meeting", "proposal", "won", "lost"]
 
 
 ConsentStatus = Literal["opted_in", "opted_out", "unknown"]
