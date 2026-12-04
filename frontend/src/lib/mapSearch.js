@@ -6,12 +6,12 @@ export const MAX_LON_SPAN = 0.3;
 export const MAX_SITES_CHECKED = 25;
 export const CATEGORY_LABELS = {
   restaurants: "Restaurants, cafés, bars",
-  bakeries: "Bakeries, pastry",
-  beauty: "Hairdressers, beauty",
-  hotels: "Hotels, guest houses",
-  shops: "Shops",
-  crafts: "Crafts",
-  offices: "Offices (law, accounting, real estate…)",
+  bakeries: "Boulangeries, pâtisseries",
+  beauty: "Coiffure, beauté",
+  hotels: "Hôtels, chambres d'hôtes",
+  shops: "Commerces",
+  crafts: "Artisans",
+  offices: "Bureaux (droit, comptabilité, immobilier…)",
 };
 
 export const areaTooLarge = (b) => b.north - b.south > MAX_LAT_SPAN || b.east - b.west > MAX_LON_SPAN;
@@ -23,10 +23,10 @@ export function summarize(places) {
 }
 
 export function summaryText(places, truncated) {
-  if (places.length === 0) return "No named place with published data in this area.";
+  if (places.length === 0) return "Aucun lieu nommé avec des données publiées dans cette zone.";
   const s = summarize(places);
-  const more = truncated ? " The area holds more places than the display limit: zoom in to see the rest." : "";
-  return `${s.total} place${s.total === 1 ? "" : "s"}: ${s.email} with a published e-mail, ${s.phone} with a phone, ${s.website} with a website.${more}`;
+  const more = truncated ? " La zone contient plus de lieux que la limite d'affichage : zoomez pour voir le reste." : "";
+  return `${s.total} lieu${s.total === 1 ? "" : "x"} : ${s.email} avec un e-mail publié, ${s.phone} avec un téléphone, ${s.website} avec un site web.${more}`;
 }
 
 // Rows for POST /prospect-imports (JSON): exactly the published fields, plus the position.
@@ -42,7 +42,7 @@ export const markerColor = (p) => (p.email ? "#15803D" : p.phone || p.website ? 
 
 // The organisation's own prospects on the map: colour = where they stand in the review, never a score.
 export const STATUS_COLOR = { pending: "#2563EB", approved: "#15803D", rejected: "#991B1B" };
-export const STATUS_LABEL = { pending: "to review", approved: "approved", rejected: "rejected" };
+export const STATUS_LABEL = { pending: "à relire", approved: "approuvé", rejected: "rejeté" };
 
 // The map draws only the prospects the server qualified (`map_ready`: e-mail, phone, address and position on a fresh source,
 // a fit score; a website is never required). The page never recomputes that: the server decides before any limit.
@@ -60,13 +60,13 @@ export const reachablePlace = (p) => Boolean(p && p.phone && p.email);
 export function readySummary(mine) {
   const ready = readyOnly(mine);
   if (ready.length === 0) {
-    return "No qualified prospect on the map yet: the incomplete ones wait in Leads, to enrich.";
+    return "Aucun prospect qualifié sur la carte pour l'instant : les incomplets attendent dans Leads › À traiter.";
   }
   const plural = (n) => (n === 1 ? "" : "s");
   const hot = ready.filter(isHot).length;
   const sites = ready.filter((p) => p.has_website).length;
-  const intent = hot > 0 ? `${hot} hot (observed intent)` : "none hot: no commercial intent observed";
-  return `${ready.length} qualified prospect${plural(ready.length)} with e-mail, phone and address, ${sites} with a website, ${intent}.`;
+  const intent = hot > 0 ? `${hot} Hot (intention observée)` : "aucun Hot : aucune intention commerciale observée";
+  return `${ready.length} prospect${plural(ready.length)} qualifié${plural(ready.length)} avec e-mail, téléphone et adresse, ${sites} avec un site web, ${intent}.`;
 }
 
 // Room to keep free around the map for the floating panels, as Leaflet's [x, y] auto-pan paddings: a popup never opens under

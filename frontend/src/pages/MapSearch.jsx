@@ -343,12 +343,12 @@ function MapView({ canImport }) {
     const { ids, excluded } = campaignPick(ready, picked);
     setStarting(true);
     try {
-      const c = await campaignsApi.create({ name: `Map selection ${new Date().toISOString().slice(0, 10)}`, goal: "Prospects chosen on the map" });
+      const c = await campaignsApi.create({ name: `Sélection carte ${new Date().toISOString().slice(0, 10)}`, goal: "Prospects choisis sur la carte" });
       await campaignsApi.assign(c.id, ids);
-      toast.success(`Campaign created with ${ids.length} approved prospect${ids.length === 1 ? "" : "s"}${excluded ? ` (${excluded} not approved, left out)` : ""}. Nothing is sent: open it to add steps.`);
+      toast.success(`Campagne créée avec ${ids.length} prospect${ids.length === 1 ? "" : "s"} approuvé${ids.length === 1 ? "" : "s"}${excluded ? ` (${excluded} non approuvé${excluded === 1 ? "" : "s"}, laissé${excluded === 1 ? "" : "s"} de côté)` : ""}. Rien n'est envoyé : ouvrez-la pour ajouter les étapes.`);
       navigate(`/app/campaigns?campaign=${c.id}`); // the new draft opens at once
     } catch (e) {
-      toast.error(`${describeApiError(e)} The campaign was created empty: nothing was assigned.`);
+      toast.error(`${describeApiError(e)} La campagne a été créée vide : aucun prospect n'y a été ajouté.`);
     } finally {
       setStarting(false);
     }
@@ -406,7 +406,7 @@ function MapView({ canImport }) {
     if (pullRef.current) pullRef.current();
     setSelected((s) => { const n = new Set(s); n.delete(place.external_id); return n; });
   }, []);
-  const addOff = canImport ? null : "Adding places is off: set FEATURE_PROSPECT_IMPORT=true on the server.";
+  const addOff = canImport ? null : "L'ajout de lieux est désactivé : activez FEATURE_PROSPECT_IMPORT=true sur le serveur.";
   const openPlace = (p) => {
     map.current.flyTo([p.lat, p.lon], 18, { duration: 0.8 });
     const marker = markers.current.get(p.external_id);
@@ -471,13 +471,13 @@ function MapView({ canImport }) {
 
   return (
     <div ref={root} className={`map-stage ${night ? "" : "map-classic"} relative w-full h-[calc(100svh-11rem)] md:h-full min-h-0 md:min-h-[28rem] overflow-hidden`} data-testid="map-page" data-look={night ? "night" : "classic"}>
-      <div ref={el} className="absolute inset-0 z-0" data-testid="map" aria-label="Interactive map" />
+      <div ref={el} className="absolute inset-0 z-0" data-testid="map" aria-label="Carte interactive" />
       {/* decorative head-up display: vignette and corner brackets (aria-hidden), a radar sweep while a search is running, the position readout */}
       <div className="map-hud-vignette" aria-hidden="true" />
       {night && ["tl", "tr", "bl", "br"].map((c) => <span key={c} className={`map-hud-corner ${c}`} aria-hidden="true" />)}
       {busy && (
         <div className="map-scan" aria-hidden="true" data-testid="map-scan">
-          <span className="map-scan-label">ASKING OPENSTREETMAP…</span>
+          <span className="map-scan-label">INTERROGATION D&apos;OPENSTREETMAP…</span>
         </div>
       )}
       {!overlaysHidden && <MapHud center={center} zoom={zoom} busy={busy} tooLarge={tooLarge} />}
@@ -486,15 +486,15 @@ function MapView({ canImport }) {
       {openProspect && createPortal(<ProspectPreview key={`${openProspect.id}:${openProspect.stage || ""}`} prospect={openProspect} onMoved={onStageMoved} />, hostFor(`mine:${openProspect.id}`))}
 
       {/* always visible: hide every panel to see the whole map, or go full screen */}
-      <div className={`absolute z-[503] top-3 right-3 md:left-1/2 md:right-auto md:-translate-x-1/2 flex gap-1 p-1 ${GLASS} !rounded-full`} role="toolbar" aria-label="Map view">
-        <button className="btn-ghost !rounded-full !px-3 !py-1 text-xs" onClick={() => setOverlaysHidden((v) => !v)} aria-pressed={overlaysHidden} title="Hide or show every panel (H)" data-testid="map-hide-panels">
-          {overlaysHidden ? <Eye size={14} /> : <EyeSlash size={14} />} {overlaysHidden ? "SHOW PANELS" : "FULL MAP"}
+      <div className={`absolute z-[503] top-3 right-3 md:left-1/2 md:right-auto md:-translate-x-1/2 flex gap-1 p-1 ${GLASS} !rounded-full`} role="toolbar" aria-label="Affichage de la carte">
+        <button className="btn-ghost !rounded-full !px-3 !py-1 text-xs" onClick={() => setOverlaysHidden((v) => !v)} aria-pressed={overlaysHidden} title="Masquer ou afficher les panneaux (H)" data-testid="map-hide-panels">
+          {overlaysHidden ? <Eye size={14} /> : <EyeSlash size={14} />} {overlaysHidden ? "AFFICHER LES PANNEAUX" : "CARTE SEULE"}
         </button>
         <button className="btn-ghost !rounded-full !px-2 !py-1" onClick={() => setNight((v) => { writePref("map.night", !v); return !v; })} aria-pressed={night}
-          aria-label={night ? "Switch to the classic map" : "Switch to the night map"} title={night ? "Classic map" : "Night map"} data-testid="map-look">
+          aria-label={night ? "Passer à la carte classique" : "Passer à la carte de nuit"} title={night ? "Carte classique" : "Carte de nuit"} data-testid="map-look">
           {night ? <Sun size={14} /> : <Moon size={14} />}
         </button>
-        <button className="btn-ghost !rounded-full !px-2 !py-1" onClick={toggleFull} aria-label={full ? "Leave full screen" : "Full screen"} data-testid="map-fullscreen">
+        <button className="btn-ghost !rounded-full !px-2 !py-1" onClick={toggleFull} aria-label={full ? "Quitter le plein écran" : "Plein écran"} data-testid="map-fullscreen">
           {full ? <ArrowsIn size={14} /> : <ArrowsOut size={14} />}
         </button>
       </div>
@@ -532,7 +532,7 @@ function MapView({ canImport }) {
             <section className="p-4 space-y-3" aria-label="Zone et critères">
               <h2 className="eyebrow" data-testid="map-step-zone">1 · Zone</h2>
               <CityBox stats={cityStats} positions={positions} onPick={goTo} />
-              <div className="flex gap-1.5 flex-wrap" role="group" aria-label="Business category">
+              <div className="flex gap-1.5 flex-wrap" role="group" aria-label="Catégorie d'établissement">
                 {Object.entries(CATEGORY_LABELS).map(([k, v]) => (
                   <button key={k} onClick={() => setCategory(k)} aria-pressed={category === k} data-testid={`map-cat-${k}`}
                     className={`px-3 py-1 rounded-full text-xs border transition-colors ${category === k ? "bg-brand-violet text-white border-brand-violet" : "bg-card border-border hover:bg-white/[0.04]"}`}>
@@ -542,7 +542,7 @@ function MapView({ canImport }) {
               </div>
               <label className="flex items-center gap-2 text-xs" data-testid="map-mine-toggle">
                 <input type="checkbox" checked={showMine} onChange={(e) => setShowMine(e.target.checked)} />
-                <span><b>Qualified prospects</b> (squares) — {readySummary(mine)}</span>
+                <span><b>Prospects qualifiés</b> (carrés) — {readySummary(mine)}</span>
               </label>
               {mine.length > 0 && showMine && (
                 <p className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-soft" data-testid="map-legend">
@@ -588,7 +588,7 @@ function MapView({ canImport }) {
                     {hasFilter(filter) && <button className="underline" onClick={() => { setFilter(EMPTY_FILTER); setGroup(null); }} data-testid="filter-clear">Effacer</button>}
                   </div>
                   <p className="text-[11px] text-soft" data-testid="map-updated" aria-live="polite">
-                    {stale ? "Update failed: showing the last data. " : ""}{updatedAt ? `Updated ${updatedAt.toLocaleTimeString()} · live, every 2 to 10 s` : "Loading…"}
+                    {stale ? "Échec de la mise à jour : dernières données affichées. " : ""}{updatedAt ? `Mis à jour à ${updatedAt.toLocaleTimeString("fr-FR")} · en direct, toutes les 2 à 10 s` : "Chargement…"}
                   </p>
                 </div>
               )}
@@ -602,10 +602,10 @@ function MapView({ canImport }) {
               {job && job.status === "failed" && (
                 <div role="alert" className="text-sm text-red-300 space-y-2" data-testid="map-job-failed">
                   <p>{job.error}</p>
-                  <p className="text-[11px] text-soft">Code: {job.error_code}. This search is saved with its error.</p>
+                  <p className="text-[11px] text-soft">Code : {job.error_code}. Cette recherche est enregistrée avec son erreur.</p>
                   {canRetryInBrowser(job) && (
                     <button className="btn-ghost" onClick={retryInBrowser} disabled={retrying} data-testid="map-retry-browser">
-                      {retrying ? "ASKING OPENSTREETMAP…" : "RETRY FROM MY BROWSER"}
+                      {retrying ? "INTERROGATION D'OPENSTREETMAP…" : "RÉESSAYER DEPUIS MON NAVIGATEUR"}
                     </button>
                   )}
                 </div>
@@ -616,8 +616,8 @@ function MapView({ canImport }) {
             {/* 3 · the results of the search: what was found, what is reachable, what was left out and why */}
             {!result ? (
               <section className="p-4 border-t border-border" data-testid="map-empty">
-                <h2 className="font-display text-lg font-bold">Nothing searched yet</h2>
-                <p className="text-sm text-soft mt-1">Move the map to a town, choose a category and press “Rechercher dans cette zone”.</p>
+                <h2 className="font-display text-lg font-bold">Aucune recherche pour l&apos;instant</h2>
+                <p className="text-sm text-soft mt-1">Placez la carte sur une ville, choisissez une catégorie et cliquez sur « Rechercher dans cette zone ».</p>
               </section>
             ) : (
               <section className="border-t border-border" data-testid="map-results" aria-label="Résultats de la recherche">
@@ -627,23 +627,23 @@ function MapView({ canImport }) {
                   <p className="text-sm" data-testid="map-summary">{summaryText(places, result.truncated)}</p>
                   <label className="flex items-center gap-2 text-xs" data-testid="map-found-toggle">
                     <input type="checkbox" checked={showAllFound} onChange={(e) => setShowAllFound(e.target.checked)} />
-                    <span>{found.length} of {places.length} shown: only places with a published phone and e-mail. Tick to show all of them.</span>
+                    <span>{found.length} sur {places.length} affichés : seulement les lieux avec un téléphone et un e-mail publiés. Cochez pour tout afficher.</span>
                   </label>
                   {found.length > 0 && (
                     <div className="flex gap-2 flex-wrap">
                       <button className="btn-ghost" onClick={() => setSelected(new Set(found.map((p) => p.external_id)))} data-testid="map-select-all">TOUT SÉLECTIONNER ({found.length})</button>
-                      <button className="btn-ghost" onClick={() => setSelected(new Set(found.filter((p) => p.email).map((p) => p.external_id)))} data-testid="map-select-email">ONLY WITH E-MAIL</button>
-                      <button className="btn-ghost" onClick={() => setSelected(new Set())}>NONE</button>
+                      <button className="btn-ghost" onClick={() => setSelected(new Set(found.filter((p) => p.email).map((p) => p.external_id)))} data-testid="map-select-email">AVEC E-MAIL SEULEMENT</button>
+                      <button className="btn-ghost" onClick={() => setSelected(new Set())}>AUCUN</button>
                     </div>
                   )}
                 </div>
                 <ul className="divide-y divide-border px-4 pb-2">
                   {found.map((p) => (
                     <li key={p.external_id} className="py-2 flex gap-2 items-start text-sm">
-                      <input type="checkbox" checked={selected.has(p.external_id)} onChange={() => toggle(p.external_id)} aria-label={`Select ${p.name}`} className="mt-1" />
-                      <button className="text-left min-w-0 flex-1" onClick={() => openPlace(p)} data-testid="place-row" title="Show on the map and add to the CRM">
+                      <input type="checkbox" checked={selected.has(p.external_id)} onChange={() => toggle(p.external_id)} aria-label={`Sélectionner ${p.name}`} className="mt-1" />
+                      <button className="text-left min-w-0 flex-1" onClick={() => openPlace(p)} data-testid="place-row" title="Voir sur la carte et ajouter au CRM">
                         <span className="font-medium block truncate">{p.name}</span>
-                        <span className="block text-xs text-soft truncate">{p.email || p.phone || "no contact published"}</span>
+                        <span className="block text-xs text-soft truncate">{p.email || p.phone || "aucun contact publié"}</span>
                       </button>
                     </li>
                   ))}
@@ -655,7 +655,7 @@ function MapView({ canImport }) {
                 <ImportPanel selected={chosen} onDone={() => setSelected(new Set())} onRefresh={() => pullRef.current && pullRef.current()} open={importOpen} onToggle={() => setImportOpen((v) => !v)} onClose={() => setSelected(new Set())} />
               </div>
             )}
-            {!canImport && result && <p className="p-3 text-xs text-amber-300 border-t border-border" data-testid="map-import-off">Importing is off: set FEATURE_PROSPECT_IMPORT=true to import the selection.</p>}
+            {!canImport && result && <p className="p-3 text-xs text-amber-300 border-t border-border" data-testid="map-import-off">L&apos;import est désactivé : activez FEATURE_PROSPECT_IMPORT=true pour importer la sélection.</p>}
             {/* your qualified prospects on the map (squares), with their filters and the quick campaign */}
             {mine.length > 0 && showMine && (
               <section className="p-4 border-t border-border" data-testid="map-mine-list" aria-label="Prospects qualifiés">
@@ -667,7 +667,7 @@ function MapView({ canImport }) {
                 <ul className="divide-y divide-border">
                   {list.map((p) => (
                     <li key={p.id} className="py-1.5 flex gap-2 items-start text-sm" data-testid="mine-row">
-                      <input type="checkbox" checked={picked.has(p.id)} onChange={() => togglePick(p.id)} aria-label={`Select ${p.name}`} className="mt-1" />
+                      <input type="checkbox" checked={picked.has(p.id)} onChange={() => togglePick(p.id)} aria-label={`Sélectionner ${p.name}`} className="mt-1" />
                       <button className="text-left min-w-0 flex-1" onClick={() => map.current.flyTo([p.lat, p.lon], 17, { duration: 1 })}>
                         <span className="font-medium block truncate">{p.name}</span>
                         <span className="block text-xs text-soft truncate">{p.priority === "hot" ? "Hot · " : ""}{p.stage ? `${stageMeta(p.stage).label} · ` : ""}{p.heat ? `chaleur ${p.heat.value} · ` : ""}{REVIEW_LABEL[p.review_status] || p.review_status} · {p.score === null || p.score === undefined ? "non noté" : `score ${p.score}`}{p.city ? ` · ${p.city}` : ""}</span>
@@ -682,10 +682,10 @@ function MapView({ canImport }) {
                 </ul>
                 {!group && shown.length > list.length && <p className="text-xs text-soft mt-1">Les {list.length} premiers sur {shown.length} : cliquez un groupe ou filtrez pour affiner.</p>}
                 <button className="btn-ink w-full justify-center mt-2" disabled={starting || pickInfo.ids.length === 0} onClick={startCampaign} data-testid="start-campaign">
-                  {starting ? "CREATING…" : `START CAMPAIGN (${pickInfo.ids.length})`}
+                  {starting ? "CRÉATION…" : `CRÉER UNE CAMPAGNE (${pickInfo.ids.length})`}
                 </button>
                 <p className="text-[11px] text-soft mt-1" data-testid="start-campaign-note">
-                  {picked.size === 0 ? "Tick prospects to start a campaign. Only approved ones can join; nothing is sent until you add steps and launch." : pickInfo.excluded > 0 ? `${pickInfo.excluded} selected prospect${pickInfo.excluded === 1 ? " is" : "s are"} not approved and will be left out.` : "Creates a draft campaign: nothing is sent."}
+                  {picked.size === 0 ? "Cochez des prospects pour créer une campagne. Seuls les approuvés y entrent ; rien ne part avant que vous ajoutiez les étapes et lanciez." : pickInfo.excluded > 0 ? `${pickInfo.excluded} prospect${pickInfo.excluded === 1 ? " sélectionné n'est pas approuvé et sera laissé" : "s sélectionnés ne sont pas approuvés et seront laissés"} de côté.` : "Crée une campagne en brouillon : rien n'est envoyé."}
                 </p>
               </section>
             )}
@@ -708,7 +708,7 @@ function MapView({ canImport }) {
       )}
       {!overlaysHidden && (
         <p className="absolute z-[400] bottom-1 left-40 text-[10px] text-foreground/80 bg-void-surface/85 px-2 rounded-full pointer-events-none hidden lg:block">
-          Square: qualified prospects, with e-mail, phone and address (blue to review, green approved; a ring marks an observed intent) · round: places found by the search with a published phone and e-mail (green e-mail, amber phone/site, grey name) · click a pin to add it to the CRM · double-click to select several · H: hide panels
+          Carré : prospect qualifié (violet ; ambre = Hot, intention observée) · clic : aperçu relié au CRM · rond : lieu trouvé par la recherche (vert : e-mail, ambre : téléphone ou site, gris : nom seul) · clic : l&apos;ajouter au CRM · double-clic : sélection multiple · H : masquer les panneaux
         </p>
       )}
     </div>
@@ -727,19 +727,19 @@ export default function MapSearch() {
         <div className="eyebrow">Prospection</div>
         <h1 className="mt-3 text-4xl font-bold tracking-tight leading-[1.15]">Carte</h1>
         <p className="text-soft mt-1 max-w-3xl">
-          Find real local businesses on the map, with the phone, e-mail and website their OpenStreetMap contributors published.
-          Free, no key. <Link to="/app/prospects/import" className="underline">Import a list instead</Link>
+          Trouvez de vrais établissements locaux sur la carte, avec le téléphone, l&apos;e-mail et le site publiés par les contributeurs OpenStreetMap.
+          Gratuit, sans clé. <Link to="/app/prospects/import" className="underline">Importer une liste à la place</Link>
         </p>
       </div>
-      {page.loading && !page.data && <LoadingBlock label="Loading…" />}
+      {page.loading && !page.data && <LoadingBlock label="Chargement…" />}
       {page.error && <ErrorBlock message={page.error} onRetry={page.reload} />}
       {page.data && !flags.external_sources && (
-        <EmptyBlock title="Map search is switched off" testId="map-disabled">
-          <p>Set <code>FEATURE_EXTERNAL_SOURCES=true</code> on the server to allow reading OpenStreetMap, then redeploy.</p>
+        <EmptyBlock title="La recherche sur la carte est désactivée" testId="map-disabled">
+          <p>Activez <code>FEATURE_EXTERNAL_SOURCES=true</code> sur le serveur pour autoriser la lecture d&apos;OpenStreetMap, puis redéployez.</p>
         </EmptyBlock>
       )}
       {page.data && flags.external_sources && !canDecide(user) && (
-        <EmptyBlock title="Owners and admins only" testId="map-forbidden"><p>Ask an owner or admin to search the map.</p></EmptyBlock>
+        <EmptyBlock title="Réservé aux propriétaires et administrateurs" testId="map-forbidden"><p>Demandez à un propriétaire ou un administrateur de lancer la recherche.</p></EmptyBlock>
       )}
     </div>
   );

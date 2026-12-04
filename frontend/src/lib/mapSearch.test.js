@@ -12,9 +12,9 @@ test("the area limits mirror the API", () => {
 
 test("counts are exact and a missing value is not invented", () => {
   expect(summarize([A, B, C])).toEqual({ total: 3, email: 1, phone: 2, website: 1 });
-  expect(summaryText([A, B, C], false)).toBe("3 places: 1 with a published e-mail, 2 with a phone, 1 with a website.");
-  expect(summaryText([], false)).toBe("No named place with published data in this area.");
-  expect(summaryText([A], true)).toContain("zoom in");
+  expect(summaryText([A, B, C], false)).toBe("3 lieux : 1 avec un e-mail publié, 2 avec un téléphone, 1 avec un site web.");
+  expect(summaryText([], false)).toBe("Aucun lieu nommé avec des données publiées dans cette zone.");
+  expect(summaryText([A], true)).toContain("zoomez pour voir le reste");
 });
 
 test("import rows carry only what was published, and the position", () => {
@@ -39,10 +39,10 @@ test("only the prospects the server qualified are drawn, and the summary counts 
   expect(readyOnly(mine).map((p) => p.id)).toEqual(["1", "2"]);
   expect(isHot(mine[0])).toBe(true);
   expect(isHot(mine[1])).toBe(false); // qualified is not hot: only an observed, sourced intent makes a prospect hot
-  expect(readySummary(mine)).toBe("2 qualified prospects with e-mail, phone and address, 1 with a website, 1 hot (observed intent).");
-  expect(readySummary([mine[1]])).toBe("1 qualified prospect with e-mail, phone and address, 0 with a website, none hot: no commercial intent observed.");
-  expect(readySummary([mine[2], mine[3]])).toBe("No qualified prospect on the map yet: the incomplete ones wait in Leads, to enrich.");
-  expect(readySummary([])).toBe("No qualified prospect on the map yet: the incomplete ones wait in Leads, to enrich.");
+  expect(readySummary(mine)).toBe("2 prospects qualifiés avec e-mail, téléphone et adresse, 1 avec un site web, 1 Hot (intention observée).");
+  expect(readySummary([mine[1]])).toBe("1 prospect qualifié avec e-mail, téléphone et adresse, 0 avec un site web, aucun Hot : aucune intention commerciale observée.");
+  expect(readySummary([mine[2], mine[3]])).toBe("Aucun prospect qualifié sur la carte pour l'instant : les incomplets attendent dans Leads › À traiter.");
+  expect(readySummary([])).toBe("Aucun prospect qualifié sur la carte pour l'instant : les incomplets attendent dans Leads › À traiter.");
 });
 
 describe("panelPadding", () => {
@@ -94,7 +94,7 @@ describe("hot is the server's observed intent, never a score", () => {
     const scored = { ...base, priority: "qualified", score: 96, heat: { tier: "hot", value: 96 } };
     expect(isHot(scored)).toBe(false);
     expect(classifyProspect(scored).tier).not.toBe("HOT");
-    expect(readySummary([{ ...scored, map_ready: true, has_website: true }])).toContain("none hot");
+    expect(readySummary([{ ...scored, map_ready: true, has_website: true }])).toContain("aucun Hot");
   });
   it("the server's priority makes it hot, whatever the score", () => {
     const intent = { ...base, priority: "hot", score: 10 };

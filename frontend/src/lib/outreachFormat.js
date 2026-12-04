@@ -316,14 +316,14 @@ export const SITE_STATE_LABEL = {
 export function draftSummaryLine(summary) {
   if (!summary) return "";
   const parts = [
-    ["ready", "ready"],
-    ["generating", "being written"],
-    ["queued", "queued"],
-    ["unavailable", "waiting for the AI"],
-    ["failed", "failed"],
-    ["offer_required", "need an offer"],
+    ["ready", "prêt", "prêts"],
+    ["generating", "en rédaction"],
+    ["queued", "en file"],
+    ["unavailable", "en attente de l'IA"],
+    ["failed", "en échec"],
+    ["offer_required", "sans offre définie"],
   ]
     .filter(([key]) => (summary.counts[key] || 0) > 0)
-    .map(([key, label]) => `${summary.counts[key]} ${label}`);
-  return parts.length ? parts.join(" · ") : "No draft prepared yet";
+    .map(([key, one, many]) => `${summary.counts[key]} ${summary.counts[key] > 1 && many ? many : one}`);
+  return parts.length ? parts.join(" · ") : "Aucun brouillon préparé pour l'instant";
 }

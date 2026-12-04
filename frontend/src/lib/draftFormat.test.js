@@ -19,7 +19,7 @@ test("every draft state has a label and the site states never overstate what is 
 
 test("the batch summary lists the states present and nothing invented", () => {
   const counts = { queued: 0, generating: 2, ready: 3, failed: 0, unavailable: 1, offer_required: 0 };
-  expect(draftSummaryLine({ counts })).toBe("3 ready · 2 being written · 1 waiting for the AI");
-  expect(draftSummaryLine({ counts: { queued: 0, generating: 0, ready: 0, failed: 0, unavailable: 0, offer_required: 0 } })).toBe("No draft prepared yet");
+  expect(draftSummaryLine({ counts })).toBe("3 prêts · 2 en rédaction · 1 en attente de l'IA");
+  expect(draftSummaryLine({ counts: { queued: 0, generating: 0, ready: 0, failed: 0, unavailable: 0, offer_required: 0 } })).toBe("Aucun brouillon préparé pour l'instant");
   expect(draftSummaryLine(null)).toBe("");
 });

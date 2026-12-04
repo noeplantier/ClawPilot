@@ -52,7 +52,7 @@ test("batches lists what was really launched, newest first, with the three ways 
   expect(rows[0].textContent).toContain("40 rows, 31 new prospects");
   expect(rows[1].textContent).toContain("12 places saved");
   expect(byId("batches-queue").textContent).toContain("3 prospects wait");
-  expect(byId("draft-jobs-strip").textContent).toContain("2 ready");
+  expect(byId("draft-jobs-strip").textContent).toContain("2 prêts");
   for (const id of ["launch-map", "launch-import", "launch-sources"]) expect(byId(id)).not.toBeNull();
   expect(container.textContent).not.toMatch(/pause|resume|preset/i); // nothing is offered that no server engine does
 });

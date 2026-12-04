@@ -241,18 +241,18 @@ test("the map shows real places from the search, marks what is published and nev
   await expect(page.getByTestId("map")).toBeVisible();
   await expect(page.getByTestId("map-empty")).toBeVisible();
   await page.getByTestId("map-search").click();
-  await expect(page.getByTestId("map-job")).toContainText("2 places saved from OpenStreetMap");
+  await expect(page.getByTestId("map-job")).toContainText("2 lieux enregistrés depuis OpenStreetMap");
   // "Chez Marcel" is already one of my prospects: it is drawn as a qualified prospect (square), not offered again as a search result.
   // "Déjà prospect" is not qualified (the server says so): it stays out of the map.
-  await expect(page.getByTestId("map-mine-toggle")).toContainText("1 qualified prospect with e-mail, phone and address, 1 with a website, none hot: no commercial intent observed.");
-  await expect(page.getByTestId("map-summary")).toHaveText("1 place: 0 with a published e-mail, 0 with a phone, 0 with a website.");
-  await expect(page.getByTestId("map-found-toggle")).toContainText("0 of 1 shown"); // the new place published neither a phone nor an e-mail
+  await expect(page.getByTestId("map-mine-toggle")).toContainText("1 prospect qualifié avec e-mail, téléphone et adresse, 1 avec un site web, aucun Hot : aucune intention commerciale observée.");
+  await expect(page.getByTestId("map-summary")).toHaveText("1 lieu : 0 avec un e-mail publié, 0 avec un téléphone, 0 avec un site web.");
+  await expect(page.getByTestId("map-found-toggle")).toContainText("0 sur 1 affichés"); // the new place published neither a phone nor an e-mail
   await expect(page.locator(".map-pin")).toHaveCount(1); // only the qualified prospect
   await showAllFound(page);
-  await expect(page.getByTestId("map-found-toggle")).toContainText("1 of 1 shown");
+  await expect(page.getByTestId("map-found-toggle")).toContainText("1 sur 1 affichés");
   await expect(page.locator(".map-pin")).toHaveCount(2); // the qualified prospect + the place, now asked for
   await page.locator(".map-pin").nth(1).dispatchEvent("click"); // the search result (drawn last)
-  await expect(page.locator(".leaflet-popup-content")).toContainText("source on OpenStreetMap");
+  await expect(page.locator(".leaflet-popup-content")).toContainText("source sur OpenStreetMap");
   await page.getByTestId("map-select-all").click();
   await expect(page.getByTestId("map-import-off")).toContainText("FEATURE_PROSPECT_IMPORT"); // import stays closed without its flag
 });
@@ -304,7 +304,7 @@ test("the prospects map clusters nearby prospects, filters them, refreshes by po
   await page.route("**/api/campaigns/c-map/assign-leads", (route) => { assigned = route.request().postDataJSON(); return route.fulfill({ json: { id: "c-map" } }); });
 
   await page.goto("/app/map");
-  await expect(page.getByTestId("map-mine-toggle")).toContainText("4 qualified prospects with e-mail, phone and address, 0 with a website, none hot: no commercial intent observed.");
+  await expect(page.getByTestId("map-mine-toggle")).toContainText("4 prospects qualifiés avec e-mail, téléphone et adresse, 0 avec un site web, aucun Hot : aucune intention commerciale observée.");
   await expect(page.getByTestId("filter-summary")).toHaveText("4 prospects sur la carte.");
   await expect(page.locator(".map-cluster")).toHaveText("3"); // the three Lyon prospects merge; Paris is out of view
   await page.getByTestId("filter-vertical").selectOption("hotel");
@@ -339,7 +339,7 @@ test("the prospects map clusters nearby prospects, filters them, refreshes by po
   await expect(page.getByTestId("map-mine-list")).toContainText("non noté");
   await page.getByTestId("mine-row").nth(0).getByRole("checkbox").check();
   await page.getByTestId("mine-row").nth(1).getByRole("checkbox").check();
-  await expect(page.getByTestId("start-campaign-note")).toContainText("not approved");
+  await expect(page.getByTestId("start-campaign-note")).toContainText("pas approuvé");
   await page.getByTestId("start-campaign").click();
   await expect(page).toHaveURL(/\/app\/campaigns/);
   expect(assigned.lead_ids.length).toBe(1); // only the approved one is sent to the API
@@ -403,9 +403,9 @@ test("when the server cannot reach OpenStreetMap the failed search is explained 
   await expect(page.getByTestId("map-job-failed")).toContainText("did not answer in time");
   await expect(page.getByTestId("map-job-failed")).toContainText("overpass_timeout"); // the cause is visible, not a blank 502
   await page.getByTestId("map-retry-browser").click();
-  await expect(page.getByTestId("map-job")).toContainText("1 place saved through your browser");
+  await expect(page.getByTestId("map-job")).toContainText("1 lieu enregistré via votre navigateur");
   expect(ingested.data.elements).toHaveLength(1); // the browser's answer went to the server, which stores it
-  await expect(page.getByTestId("map-summary")).toContainText("1 place");
+  await expect(page.getByTestId("map-summary")).toContainText("1 lieu");
 });
 
 test("the last finished search comes back from the database after a reload, without searching again", async ({ page }) => {
@@ -415,15 +415,15 @@ test("the last finished search comes back from the database after a reload, with
     route.fulfill({ json: [JOB("failed", { id: "jx" }), JOB("succeeded", { result_count: 1, duration_ms: 500 })] }));
   await page.route("**/api/map/search/j9/places", (route) => route.fulfill({ json: ONE_PLACE }));
   await page.goto("/app/map");
-  await expect(page.getByTestId("map-job")).toContainText("1 place saved from OpenStreetMap in 0.5 s");
-  await expect(page.getByTestId("map-summary")).toContainText("1 place");
+  await expect(page.getByTestId("map-job")).toContainText("1 lieu enregistré depuis OpenStreetMap en 0,5 s");
+  await expect(page.getByTestId("map-summary")).toContainText("1 lieu");
   // one panel, in four steps, and what was left out is said with its reason
   for (const step of ["map-step-zone", "map-step-search", "map-step-results", "map-step-campaign"]) await expect(page.getByTestId(step)).toBeVisible();
   await expect(page.getByTestId("map-breakdown")).toContainText("1 lieu trouvé");
   await expect(page.getByTestId("map-breakdown")).toContainText("1 exclu : téléphone ou e-mail non publié");
   await expect(page.getByTestId("map-cat-bakeries")).toHaveAttribute("aria-pressed", "true");
   await page.reload();
-  await expect(page.getByTestId("map-job")).toContainText("1 place saved");
+  await expect(page.getByTestId("map-job")).toContainText("1 lieu enregistré");
 });
 
 test("the system page reports the real database and migrations, and probes OpenStreetMap on request", async ({ page }) => {
@@ -708,21 +708,21 @@ test("one click on a map point adds the business to the CRM, with the attestatio
   await page.locator(".map-pin").first().dispatchEvent("click"); // the pin opens its popup
   const popup = page.getByTestId("place-popup");
   await expect(popup).toContainText("Boulangerie Sept");
-  await expect(popup).toContainText("not published"); // the phone and the e-mail were not published: nothing is invented
+  await expect(popup).toContainText("non publié"); // the phone and the e-mail were not published: nothing is invented
   await expect(page.getByTestId("place-add")).toBeDisabled(); // no attestation yet
   await page.getByTestId("place-attest").check();
   await page.getByTestId("place-add").click();
 
-  await expect(page.getByTestId("place-added")).toContainText("Boulangerie Sept is added.");
-  await expect(page.getByTestId("place-added")).toContainText("in your CRM");
-  await expect(page.getByTestId("place-added")).toContainText("Nothing was sent");
-  await expect(page.getByTestId("place-open-crm")).toHaveAttribute("href", "/app/leads");
+  await expect(page.getByTestId("place-added")).toContainText("Boulangerie Sept est ajouté.");
+  await expect(page.getByTestId("place-added")).toContainText("dans votre CRM");
+  await expect(page.getByTestId("place-added")).toContainText("Rien n'a été envoyé");
+  await expect(page.getByTestId("place-open-crm")).toHaveAttribute("href", "/app/leads?lead=p77");
   expect(sent).toMatchObject({ attestation: true, approve: true, check_website: false });
   expect(sent.place).toMatchObject({ external_id: "node/7", name: "Boulangerie Sept", lat: 45.76, lon: 4.835, source_url: "https://www.openstreetmap.org/node/7" });
   expect(sent.place.phone).toBeUndefined();
-  await expect(page.getByTestId("place-added")).toContainText("Not on the map yet: it needs an e-mail, a phone and an address");
+  await expect(page.getByTestId("place-added")).toContainText("Pas encore sur la carte : il lui faut un e-mail, un téléphone et une adresse");
   // It is now one of my prospects (held, so no longer offered as a search result) but it is not qualified, so no square.
-  await expect(page.getByTestId("map-mine-toggle")).toContainText("No qualified prospect on the map yet: the incomplete ones wait in Leads, to enrich.");
+  await expect(page.getByTestId("map-mine-toggle")).toContainText("Aucun prospect qualifié sur la carte pour l'instant : les incomplets attendent dans Leads › À traiter.");
 });
 
 async function apiGet(page, path) {
@@ -751,7 +751,7 @@ test("the town search opens on every focus, answers as you type, and shows my co
   // before anything is typed: the towns where my hot leads are, hottest first, with the server's counts
   const field = page.getByTestId("map-goto");
   await field.click();
-  await expect(page.getByTestId("city-header")).toHaveText("Your hottest towns");
+  await expect(page.getByTestId("city-header")).toHaveText("Vos villes les plus chaudes");
   await expect(page.getByTestId("map-city-0")).toContainText(top.city);
   await expect(page.getByTestId("map-city-0").getByTestId("city-counts")).toContainText(`${top.hot} hot · ${leads(top.total)}`);
   expect(asked).toHaveLength(0); // nothing leaves the browser until the person types
