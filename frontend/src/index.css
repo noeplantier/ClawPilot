@@ -444,6 +444,13 @@ select option { background: var(--void-surface); color: var(--text-primary); }
   --pos-cyan: var(--brand-lilac);
   --pos-ink: var(--brand-ink);
 }
+/* Dashboard « Signaux » strip (components/dashboard/Widgets.jsx KpiStrip): a compact grid, 2 → 3 → 6 columns. */
+.kpi-strip { padding: 0.75rem 1rem; }
+.kpi-strip-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem 1rem; margin-top: 0.25rem; }
+@media (min-width: 768px) { .kpi-strip-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .kpi-strip-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.kpi-strip-item { min-width: 0; padding: 0.4rem 0; border-top: 1px solid var(--border-default); }
+
 .pos-kpi {
   position: relative;
   border-radius: 14px;

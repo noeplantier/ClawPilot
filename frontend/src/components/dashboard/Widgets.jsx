@@ -26,11 +26,11 @@ export function KpiStrip({ kpis, limits }) {
       <div className="kpi-strip-grid">
         {signals.map((signal) => (
           <div key={signal.key} className="kpi-strip-item" data-testid={`kpi-${signal.key}`}>
-            <div className="text-[10px] uppercase tracking-[0.2em] text-white/60">{signal.label}</div>
-            <div className="font-display tabular text-xl font-bold text-white" data-testid={`kpi-${signal.key}-value`}>
+            <div className="text-[10px] uppercase tracking-[0.2em] text-soft">{signal.label}</div>
+            <div className="font-display tabular text-xl font-bold text-foreground" data-testid={`kpi-${signal.key}-value`}>
               {signal.value}
             </div>
-            <div className="truncate text-xs text-white/60" data-testid={`kpi-${signal.key}-hint`}>
+            <div className="truncate text-xs text-soft" data-testid={`kpi-${signal.key}-hint`}>
               {signal.hint}
             </div>
           </div>

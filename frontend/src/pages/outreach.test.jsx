@@ -165,7 +165,7 @@ describe("Prospect detail", () => {
     expect(byId("score-total").textContent).toBe("40");
     expect(text()).toContain("2 of 3 weighted signals could be observed");
     expect(text()).toContain("never subtract");
-    expect(byId("source-list").textContent).toContain("Licence note: Fictional data");
+    expect(byId("source-list").textContent).toContain("Licence : Fictional data");
     expect(byId("history-empty")).toBeTruthy();
   });
 

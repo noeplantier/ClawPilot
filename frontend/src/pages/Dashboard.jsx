@@ -23,11 +23,11 @@ import {
 } from "@/components/dashboard/Widgets";
 
 const DATE_RANGES = [
-  { label: "Today", days: 1 },
-  { label: "Last 7 days", days: 7 },
-  { label: "Last 14 days", days: 14 },
-  { label: "Last 30 days", days: 30 },
-  { label: "Last 90 days", days: 90 },
+  { label: "Aujourd'hui", days: 1 },
+  { label: "7 jours", days: 7 },
+  { label: "14 jours", days: 14 },
+  { label: "30 jours", days: 30 },
+  { label: "90 jours", days: 90 },
 ];
 
 export default function Dashboard() {
@@ -48,7 +48,7 @@ export default function Dashboard() {
     try {
       const paused = !page.data.limits.paused;
       await outboundApi.putLimits({ sending_paused: paused });
-      toast.success(paused ? "Sending paused for this organisation" : "Sending resumed");
+      toast.success(paused ? "Envois en pause pour cette organisation" : "Envois repris");
       await reload();
     } catch (err) {
       toast.error(describeApiError(err));
@@ -63,9 +63,9 @@ export default function Dashboard() {
       <div className="flex items-start justify-between flex-wrap gap-4">
         <div>
           <div className="mono-accent inline-flex items-center gap-2">
-            <span className="pos-live-dot" aria-hidden="true" /> // plantiers.outreachos · live command center
+            <span className="pos-live-dot" aria-hidden="true" /> en direct
           </div>
-          <h1 className="mt-3 text-4xl font-bold tracking-tight leading-[1.15]">Dashboard</h1>
+          <h1 className="mt-3 text-4xl font-bold tracking-tight leading-[1.15]">Résumé</h1>
           <p className="text-soft mt-1 max-w-2xl">
             Ce qui aide à décider, par sujet. Chaque chiffre vient de vos données ; un tiret veut dire « pas encore connu ».
           </p>
@@ -73,11 +73,13 @@ export default function Dashboard() {
 
         <div className="flex items-center gap-2 flex-wrap">
           {/* Date range filter */}
-          <div className="flex items-center rounded-xl bg-white/[0.04] border border-white/10 p-1" data-testid="dashboard-date-filter">
+          <div className="flex items-center rounded-xl bg-white/[0.04] border border-white/10 p-1" data-testid="dashboard-date-filter" role="group" aria-label="Période">
             <Calendar size={14} className="text-brand-lilac ml-2 mr-1" />
             {DATE_RANGES.map((r) => (
               <button
                 key={r.days}
+                type="button"
+                aria-pressed={selectedRange === r.days}
                 onClick={() => setSelectedRange(r.days)}
                 className={`px-2.5 py-1 text-xs rounded-lg transition-all ${
                   selectedRange === r.days
@@ -91,7 +93,7 @@ export default function Dashboard() {
           </div>
 
           <button className="btn-ghost" onClick={reload} disabled={page.loading} data-testid="dashboard-refresh">
-            <ArrowsClockwise size={14} className={page.loading ? "animate-spin" : ""} /> REFRESH
+            <ArrowsClockwise size={14} className={page.loading ? "animate-spin" : ""} /> ACTUALISER
           </button>
         </div>
       </div>

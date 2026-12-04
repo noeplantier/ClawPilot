@@ -105,7 +105,7 @@ test("the dashboard suggests where to prospect and who to contact first, from th
   await show(FULL, "owner", FOCUS);
   const zone = byId("focus-zone");
   expect(zone.textContent).toContain("Lyon");
-  expect(zone.textContent).toContain("4 qualified prospects with e-mail, phone and address, 3 with a website");
+  expect(zone.textContent).toContain("4 prospects qualifiés avec e-mail, téléphone et adresse, 3 avec un site web");
   expect(zone.getAttribute("href")).toBe("/app/map?city=Lyon");
   const lead = byId("focus-lead");
   expect(lead.textContent).toContain("Chez Marcel");
@@ -116,7 +116,7 @@ test("the dashboard suggests where to prospect and who to contact first, from th
 
 test("with nothing qualifying, the focus panel says why instead of inventing a suggestion", async () => {
   await show(FULL);
-  expect(byId("focus-empty").textContent).toContain("an e-mail, a phone and an address");
+  expect(byId("focus-empty").textContent).toContain("un e-mail, un téléphone et une adresse");
   expect(byId("focus-zone")).toBeNull();
   expect(byId("focus-lead")).toBeNull();
 });

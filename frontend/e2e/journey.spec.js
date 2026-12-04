@@ -263,7 +263,7 @@ test("sources: only real sources are offered, never the demo directory, and live
   await page.getByTestId("tab-sources").click();
   await expect(page.getByTestId("sources-page")).toBeVisible();
   // The test server enables FEATURE_DEMO_DATA, yet the fictional directory is not offered: only real providers are listed.
-  await expect(page.getByText("local demo")).toHaveCount(0);
+  await expect(page.getByText("démo locale")).toHaveCount(0);
   await expect(page.getByTestId("source-world_fixture")).toHaveCount(0);
   // The server runs with the flags off: live providers are shown but disabled, with the reason.
   await expect(page.getByTestId("source-openstreetmap-off")).toContainText("FEATURE_EXTERNAL_SOURCES");
@@ -799,7 +799,7 @@ test("the dashboard suggests the best zones and leads to contact, and a zone ope
     return route.fulfill({ json: [{ nom: "Lyon", code: "69123", centre: { type: "Point", coordinates: [4.8357, 45.764] }, population: 522000, codesPostaux: ["69001"], departement: { code: "69", nom: "Rhône" } }] });
   });
   await page.goto("/app/dashboard");
-  await expect(page.getByTestId("focus-zone")).toContainText("4 qualified prospects with e-mail, phone and address, 3 with a website");
+  await expect(page.getByTestId("focus-zone")).toContainText("4 prospects qualifiés avec e-mail, téléphone et adresse, 3 avec un site web");
   await expect(page.getByTestId("focus-lead")).toContainText("resa@marcel.example");
   await expect(page.getByTestId("focus-lead")).toHaveAttribute("href", "/app/prospects/p9");
   await page.getByTestId("focus-zone").click();
