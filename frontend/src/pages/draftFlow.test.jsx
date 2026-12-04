@@ -54,16 +54,16 @@ test("the to-enrich queue says what each prospect lacks, and nothing about the o
   await show(<ToEnrich />);
   const rows = [...container.querySelectorAll('[data-testid="to-enrich-row"]')];
   expect(rows).toHaveLength(2);
-  expect(rows[0].textContent).toContain("Missing: phone, address");
+  expect(rows[0].textContent).toContain("Manque : téléphone, adresse");
   expect(rows[0].getAttribute("href")).toBe("/app/prospects/p1");
-  expect(rows[1].textContent).toContain("Missing: e-mail, mystery_gap"); // an unknown gap is shown, not hidden
-  expect(rows[1].textContent).toContain("No contact detail known");
+  expect(rows[1].textContent).toContain("Manque : e-mail, mystery_gap"); // an unknown gap is shown, not hidden
+  expect(rows[1].textContent).toContain("Aucune coordonnée connue");
 });
 
 test("an empty queue is said plainly", async () => {
   answer({ "/prospects/to-enrich": { items: [], total: 0, limit: 25, offset: 0 } });
   await show(<ToEnrich />);
-  expect(byId("empty-block").textContent).toContain("Nothing waits to be enriched");
+  expect(byId("empty-block").textContent).toContain("Rien n'attend d'être complété");
 });
 
 test("without an offer the progress line asks for one and never pretends a draft exists", async () => {

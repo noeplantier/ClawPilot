@@ -1,10 +1,10 @@
 import { DRAFT_JOB_META, GAP_LABEL, SITE_STATE_LABEL, draftSummaryLine, gapLine } from "@/lib/outreachFormat";
 
 test("what is missing is said in plain words, in the server's order, and an unknown code is never hidden", () => {
-  expect(gapLine(["email_missing", "address_missing"])).toBe("Missing: e-mail, address");
-  expect(gapLine(["coordinates_missing"])).toBe("Missing: position on the map");
-  expect(gapLine(["something_new"])).toBe("Missing: something_new");
-  expect(gapLine([])).toBe("Nothing missing");
+  expect(gapLine(["email_missing", "address_missing"])).toBe("Manque : e-mail, adresse");
+  expect(gapLine(["coordinates_missing"])).toBe("Manque : position sur la carte");
+  expect(gapLine(["something_new"])).toBe("Manque : something_new");
+  expect(gapLine([])).toBe("Rien ne manque");
   expect(Object.keys(GAP_LABEL)).toHaveLength(12); // every gap the policy can name has a label
 });
 

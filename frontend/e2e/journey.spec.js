@@ -96,7 +96,7 @@ test("complete journey: discovery → review → draft → dry-run dispatch → 
 
   // 4. Human review, then an evidence-only draft, approved by a human.
   await page.getByTestId("detail-approve").click();
-  await expect(page.getByTestId("detail-status")).toContainText(/approved/i);
+  await expect(page.getByTestId("detail-status")).toContainText(/approuvé/i);
   await page.getByTestId("create-draft").click();
   await expect(page.getByTestId("draft-item")).toBeVisible();
   await expect(page.getByTestId("draft-body")).toContainText("ne plus recevoir"); // the unsubscribe notice is in the draft
@@ -176,10 +176,10 @@ test("manual scoring selection creates and tracks a real account-scoped job", as
   const leadRow = page.locator('[data-testid^="lead-row-"]').filter({ hasText: leadName });
   await leadRow.getByRole("checkbox", { name: `Select ${leadName}` }).check();
   await page.getByTestId("score-selected").click();
-  await expect(page.getByTestId("scoring-job")).toContainText("Scoring failed");
+  await expect(page.getByTestId("scoring-job")).toContainText("Scoring en échec");
   await expect(leadRow.locator('[data-testid^="qualification-"]')).toContainText("Enrichissement requis");
   await expect(page.getByTestId("scoring-job")).toContainText("0 / 1");
-  await expect(page.getByTestId("scoring-job")).toContainText("1 failed");
+  await expect(page.getByTestId("scoring-job")).toContainText("1 en échec");
 });
 
 test("system health uses live service state and does not expose provider credentials", async ({ page }) => {
@@ -535,14 +535,14 @@ test("leads come hottest first with the real information behind the heat, and a 
   const rows = page.locator('[data-testid^="lead-row-"]');
   // "A Name Only" has no e-mail, phone or website: it is empty, so it is left out and counted; one click brings it back
   await expect(rows).toHaveCount(1);
-  await expect(page.getByTestId("leads-empty-toggle-note")).toHaveText("1 empty lead hidden (no e-mail, phone or website).");
+  await expect(page.getByTestId("leads-empty-toggle-note")).toHaveText("1 lead vide masqué (ni e-mail, ni téléphone, ni site web).");
   await expect(rows.first()).toContainText("B Rich Lead"); // the lead with the most real information is first
-  await expect(rows.first().getByTestId("heat-badge")).toHaveAttribute("title", /5 of 8 real fields known/);
-  await expect(rows.first().getByTestId("heat-badge")).toHaveAttribute("title", /Missing: website, city, category/);
-  await expect(page.getByTestId("leads-live")).toContainText("Live · updated");
+  await expect(rows.first().getByTestId("heat-badge")).toHaveAttribute("title", /5 champs réels connus sur 8/);
+  await expect(rows.first().getByTestId("heat-badge")).toHaveAttribute("title", /Manquants : site web, ville, catégorie/);
+  await expect(page.getByTestId("leads-live")).toContainText("En direct · mis à jour");
   await page.getByTestId("leads-empty-toggle").click();
   await expect(rows).toHaveCount(2);
-  await expect(rows.last()).toContainText("e-mail not known"); // an unknown is shown as unknown
+  await expect(rows.last()).toContainText("e-mail inconnu"); // an unknown is shown as unknown
 
   // filter by tier
   const cold = page.getByTestId("lane-cold");
@@ -556,7 +556,7 @@ test("leads come hottest first with the real information behind the heat, and a 
   await apiPost(page, "/leads", { full_name: "C New Arrival", email: "c@arrival.example", phone: "+33 4 78 00 00 02", company: "Arrival SAS", title: "CTO", country: "FR" });
   await page.clock.fastForward(16000);
   await expect(page.getByTestId("lead-new")).toHaveCount(1);
-  await expect(page.locator('[data-testid^="lead-row-"]', { hasText: "C New Arrival" })).toContainText("new");
+  await expect(page.locator('[data-testid^="lead-row-"]', { hasText: "C New Arrival" })).toContainText("nouveau");
   await expect(rows).toHaveCount(3);
 });
 
@@ -571,8 +571,8 @@ test("the review queue is split into heat lanes counted by the server, hottest f
   expect(all).toBeGreaterThan(2);
   await expect(page.getByTestId("queue-lane-top")).toHaveText(/^TOP \d+$/); // the TOP lane (heat 80+) is counted by the server too
   await expect(page.getByTestId("queue-empty-toggle")).toHaveCount(0); // nothing is empty here: no control without a reason
-  await expect(page.getByTestId("queue-live")).toContainText("Live · updated");
-  await expect(page.getByTestId("queue-known")).toContainText("Known:");
+  await expect(page.getByTestId("queue-live")).toContainText("En direct · mis à jour");
+  await expect(page.getByTestId("queue-known")).toContainText("Connu :");
   // the first card is the hottest one
   const hottest = await page.getByTestId("queue-name").innerText();
   const firstTier = await page.getByTestId("queue-card").getByTestId("heat-badge").getAttribute("data-tier");
@@ -824,13 +824,13 @@ test("the TOP leads are marked and have their own lane; empty leads are hidden, 
   await page.goto("/app/leads");
   const rows = page.locator('[data-testid^="lead-row-"]');
   await expect(rows).toHaveCount(2); // the two empty leads are not listed
-  await expect(page.getByTestId("lane-all")).toHaveText("All 2");
+  await expect(page.getByTestId("lane-all")).toHaveText("Tous 2");
   await expect(page.getByTestId("lane-top")).toHaveText("TOP 1");
-  await expect(page.getByTestId("lane-hot")).toHaveText("Priority 2"); // a TOP priority also belongs to this lane
+  await expect(page.getByTestId("lane-hot")).toHaveText("Prioritaire 2"); // a TOP priority also belongs to this lane
   await expect(rows.first().getByTestId("heat-top")).toHaveText("TOP");
-  await expect(rows.first().getByTestId("heat-badge")).toHaveAttribute("title", /TOP priority \(heat 80 or more\)/);
+  await expect(rows.first().getByTestId("heat-badge")).toHaveAttribute("title", /Priorité TOP \(chaleur 80 ou plus\)/);
   await expect(rows.last().getByTestId("heat-top")).toHaveCount(0);
-  await expect(page.getByTestId("leads-empty-toggle-note")).toHaveText("2 empty leads hidden (no e-mail, phone or website).");
+  await expect(page.getByTestId("leads-empty-toggle-note")).toHaveText("2 leads vides masqués (ni e-mail, ni téléphone, ni site web).");
 
   await page.getByTestId("lane-top").click();
   await expect(rows).toHaveCount(1);
@@ -839,8 +839,8 @@ test("the TOP leads are marked and have their own lane; empty leads are hidden, 
 
   await page.getByTestId("leads-empty-toggle").click(); // show them: they come last, and say they are not scored
   await expect(rows).toHaveCount(4);
-  await expect(rows.last()).toContainText("not scored");
-  await expect(page.getByTestId("leads-empty-toggle-note")).toHaveText("Showing 2 empty leads (no e-mail, phone or website).");
+  await expect(rows.last()).toContainText("non noté");
+  await expect(page.getByTestId("leads-empty-toggle-note")).toHaveText("2 leads vides affichés (ni e-mail, ni téléphone, ni site web).");
   await page.reload(); // the choice is remembered in this browser
   await expect(rows).toHaveCount(4);
   await page.getByTestId("leads-empty-toggle").click();

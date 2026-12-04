@@ -47,7 +47,7 @@ test("a dismissed signal says so, shows what was observed and can be restored", 
   api.post.mockResolvedValue({ data: {} });
   await render({ canReview: true });
   expect(byId("dismissed-booking_page_missing").textContent).toContain("they do take bookings");
-  expect(byId("dismissed-booking_page_missing").textContent).toContain("Observed: detected");
+  expect(byId("dismissed-booking_page_missing").textContent).toContain("Observé : détecté");
   await act(async () => byId("restore-booking_page_missing").click());
   expect(api.post).toHaveBeenCalledWith("/prospects/p1/signals/booking_page_missing/restore");
 });

@@ -14,7 +14,7 @@ export default function ScoreBadge({ score, coverage, showCoverage = false }) {
     <span className="inline-flex flex-col items-start leading-tight" data-testid="score-badge">
       <span className={`inline-flex items-baseline gap-1 px-2 py-0.5 border rounded-md font-mono ${BAND_STYLE[band]}`}>
         {score === null || score === undefined ? (
-          <span className="text-xs">not scored</span>
+          <span className="text-xs">non noté</span>
         ) : (
           <>
             <span className="text-base font-bold">{score}</span>
@@ -23,8 +23,8 @@ export default function ScoreBadge({ score, coverage, showCoverage = false }) {
         )}
       </span>
       {showCoverage && score !== null && score !== undefined && (
-        <span className="mono-accent text-soft mt-1" title="Share of the weighted signals that could be observed">
-          coverage {coverageLabel(coverage)}
+        <span className="mono-accent text-soft mt-1" title="Part des signaux pondérés qui ont pu être observés">
+          couverture {coverageLabel(coverage)}
         </span>
       )}
     </span>

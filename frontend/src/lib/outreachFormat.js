@@ -2,15 +2,15 @@
 // Everything shown on screen comes from the API; these only format and explain it.
 
 export const STATE_META = {
-  detected: { label: "Detected", chip: "chip-ink", glyph: "●", hint: "The observation was made and matches the signal." },
-  not_detected: { label: "Not detected", chip: "chip-success", glyph: "○", hint: "The observation was made and says the opposite." },
-  unknown: { label: "Unknown", chip: "chip", glyph: "?", hint: "It could not be observed. This never counts for or against a prospect." },
+  detected: { label: "Détecté", chip: "chip-ink", glyph: "●", hint: "L'observation a été faite et correspond au signal." },
+  not_detected: { label: "Non détecté", chip: "chip-success", glyph: "○", hint: "L'observation a été faite et dit le contraire." },
+  unknown: { label: "Inconnu", chip: "chip", glyph: "?", hint: "Impossible à observer. Cela ne compte jamais pour ni contre un prospect." },
 };
 
 export const REVIEW_META = {
-  pending: { label: "Pending review", chip: "chip-warn" },
-  approved: { label: "Approved", chip: "chip-success" },
-  rejected: { label: "Rejected", chip: "chip-danger" },
+  pending: { label: "À relire", chip: "chip-warn" },
+  approved: { label: "Approuvé", chip: "chip-success" },
+  rejected: { label: "Rejeté", chip: "chip-danger" },
 };
 
 export const MESSAGE_STATUS_CHIP = { sending: "chip-warn", sent: "chip-ink", failed: "chip-danger", bounced: "chip-danger", replied: "chip-success" };
@@ -173,33 +173,46 @@ export function describeApiError(err, now = new Date()) {
 }
 
 const AUDIT_LABEL = {
-  "prospect.created": "Discovered",
-  "prospect.approved": "Approved by a reviewer",
-  "prospect.rejected": "Rejected by a reviewer",
-  "prospect.opted_out": "Opted out (unsubscribe link)",
-  "prospect.erased": "Erased",
-  "draft.created": "Draft prepared",
-  "draft.approved": "Draft approved",
-  "draft.rejected": "Draft rejected",
-  "message.dispatched": "Dispatched (dry-run)",
-  "message.failed": "Dispatch failed",
-  "message.bounced": "Bounce recorded",
-  "message.replied": "Reply recorded",
-  "send.blocked_review": "Send refused: review status",
-  "send.blocked_consent": "Send refused: no consent",
+  "prospect.created": "Découvert",
+  "prospect.approved": "Approuvé à la relecture",
+  "prospect.rejected": "Rejeté à la relecture",
+  "prospect.opted_out": "Désinscrit (lien de désinscription)",
+  "prospect.erased": "Effacé",
+  "draft.created": "Brouillon préparé",
+  "draft.approved": "Brouillon approuvé",
+  "draft.rejected": "Brouillon rejeté",
+  "message.failed": "Échec de l'envoi",
+  "message.bounced": "Rebond enregistré",
+  "message.replied": "Réponse enregistrée",
+  "send.blocked_review": "Envoi refusé : statut de relecture",
+  "send.blocked_consent": "Envoi refusé : pas de consentement",
 };
+// A dispatch is a test or a real send: the server says which (`dry_run`); when it did not, nothing is assumed.
+const dispatchedLabel = (dryRun) =>
+  dryRun === true ? "Envoi d'essai (aucun message réel)" : dryRun === false ? "Message envoyé (accepté par le fournisseur)" : "Message envoyé";
 const MESSAGE_EVENT_LABEL = {
-  sent: "Adapter accepted the message (dry-run)",
-  failed: "Message failed",
-  bounced: "Hard bounce",
-  replied: "Reply received",
-  opted_out: "Opted out by reply",
+  failed: "Échec du message",
+  bounced: "Rebond définitif",
+  replied: "Réponse reçue",
+  opted_out: "Désinscription par réponse",
 };
+const messageEventLabel = (type, dryRun) => {
+  if (type === "sent") {
+    return dryRun === true ? "Essai accepté par l'adaptateur (aucun envoi réel)" : dryRun === false ? "Accepté par le fournisseur (pas une preuve de réception)" : "Accepté";
+  }
+  return MESSAGE_EVENT_LABEL[type] || type;
+};
+// Who recorded a message event: the provider for a real send, the test adapter for a dry run (its replies and bounces are
+// simulated), and no guess when the server did not say.
+const messageActor = (dryRun) => (dryRun === true ? "essai (simulé)" : dryRun === false ? "fournisseur d'envoi" : "envoi");
 
 export function auditLabel(action, detail) {
-  if (action === "dispatch.blocked") return `Dispatch refused${detail && detail.code ? `: ${detail.code}` : ""}`;
+  if (action === "dispatch.blocked") return `Envoi refusé${detail && detail.code ? ` : ${detail.code}` : ""}`;
+  if (action === "message.dispatched") return dispatchedLabel(detail ? detail.dry_run : undefined);
   return AUDIT_LABEL[action] || action;
 }
+
+const ACTOR_TYPE = { system: "système", user: "utilisateur" };
 
 // Merge the prospect's audit trail and its messages' events into one list, newest first.
 export function mergeTimeline(auditEvents, messages, currentUserId) {
@@ -209,7 +222,7 @@ export function mergeTimeline(auditEvents, messages, currentUserId) {
       key: `a-${e.id}`,
       at: e.created_at,
       label: auditLabel(e.action, e.detail),
-      actor: e.actor_user_id ? (e.actor_user_id === currentUserId ? "you" : "another user") : e.actor_type,
+      actor: e.actor_user_id ? (e.actor_user_id === currentUserId ? "vous" : "un autre utilisateur") : ACTOR_TYPE[e.actor_type] || e.actor_type,
       detail: e.detail || {},
       kind: "audit",
     })
@@ -219,8 +232,8 @@ export function mergeTimeline(auditEvents, messages, currentUserId) {
       items.push({
         key: `m-${e.id}`,
         at: e.created_at,
-        label: MESSAGE_EVENT_LABEL[e.event_type] || e.event_type,
-        actor: "provider (simulated)",
+        label: messageEventLabel(e.event_type, m.dry_run),
+        actor: messageActor(m.dry_run),
         detail: e.detail || {},
         kind: "message",
       })
@@ -266,24 +279,24 @@ export function limitsPatch(original, values) {
 
 // What is missing to qualify a prospect, in plain words (the codes are the server's: eligibility.MISSING_FIELDS).
 export const GAP_LABEL = {
-  name_missing: "name",
+  name_missing: "nom",
   email_missing: "e-mail",
-  email_invalid: "valid e-mail",
-  phone_missing: "phone",
-  phone_invalid: "readable phone",
-  address_missing: "address",
-  coordinates_missing: "position on the map",
+  email_invalid: "e-mail valide",
+  phone_missing: "téléphone",
+  phone_invalid: "téléphone lisible",
+  address_missing: "adresse",
+  coordinates_missing: "position sur la carte",
   source_missing: "source",
-  source_stale: "fresh source",
-  fit_missing: "fit score",
-  fit_stale: "recent fit score",
-  fit_low: "better fit",
+  source_stale: "source récente",
+  fit_missing: "score d'adéquation",
+  fit_stale: "score d'adéquation récent",
+  fit_low: "meilleure adéquation",
 };
 
-// "Missing: e-mail, address" — an unknown code is shown as it is, never hidden.
+// "Manque : e-mail, adresse" — an unknown code is shown as it is, never hidden.
 export function gapLine(missing) {
-  if (!missing || missing.length === 0) return "Nothing missing";
-  return `Missing: ${missing.map((code) => GAP_LABEL[code] || code).join(", ")}`;
+  if (!missing || missing.length === 0) return "Rien ne manque";
+  return `Manque : ${missing.map((code) => GAP_LABEL[code] || code).join(", ")}`;
 }
 
 // The state of one automatic draft, in the words a person reads. A draft is a proposal: it is never sent by this flow.

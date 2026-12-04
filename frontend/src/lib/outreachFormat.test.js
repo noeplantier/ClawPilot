@@ -82,8 +82,8 @@ describe("describeApiError", () => {
 
 describe("timeline", () => {
   it("labels audit actions and falls back to the raw action", () => {
-    expect(auditLabel("prospect.approved")).toBe("Approved by a reviewer");
-    expect(auditLabel("dispatch.blocked", { code: "paused" })).toBe("Dispatch refused: paused");
+    expect(auditLabel("prospect.approved")).toBe("Approuvé à la relecture");
+    expect(auditLabel("dispatch.blocked", { code: "paused" })).toBe("Envoi refusé : paused");
     expect(auditLabel("something.new")).toBe("something.new");
   });
   it("merges audit and message events newest first and names the actor without exposing ids", () => {
@@ -95,9 +95,22 @@ describe("timeline", () => {
     const messages = [{ events: [{ id: "e1", event_type: "replied", detail: { excerpt: "hi" }, created_at: "2026-06-01T11:00:00Z" }] }];
     const items = mergeTimeline(audit, messages, "u1");
     expect(items.map((i) => i.key)).toEqual(["a-2", "m-e1", "a-1", "a-3"]);
-    expect(items[2].actor).toBe("you");
-    expect(items[3].actor).toBe("another user");
-    expect(items[0].actor).toBe("system");
+    expect(items[2].actor).toBe("vous");
+    expect(items[3].actor).toBe("un autre utilisateur");
+    expect(items[0].actor).toBe("système");
+  });
+  it("says whether a send was a test or real, from the server's dry_run, and never calls a real send simulated", () => {
+    expect(auditLabel("message.dispatched", { dry_run: true })).toBe("Envoi d'essai (aucun message réel)");
+    expect(auditLabel("message.dispatched", { dry_run: false })).toBe("Message envoyé (accepté par le fournisseur)");
+    expect(auditLabel("message.dispatched", {})).toBe("Message envoyé"); // not said: nothing assumed
+    const at = "2026-06-01T10:00:00Z";
+    const real = mergeTimeline([], [{ dry_run: false, events: [{ id: "r", event_type: "sent", detail: {}, created_at: at }] }], "u1")[0];
+    expect(real.label).toBe("Accepté par le fournisseur (pas une preuve de réception)");
+    expect(real.actor).toBe("fournisseur d'envoi");
+    expect(real.label + real.actor).not.toMatch(/simul|essai|livr/);
+    const test = mergeTimeline([], [{ dry_run: true, events: [{ id: "t", event_type: "replied", detail: {}, created_at: at }] }], "u1")[0];
+    expect(test.label).toBe("Réponse reçue");
+    expect(test.actor).toBe("essai (simulé)");
   });
   it("copes with missing inputs", () => {
     expect(mergeTimeline(undefined, undefined, "u1")).toEqual([]);
