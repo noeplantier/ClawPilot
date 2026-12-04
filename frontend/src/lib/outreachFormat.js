@@ -287,6 +287,15 @@ export function gapLine(missing) {
 }
 
 // The state of one automatic draft, in the words a person reads. A draft is a proposal: it is never sent by this flow.
+// The four AI prospecting programs (the offer kinds of the server), in the order a person reads them.
+export const PROGRAMS = [
+  { kind: "seo_geo", label: "SEO", hint: "Visibilité sur Google, les cartes et les assistants IA" },
+  { kind: "refonte_maintenance", label: "Refonte de site", hint: "Moderniser ou maintenir le site existant" },
+  { kind: "creation", label: "Création de site", hint: "Un site pour qui n'en a pas" },
+  { kind: "application", label: "Application web / mobile", hint: "Une application, un SaaS ou une app sur mesure" },
+];
+export const programLabel = (kind) => (PROGRAMS.find((p) => p.kind === kind) || {}).label || null;
+
 export const DRAFT_JOB_META = {
   queued: { label: "Draft queued", chip: "chip-ink" },
   generating: { label: "Draft being written", chip: "chip-warn" },

@@ -227,3 +227,26 @@ def test_a_targeted_batch_message_carries_the_offer_of_its_case_in_the_organisat
     unknown = d.targeted_template(THREE, d.SITE_UNKNOWN)
     assert unknown["kind"] == THREE["default"] and "site" not in unknown["body"].split("\n\n")[0]
     assert d.targeted_template({"language": "fr"}, d.SITE_FOUND) is None  # no complete offer: nothing is written
+
+
+def test_a_chosen_program_wins_over_the_web_presence_and_program_c_has_its_own_safe_angle():
+    four = {
+        "language": "fr",
+        "default": d.KIND_SEO_GEO,
+        "offers": {
+            k: {"name": f"Offre {k}", "pitch": "Un accompagnement sur mesure pour votre activité.", "cta": "Un appel ?"}
+            for k in d.OFFER_KINDS
+        },
+    }
+    chosen = d.offer_for(four, d.SITE_FOUND, d.KIND_APP)
+    assert (
+        chosen["kind"] == d.KIND_APP
+        and chosen["kind_label"] == "Application web, SaaS ou application mobile sur mesure"
+    )
+    assert "never as something they lack" in chosen["angle"]
+    assert d.offer_for(four, d.SITE_FOUND)["kind"] == d.KIND_SEO_GEO  # no program: the web presence decides
+    assert d.offer_for(four, d.SITE_FOUND, "unknown_program")["kind"] == d.KIND_SEO_GEO
+    without_app = {**four, "offers": {k: v for k, v in four["offers"].items() if k != d.KIND_APP}}
+    assert (
+        d.offer_for(without_app, d.SITE_FOUND, d.KIND_APP)["kind"] == d.KIND_SEO_GEO
+    )  # an unwritten program is not used

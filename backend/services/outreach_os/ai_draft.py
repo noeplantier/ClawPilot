@@ -123,11 +123,13 @@ def valid_offer(raw: object) -> Optional[dict[str, str]]:
 KIND_CREATION = "creation"
 KIND_REDESIGN = "refonte_maintenance"
 KIND_SEO_GEO = "seo_geo"
-OFFER_KINDS = (KIND_REDESIGN, KIND_CREATION, KIND_SEO_GEO)
+KIND_APP = "application"  # program C: a custom web app, SaaS tool or mobile app, chosen explicitly (no web-state rule)
+OFFER_KINDS = (KIND_REDESIGN, KIND_CREATION, KIND_SEO_GEO, KIND_APP)
 KIND_LABELS = {
     KIND_REDESIGN: "Refonte et maintenance de site web ou d'application mobile",
     KIND_CREATION: "Création et conception de site web ou d'application mobile",
     KIND_SEO_GEO: "SEO / GEO et présence en ligne, y compris la visibilité dans les IA",
+    KIND_APP: "Application web, SaaS ou application mobile sur mesure",
 }
 KIND_ANGLES = {
     KIND_CREATION: (
@@ -141,6 +143,11 @@ KIND_ANGLES = {
     KIND_SEO_GEO: (
         "A website exists. Never say it is badly ranked, invisible or slow: nothing was measured. Present what better "
         "visibility (search engines, maps, AI assistants) can bring to this activity."
+    ),
+    KIND_APP: (
+        "Present a custom web application, SaaS tool or mobile app for this activity. Suggest ONE concrete idea that "
+        "fits the activity (for example online booking, ordering, a customer area or an internal tool) as a "
+        "possibility, never as something they lack: nothing was measured about their tools."
     ),
 }
 KIND_BY_STATE = {SITE_NONE_IDENTIFIED: KIND_CREATION, SITE_UNREACHABLE: KIND_REDESIGN, SITE_FOUND: KIND_SEO_GEO}
@@ -181,13 +188,19 @@ def valid_offers(raw: object) -> Optional[dict[str, Any]]:
     return {"language": language, "default": default, "offers": offers}
 
 
-def offer_for(raw: object, state: str) -> Optional[dict[str, str]]:
-    """The offer this prospect receives, from what is known of its web presence, with the angle of that case."""
+def offer_for(raw: object, state: str, program: Optional[str] = None) -> Optional[dict[str, str]]:
+    """The offer this prospect receives, with the angle of that case: the `program` a person chose when that offer is
+    written, else the one that matches what is known of its web presence, else the default."""
     found = valid_offers(raw)
     if found is None:
         return None
     offers, kind = found["offers"], KIND_BY_STATE.get(state)
-    chosen = kind if kind in offers else found["default"]
+    if program in offers:
+        chosen = str(program)
+    elif kind in offers:
+        chosen = str(kind)
+    else:
+        chosen = str(found["default"])
     out = {**offers[chosen], "language": found["language"], "kind": chosen}
     if chosen in KIND_ANGLES:
         out["kind_label"] = KIND_LABELS[chosen]

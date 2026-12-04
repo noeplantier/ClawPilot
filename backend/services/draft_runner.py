@@ -141,6 +141,31 @@ async def record_jobs(
     return created
 
 
+async def request_draft(
+    session: AsyncSession, account_id: uuid.UUID, lead: Lead, program: Optional[str], now: datetime
+) -> str:
+    """A person asks for an AI draft of this prospect, with a chosen program (SEO, redesign, creation, application) or
+    the automatic choice. Queued for the next sweep; returns the job's status ("queued", or "offer_required" while no
+    offer is written). Each request makes a new draft (its key carries the time of the request): a draft already
+    validated or edited by hand is never overwritten."""
+    found = ai_draft.valid_offers(await draft_job_repo.offer_of(session, account_id))
+    ctx, data, language, _ = await _context(session, lead, {"language": found["language"] if found else "fr"})
+    status = "queued" if found else "offer_required"
+    offer_key = ai_draft.offer_hash(found)
+    await draft_job_repo.create(
+        session,
+        account_id,
+        lead.id,
+        key=_key(account_id, lead.id, f"{offer_key}|{program or 'auto'}|{now.isoformat()}", language, data),
+        offer=offer_key,
+        language=language,
+        site_state=ctx.state,
+        status=status,
+        program=program,
+    )
+    return status
+
+
 async def run_job(
     session_factory: async_sessionmaker[AsyncSession],
     account_id: uuid.UUID,
@@ -157,7 +182,7 @@ async def run_job(
         job = await draft_job_repo.claim(session, job_id, now())
         if job is None:
             return "skipped"
-        lead_id, key = job.lead_id, job.idempotency_key
+        lead_id, key, program = job.lead_id, job.idempotency_key, job.program
         await session.commit()
 
     async def end(status: str, **kw: Any) -> str:
@@ -195,8 +220,8 @@ async def run_job(
                 reply_to=sender.reply_to,
                 whatsapp=sender.whatsapp,
             )
-            # the offer of THIS prospect, from what is known of its web presence (never a guess)
-            chosen_offer = ai_draft.offer_for(raw_offer, ctx.state) or offer
+            # the program a person chose, else the offer that matches what is known of the web presence (never a guess)
+            chosen_offer = ai_draft.offer_for(raw_offer, ctx.state, program) or offer
             business, messages = lead.full_name, ai_draft.build_messages(ctx, chosen_offer)
             try:
                 chosen, cost = await credit_gate.reserve(session, account_id, 1, now())
@@ -262,6 +287,7 @@ async def run_job(
                         "prospect_id": str(lead_id),
                         "auto": True,
                         "site_state": ctx.state,
+                        "program": chosen_offer.get("kind"),
                         "business": business[:80],
                     },
                 )
