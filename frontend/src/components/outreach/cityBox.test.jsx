@@ -68,7 +68,7 @@ describe("CityBox", () => {
     await mount();
     expect(byId("map-cities")).toBeNull();
     await focus();
-    expect(byId("city-header").textContent).toBe("Your hottest towns");
+    expect(byId("city-header").textContent).toBe("Vos villes les plus chaudes");
     expect(rows()).toEqual([["Lyon", "from your leads", "12 hot · 40 leads"], ["Villeurbanne", "from your leads", "0 hot · 5 leads"]]);
     expect(global.fetch).not.toHaveBeenCalled();
   });
@@ -76,7 +76,7 @@ describe("CityBox", () => {
   it("says what to type when no lead has a town yet", async () => {
     await mount({ stats: [] });
     await focus();
-    expect(byId("city-header").textContent).toBe("Type a town or a postcode");
+    expect(byId("city-header").textContent).toBe("Tapez une ville ou un code postal");
     expect(rows()).toEqual([]);
   });
 
@@ -193,11 +193,11 @@ describe("CityBox", () => {
     await focus();
     await type("lyon");
     await settle();
-    expect(byId("city-error").textContent).toContain("showing only the towns of your leads");
+    expect(byId("city-error").textContent).toContain("seules les villes de vos leads sont affichées");
     expect(rows()).toEqual([["Lyon", "from your leads", "12 hot · 40 leads"]]);
     await type("zzz");
     await settle();
-    expect(byId("city-error").textContent).toContain("did not answer");
+    expect(byId("city-error").textContent).toContain("n'ont pas répondu");
   });
 
   it("says when no town matches, and is not fooled by a real empty answer", async () => {
@@ -205,7 +205,7 @@ describe("CityBox", () => {
     await focus();
     await type("zzz");
     await settle();
-    expect(byId("city-none").textContent).toContain("No town matches");
+    expect(byId("city-none").textContent).toContain("Aucune ville ne correspond");
     expect(byId("city-error")).toBeNull();
   });
 
@@ -242,7 +242,7 @@ describe("CityBox", () => {
     await act(async () => { byId("map-city-1").click(); });
     await act(async () => {});
     expect(onPick).not.toHaveBeenCalled();
-    expect(byId("city-note").textContent).toContain("Villeurbanne: no position found");
+    expect(byId("city-note").textContent).toContain("Villeurbanne : aucune position trouvée");
   });
 
   it("clears with the cross and reopens on the hottest towns", async () => {
@@ -252,7 +252,7 @@ describe("CityBox", () => {
     await settle();
     await act(async () => { byId("city-clear").click(); });
     expect(byId("map-goto").value).toBe("");
-    expect(byId("city-header").textContent).toBe("Your hottest towns");
+    expect(byId("city-header").textContent).toBe("Vos villes les plus chaudes");
   });
 
   it("closes on a click outside and opens again on the next click in the field", async () => {

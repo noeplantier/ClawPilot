@@ -206,6 +206,9 @@ class DraftJob(Base, UUIDPKMixin, TimestampMixin):
             "status IN ('queued','generating','ready','failed','unavailable','offer_required')", name="status"
         ),
         CheckConstraint("channel IN ('email')", name="channel"),
+        CheckConstraint(
+            "program IS NULL OR program IN ('refonte_maintenance','creation','seo_geo','application')", name="program"
+        ),
         Index("uq_draft_jobs_account_idempotency", "account_id", "idempotency_key", unique=True),
         Index("ix_draft_jobs_account_status", "account_id", "status", text("updated_at DESC")),
         Index("ix_draft_jobs_lead_created", "lead_id", text("created_at DESC")),
@@ -219,6 +222,8 @@ class DraftJob(Base, UUIDPKMixin, TimestampMixin):
     offer_hash: Mapped[str] = mapped_column(String, nullable=False, server_default="no-offer")
     language: Mapped[str] = mapped_column(String, nullable=False, server_default="fr")
     site_state: Mapped[str] = mapped_column(String, nullable=False, server_default="unknown")
+    # The program a person chose (SEO, redesign, creation, application); None = chosen from the web presence.
+    program: Mapped[str | None] = mapped_column(String, nullable=True)
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     error_code: Mapped[str | None] = mapped_column(String, nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)  # a sentence for the person, never a stack or a key

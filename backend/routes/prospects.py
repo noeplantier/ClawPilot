@@ -9,7 +9,7 @@ from __future__ import annotations
 import hashlib
 import os
 import uuid
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
@@ -20,6 +20,7 @@ from db.models import AuditLog, Lead, MessageDraft, ScoreVersion
 from db.session import get_db_session
 from deps import JWT_SECRET, get_current_user, require_roles
 from models import (
+    AIDraftRequestIn,
     DiscoveryRunIn,
     DiscoveryRunOut,
     DismissIn,
@@ -350,6 +351,7 @@ def _job_out(job) -> DraftJobOut:  # type: ignore[no-untyped-def]
         error=job.error,
         draft_id=str(job.draft_id) if job.draft_id else None,
         updated_at=job.updated_at,
+        program=job.program,
     )
 
 
@@ -377,6 +379,48 @@ async def run_draft_jobs(user: dict = Depends(decider), session: AsyncSession = 
     _draft_run_limiter.record(str(account_id))
     draft_runner.kick(account_id)
     return await draft_jobs_summary(user=user, session=session)
+
+
+@router.post("/{lead_id}/ai-draft", response_model=DraftJobOut, status_code=202)
+async def request_ai_draft(
+    lead_id: str,
+    payload: AIDraftRequestIn,
+    user: dict = Depends(decider),
+    session: AsyncSession = Depends(get_db_session),
+):
+    """Ask the AI for a new draft of this prospect, with the chosen program. It is prepared in the background (the
+    answer comes at once) and never sent: a person reads, edits and approves it. Refused, saying why, when the prospect
+    cannot be written to or when the AI is not configured: never a pretend draft."""
+    lead = await _require_prospect(session, user, lead_id)
+    account_id = _account(user)
+    if lead.review_status != "approved":
+        raise HTTPException(status_code=409, detail="Prospect must be approved before a draft is prepared")
+    if not lead.email:
+        raise HTTPException(status_code=422, detail="This prospect has no public e-mail address")
+    if await suppression_repo.is_suppressed(
+        session,
+        account_id,
+        email=normalize_email(lead.email),
+        phone=normalize_phone(lead.phone),
+        domain=normalize_domain(lead.website),
+    ):
+        raise HTTPException(status_code=409, detail="Prospect is on the suppression list")
+    if ai_svc.config() is None:
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "ai_not_configured", "message": "The AI provider is not configured (AI_API_KEY)."},
+        )
+    wait = _draft_run_limiter.retry_after(f"{account_id}:{lead.id}")
+    if wait:
+        raise HTTPException(
+            status_code=429, detail="Too many requests: wait a minute", headers={"Retry-After": str(wait)}
+        )
+    _draft_run_limiter.record(f"{account_id}:{lead.id}")
+    await draft_runner.request_draft(session, account_id, lead, payload.program, datetime.now(timezone.utc))
+    await session.commit()  # the background sweep must see the job
+    draft_runner.kick(account_id)
+    job = await draft_job_repo.latest_for_lead(session, account_id, lead.id)
+    return _job_out(job)
 
 
 @router.get("/{lead_id}/draft-job", response_model=Optional[DraftJobOut])

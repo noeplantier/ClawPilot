@@ -24,7 +24,7 @@ import requests
 
 from services import feature_flags
 from services.outreach_os import sandbox
-from services.outreach_os.channels import AUTH_FAILED, ChannelMessage, SendResult
+from services.outreach_os.channels import AUTH_FAILED, ChannelMessage, SendResult, provider_reason
 from services.outreach_os.normalize import normalize_email
 
 logger = logging.getLogger(__name__)
@@ -115,9 +115,13 @@ class BrevoEmailAdapter:
             except ValueError:
                 message_id = None
             return SendResult("sent", message_id, None, simulated=False)
-        # Only the status is used: Brevo's body can echo the request (the recipient, the text).
-        logger.warning("Brevo answered HTTP %s", code)
-        return SendResult("failed", None, explain(code), simulated=False)
+        # Brevo's own reason, masked (its body can echo the request: the recipient, the text), so the operator sees WHY.
+        try:
+            reason = provider_reason(response.json())
+        except ValueError:
+            reason = None
+        logger.warning("Brevo answered HTTP %s: %s", code, reason or "no reason given")
+        return SendResult("failed", None, explain(code, reason), simulated=False)
 
 
 def _before_sending(exc: requests.ConnectionError) -> bool:
@@ -126,7 +130,13 @@ def _before_sending(exc: requests.ConnectionError) -> bool:
     return any(word in text for word in ("NameResolution", "Failed to establish", "ConnectionRefused"))
 
 
-def explain(code: int) -> str:
+def explain(code: int, reason: Optional[str] = None) -> str:
+    """What a refusal means and what to check; Brevo's own reason (already masked) is appended when it gave one."""
+    text = _explain(code)
+    return f"{text}. Brevo says: {reason}" if reason else text
+
+
+def _explain(code: int) -> str:
     if code in (401, 403):
         return (
             f"{AUTH_FAILED} (Brevo HTTP {code}): Brevo rejected the key or the sender: check BREVO_API_KEY and the "

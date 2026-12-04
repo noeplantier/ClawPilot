@@ -1,4 +1,4 @@
-import { checks, coolingLine, jobRunsLine, jobsLine, probeLine } from "@/lib/systemHealth";
+import { checks, coolingLine, jobRunsLine, jobsLine, overallOf, overview, probeLine } from "@/lib/systemHealth";
 
 const REPORT = (over = {}) => ({
   database: { ok: true, kind: "supabase_session_pooler", port: "5432", latency_ms: 12 },
@@ -56,4 +56,45 @@ test("servers that failed recently are named, and nothing is said when all is we
 test("health reports expose actual configuration state without treating it as a live mail or AI probe", () => {
   const rows = checks(REPORT({ integrations: { smtp: { status: "configured" }, imap: { status: "configured" }, groq: { status: "configured" } } }));
   expect(rows.filter((row) => ["smtp", "imap", "groq"].includes(row.key)).every((row) => row.detail.includes("not probed"))).toBe(true);
+});
+
+describe("the business overview: one line per service, five honest words", () => {
+  const base = {
+    database: { ok: true, latency_ms: 40 }, migrations: { ok: true },
+    integrations: { groq: { status: "configured" }, email: { status: "configured", channel: "resend", last_real_send: null } },
+    jobs_24h: {}, map_jobs_24h: {}, workers: { ok: true }, beat: { ok: true }, automation_queue: { pending: 0 },
+    overpass: { cooling_down: [] }, recent_jobs: [],
+  };
+  const byKey = (r) => Object.fromEntries(overview(r).map((l) => [l.key, l]));
+
+  test("configured is never shown as working: AI and e-mail without proof are « configuré, non testé »", () => {
+    const l = byKey(base);
+    expect(l.ai.status).toBe("UNCHECKED");
+    expect(l.email.status).toBe("UNCHECKED");
+    expect(l.email.text).toMatch(/Resend configuré, aucun envoi réel encore/);
+    expect(overallOf(overview(base))).toBe("HEALTHY");
+  });
+  test("the refused real send of production is an error that says why", () => {
+    const r = { ...base, integrations: { ...base.integrations, email: { status: "configured", channel: "resend", last_real_send: { status: "failed", at: "2026-12-03T11:30:46Z", error: "authentication failed (Resend HTTP 403). Resend says: The plantiers.com domain is not verified." } } } };
+    const l = byKey(r);
+    expect(l.email.status).toBe("ERROR");
+    expect(l.email.text).toMatch(/Le domaine de l'expéditeur n'est pas vérifié/);
+    expect(overallOf(overview(r))).toBe("ERROR");
+  });
+  test("a slow database, a silent worker and failed runs need attention; no channel is « non configuré »", () => {
+    const r = { ...base, database: { ok: true, latency_ms: 265 }, workers: { ok: false }, jobs_24h: { failed: 2, succeeded: 3 },
+      integrations: { groq: { status: "not_configured" }, email: { status: "not_configured", channel: null } } };
+    const l = byKey(r);
+    expect(l.db.status).toBe("WARNING");
+    expect(l.db.text).toMatch(/265 ms/);
+    expect(l.queue.status).toBe("WARNING");
+    expect(l.agents.text).toMatch(/^2 exécutions en échec sur 24 h \(sur 5\)/);
+    expect(l.email.status).toBe("NOT_CONFIGURED");
+    expect(l.ai.status).toBe("NOT_CONFIGURED");
+    expect(overallOf(overview(r))).toBe("WARNING");
+  });
+  test("a database down is an error before anything else, and nothing is drawn without a report", () => {
+    expect(byKey({ ...base, database: { ok: false } }).db.status).toBe("ERROR");
+    expect(overview(null)).toEqual([]);
+  });
 });

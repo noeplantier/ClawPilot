@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { draftJobsApi, useAsync } from "@/lib/outreach";
-import { DRAFT_JOB_META, SITE_STATE_LABEL } from "@/lib/outreachFormat";
+import { DRAFT_JOB_META, SITE_STATE_LABEL, programLabel } from "@/lib/outreachFormat";
 
 // The automatic draft of one prospect: its state, what the message could say about the website, and why it is not ready.
 // Nothing here prepares or sends anything; the draft itself appears in the list below once it is ready, to review.
@@ -14,6 +14,7 @@ export default function DraftJobStatus({ prospectId }) {
       <div className="flex items-center gap-2 flex-wrap">
         <span className={`chip ${meta.chip}`}>{meta.label}</span>
         <span className="text-faint">{SITE_STATE_LABEL[j.site_state]}</span>
+        {j.program && <span className="chip chip-ink" data-testid="draft-job-program">Programme : {programLabel(j.program) || j.program}</span>}
       </div>
       {j.error && <p className="text-soft">{j.error}</p>}
       {j.status === "offer_required" && (

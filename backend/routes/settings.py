@@ -274,6 +274,7 @@ WHEN = {
     ai_draft.KIND_CREATION: "Prospects sans site identifié après recherche dans leur annuaire.",
     ai_draft.KIND_REDESIGN: "Prospects dont le site n'a pas répondu à la dernière vérification.",
     ai_draft.KIND_SEO_GEO: "Prospects dont le site existe.",
+    ai_draft.KIND_APP: "Prospects pour qui vous choisissez ce programme (« Brouillon IA » sur la fiche prospect).",
 }
 
 

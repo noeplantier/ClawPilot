@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 import { toast } from "sonner";
 import { Trash, Tag, Funnel, X, Check } from "@phosphor-icons/react";
 
-const STAGES = ["new", "contacted", "engaged", "qualified", "won", "lost"];
+import { PIPELINE, stageMeta } from "@/lib/crmFormat";
 
 export default function LeadsBulkBar({ selectedIds, onCleared, onDone }) {
   const [stageOpen, setStageOpen] = useState(false);
@@ -29,7 +29,7 @@ export default function LeadsBulkBar({ selectedIds, onCleared, onDone }) {
   const bulkStage = async (stage) => {
     try {
       await api.post("/leads/bulk-stage", { lead_ids: selectedIds, stage });
-      toast.success(`${count} leads moved to ${stage}`);
+      toast.success(`${count} lead(s) déplacé(s) vers « ${stageMeta(stage).label} »`);
       setStageOpen(false);
       onDone();
     } catch (e) {
@@ -69,9 +69,9 @@ export default function LeadsBulkBar({ selectedIds, onCleared, onDone }) {
           <Funnel size={14} /> Stage
           {stageOpen && (
             <div className="absolute bottom-full left-0 mb-2 surface bg-card text-foreground py-1 min-w-[140px] flex flex-col">
-              {STAGES.map((s) => (
-                <button key={s} onClick={() => bulkStage(s)} className="px-3 py-1.5 hover:bg-red-500/10 hover:text-brand-lilac text-left text-xs font-mono uppercase" data-testid={`bulk-stage-${s}`}>
-                  {s}
+              {PIPELINE.map(({ key: s, label }) => (
+                <button key={s} onClick={() => bulkStage(s)} className="px-3 py-1.5 hover:bg-red-500/10 hover:text-brand-lilac text-left text-xs" data-testid={`bulk-stage-${s}`}>
+                  {label}
                 </button>
               ))}
             </div>

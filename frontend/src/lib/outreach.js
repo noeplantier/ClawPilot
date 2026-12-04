@@ -64,6 +64,8 @@ export const draftJobsApi = {
   summary: () => api.get("/prospects/draft-jobs/summary").then((r) => r.data),
   run: () => api.post("/prospects/draft-jobs/run").then((r) => r.data),
   forLead: (id) => api.get(`/prospects/${id}/draft-job`).then((r) => r.data),
+  // A new AI draft of this prospect with a chosen program (null = chosen from its web presence); prepared, never sent.
+  request: (id, program) => api.post(`/prospects/${id}/ai-draft`, { program }).then((r) => r.data),
 };
 
 export const launchApi = {

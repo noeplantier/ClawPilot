@@ -221,7 +221,7 @@ class TestAnalytics:
 
         # Verify pipeline stages
         pipeline = data["pipeline"]
-        for stage in ["new", "contacted", "engaged", "qualified", "won", "lost"]:
+        for stage in ["new", "qualified", "contacted", "replied", "meeting", "proposal", "won", "lost"]:
             assert stage in pipeline
 
         print("✓ Analytics overview returns complete data")

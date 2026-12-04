@@ -10,7 +10,7 @@ describe("quickAddBody", () => {
   it("sends only what the map published, leaves empty values out and always carries the attestation", () => {
     const body = quickAddBody(PLACE);
     expect(body.attestation).toBe(true);
-    expect(body.place.email).toBeUndefined(); // null is "not published", never an invented value
+    expect(body.place.email).toBeUndefined(); // null is "non publié", never an invented value
     expect(body.place.ignored).toBeUndefined();
     expect(body.place.name).toBe("Chez Test");
     expect(body).toMatchObject({ approve: true, check_website: true });
@@ -23,8 +23,8 @@ describe("quickAddBody", () => {
   });
 
   it("states the attestation in words", () => {
-    expect(ATTEST_TEXT).toContain("B2B prospecting");
-    expect(ATTEST_TEXT).toContain("opt-outs");
+    expect(ATTEST_TEXT).toContain("prospection B2B");
+    expect(ATTEST_TEXT).toContain("oppositions");
   });
 });
 
@@ -33,29 +33,29 @@ describe("describeAdded", () => {
 
   it("says what is known and what is not, and that nothing was sent", () => {
     const text = describeAdded(base).join(" ");
-    expect(text).toContain("Chez Test is added");
-    expect(text).toContain("in your CRM");
-    expect(text).toContain("Nothing was sent");
-    expect(text).toContain("E-mail: not known");
-    expect(text).toContain("Phone: not known");
+    expect(text).toContain("Chez Test est ajouté");
+    expect(text).toContain("dans votre CRM");
+    expect(text).toContain("Rien n'a été envoyé");
+    expect(text).toContain("E-mail : inconnu");
+    expect(text).toContain("Téléphone : inconnu");
   });
 
   it("tells where an e-mail came from", () => {
-    expect(describeAdded({ ...base, email: "a@b.example", email_found_on_site: true }).join(" ")).toContain("found on its own website");
-    expect(describeAdded({ ...base, email: "a@b.example" }).join(" ")).toContain("published on the map");
+    expect(describeAdded({ ...base, email: "a@b.example", email_found_on_site: true }).join(" ")).toContain("trouvé sur son propre site");
+    expect(describeAdded({ ...base, email: "a@b.example" }).join(" ")).toContain("publié sur la carte");
   });
 
   it("never turns an unread website into 'no e-mail'", () => {
     const text = describeAdded(base, { siteAsked: true }).join(" ");
-    expect(text).toContain("could not be read");
-    expect(text).toContain("says nothing about its e-mail");
-    expect(describeAdded({ ...base, website_checked: true }, { siteAsked: true }).join(" ")).toContain("Its website was read.");
+    expect(text).toContain("n'a pas pu être lu");
+    expect(text).toContain("ne dit rien de son e-mail");
+    expect(describeAdded({ ...base, website_checked: true }, { siteAsked: true }).join(" ")).toContain("Son site a été lu.");
   });
 
   it("distinguishes a duplicate and a prospect that still waits for review", () => {
     const text = describeAdded({ ...base, created: false, in_crm: false }).join(" ");
-    expect(text).toContain("already one of your prospects");
-    expect(text).toContain("review queue");
+    expect(text).toContain("faisait déjà partie de vos prospects");
+    expect(text).toContain("file de relecture");
   });
 });
 

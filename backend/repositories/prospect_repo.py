@@ -595,6 +595,7 @@ async def list_positions(
                 "intent_evidence": why_hot.get(lead.id) if is_hot else None,
                 "fit_score": lead.fit_score,
                 "review_status": lead.review_status,
+                "stage": lead.stage,  # the CRM pipeline stage: the marker's preview and the map's stage filter
                 "external_id": external_id,
                 "vertical": lead.vertical,
                 "country": lead.country,

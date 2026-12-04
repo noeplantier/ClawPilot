@@ -69,8 +69,8 @@ test("an empty queue is said plainly", async () => {
 test("without an offer the progress line asks for one and never pretends a draft exists", async () => {
   answer({ "/prospects/draft-jobs/summary": { counts: { ...COUNTS, offer_required: 3 }, offer_configured: false, ai_active: true } });
   await show(<DraftJobsStrip />);
-  expect(byId("draft-jobs-strip").textContent).toContain("3 need an offer");
-  expect(byId("draft-offer-required").textContent).toContain("Offer required");
+  expect(byId("draft-jobs-strip").textContent).toContain("3 sans offre définie");
+  expect(byId("draft-offer-required").textContent).toContain("Offre requise");
   expect(byId("draft-offer-required").querySelector("a").getAttribute("href")).toBe("/app/settings/offer");
   expect(byId("draft-jobs-run")).toBeNull(); // nothing to run without an offer
 });
@@ -80,8 +80,8 @@ test("with the AI off the drafts wait, say so, and can be resumed by someone all
   answer({ "/prospects/draft-jobs/summary": summary });
   api.post.mockResolvedValue({ data: summary });
   await show(<DraftJobsStrip />);
-  expect(byId("draft-jobs-strip").textContent).toContain("1 ready · 2 waiting for the AI");
-  expect(byId("draft-ai-off").textContent).toContain("Nothing is written in its place");
+  expect(byId("draft-jobs-strip").textContent).toContain("1 prêt · 2 en attente de l'IA");
+  expect(byId("draft-ai-off").textContent).toContain("Rien n'est écrit à sa place");
   await act(async () => byId("draft-jobs-run").click());
   expect(api.post).toHaveBeenCalledWith("/prospects/draft-jobs/run");
 });
@@ -90,7 +90,7 @@ test("a member can read the progress but not start the preparation", async () =>
   global.__user = member;
   answer({ "/prospects/draft-jobs/summary": { counts: { ...COUNTS, failed: 1 }, offer_configured: true, ai_active: true } });
   await show(<DraftJobsStrip />);
-  expect(byId("draft-jobs-strip").textContent).toContain("1 failed");
+  expect(byId("draft-jobs-strip").textContent).toContain("1 en échec");
   expect(byId("draft-jobs-run")).toBeNull();
 });
 

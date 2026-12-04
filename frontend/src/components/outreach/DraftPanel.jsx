@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Check, X, PaperPlaneTilt, NotePencil, PencilSimple } from "@phosphor-icons/react";
 import { outboundApi, prospectsApi } from "@/lib/outreach";
-import { MESSAGE_STATUS_CHIP, describeApiError, formatDateTime } from "@/lib/outreachFormat";
+import { MESSAGE_STATUS_CHIP, MESSAGE_STATUS_LABEL, describeApiError, failureText, formatDateTime } from "@/lib/outreachFormat";
 
 const DRAFT_CHIP = { draft: "chip-warn", approved: "chip-success", rejected: "chip-danger" };
 
@@ -124,9 +124,10 @@ export default function DraftPanel({ prospect, drafts, messages, canDecide, dryR
               )}
               {msg && (
                 <p className="text-sm" data-testid="draft-message">
-                  <span className={`chip ${MESSAGE_STATUS_CHIP[msg.status] || "chip"} mr-2`}>{msg.status}</span>
-                  Dispatched {msg.dry_run ? "(dry-run, not delivered) " : ""}on {formatDateTime(msg.dispatched_at)} ·{" "}
-                  <Link to="/app/sending" className="underline">see sending</Link>
+                  <span className={`chip ${MESSAGE_STATUS_CHIP[msg.status] || "chip"} mr-2`}>{MESSAGE_STATUS_LABEL[msg.status] || msg.status}</span>
+                  Envoyé {msg.dry_run ? "en simulation (rien n'est parti) " : ""}le {formatDateTime(msg.dispatched_at)} ·{" "}
+                  <Link to="/app/sending" className="underline">voir les envois</Link>
+                  {msg.error && <span className="mt-1 block text-soft" data-testid="draft-message-failure">{failureText(msg.error)}</span>}
                 </p>
               )}
               {canDecide && !isEditing && (

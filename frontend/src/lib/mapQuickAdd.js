@@ -3,7 +3,7 @@
 
 export const ATTEST_PREF = "map.attested";
 export const ATTEST_TEXT =
-  "I confirm that I may use these professional contact details for B2B prospecting (legitimate interest), and that I will honour opt-outs.";
+  "Je confirme pouvoir utiliser ces coordonnées professionnelles pour de la prospection B2B (intérêt légitime) et je respecterai les oppositions.";
 
 const FIELDS = ["external_id", "name", "lat", "lon", "category", "address", "postcode", "city", "phone", "email", "website", "source_url"];
 
@@ -20,15 +20,15 @@ export function quickAddBody(place, { approve = true, checkWebsite = true } = {}
 // The lines shown after an addition. `asked` says whether the website was to be read, so "not read" is never shown as "no e-mail".
 export function describeAdded(out, { siteAsked = false } = {}) {
   const lines = [];
-  lines.push(out.created ? `${out.name} is added.` : `${out.name} was already one of your prospects: its details are completed, nothing is duplicated.`);
-  lines.push(out.in_crm ? "It is in your CRM (approved by you). Nothing was sent." : "It waits in the review queue. Nothing was sent.");
-  if (out.email) lines.push(`E-mail: ${out.email}${out.email_found_on_site ? " (found on its own website)" : " (published on the map)"}.`);
-  else lines.push("E-mail: not known.");
-  lines.push(out.phone ? `Phone: ${out.phone}.` : "Phone: not known.");
+  lines.push(out.created ? `${out.name} est ajouté.` : `${out.name} faisait déjà partie de vos prospects : ses informations sont complétées, rien n'est dupliqué.`);
+  lines.push(out.in_crm ? "Il est dans votre CRM (approuvé par vous). Rien n'a été envoyé." : "Il attend dans la file de relecture. Rien n'a été envoyé.");
+  if (out.email) lines.push(`E-mail : ${out.email}${out.email_found_on_site ? " (trouvé sur son propre site)" : " (publié sur la carte)"}.`);
+  else lines.push("E-mail : inconnu.");
+  lines.push(out.phone ? `Téléphone : ${out.phone}.` : "Téléphone : inconnu.");
   // The map draws only qualified prospects: say where this one stands instead of letting it vanish.
-  if (!out.email || !out.phone) lines.push("Not on the map yet: it needs an e-mail, a phone and an address. It waits in Prospects > To enrich.");
+  if (!out.email || !out.phone) lines.push("Pas encore sur la carte : il lui faut un e-mail, un téléphone et une adresse. Il attend dans Leads › À traiter.");
   if (siteAsked) {
-    lines.push(out.website_checked ? "Its website was read." : "Its website could not be read (blocked by its robots.txt, unreachable, or over the limit): that says nothing about its e-mail.");
+    lines.push(out.website_checked ? "Son site a été lu." : "Son site n'a pas pu être lu (bloqué par son robots.txt, injoignable ou au-delà de la limite) : cela ne dit rien de son e-mail.");
   }
   return lines;
 }

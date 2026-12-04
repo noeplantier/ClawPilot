@@ -12,6 +12,7 @@ import SourceList from "@/components/outreach/SourceList";
 import HistoryTimeline from "@/components/outreach/HistoryTimeline";
 import DraftPanel from "@/components/outreach/DraftPanel";
 import DraftJobStatus from "@/components/outreach/DraftJobStatus";
+import AIDraftPrograms from "@/components/outreach/AIDraftPrograms";
 import { ErrorBlock, LoadingBlock } from "@/components/outreach/States";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -154,6 +155,7 @@ export default function ProspectDetail() {
       </Section>
 
       <Section title="Drafts" hint="Messages prepared for a human to approve." testId="section-drafts">
+        <AIDraftPrograms prospectId={p.id} approved={p.review_status === "approved"} canDecide={decide} />
         <DraftJobStatus prospectId={p.id} />
         <DraftPanel prospect={p} drafts={p.drafts} messages={messages} canDecide={decide} dryRun={status ? status.dry_run : null} onChanged={page.reload} />
       </Section>

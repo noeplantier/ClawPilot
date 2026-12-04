@@ -109,6 +109,8 @@ set (Settings > Integrations): nothing is ever recorded as sent, generated or fo
 | Variable | Purpose |
 |---|---|
 | `DATABASE_URL` | PostgreSQL (`postgres://` / `postgresql://` are auto-converted to the asyncpg driver; `sslmode=` is translated to asyncpg's `ssl=`). On Supabase use the **session pooler** address, see `docs/supabase.md` |
+| `DB_POOL_PRE_PING` | `false` by default: no `SELECT 1` before every request (one network round trip saved per call). Set `true` only if the database host drops idle connections before `DB_POOL_RECYCLE_SECONDS` |
+| `DB_POOL_RECYCLE_SECONDS` | `180` by default: a pooled connection older than this is replaced before use |
 | `OVERPASS_ENDPOINTS` | Optional, comma separated Overpass URLs replacing the public servers (a self-hosted instance). Empty = the built-in public list |
 | `OVERPASS_RELAY_URL` | Optional, an `https` URL of an Overpass-compatible relay tried first (the Netlify function of this application: `https://<your-site>/relay/overpass`, see `docs/map-search.md`). Empty = no relay |
 | `JWT_SECRET` | Signs access tokens — generate with `openssl rand -hex 32` |

@@ -18,10 +18,11 @@ export const SECTIONS = [
   },
   {
     id: "prospecting",
-    label: "Prospection",
+    // « Carte » : the map is the entry of prospecting (its search, filters and previews lead to the CRM)
+    label: "Carte",
     to: "/app/map",
     icon: "MapTrifold",
-    blurb: "Carte, recherche, sources et découverte.",
+    blurb: "Prospection : carte (recherche, filtres, aperçus reliés au CRM), sources et import.",
     tabs: [
       { to: "/app/map", label: "Carte", testId: "tab-map" },
       { to: "/app/sources", label: "Sources", testId: "tab-sources" },

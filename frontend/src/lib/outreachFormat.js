@@ -14,6 +14,23 @@ export const REVIEW_META = {
 };
 
 export const MESSAGE_STATUS_CHIP = { sending: "chip-warn", sent: "chip-ink", failed: "chip-danger", bounced: "chip-danger", replied: "chip-success" };
+// Why a message was refused, in words a business owner can act on, from the error the server stored (the provider's own
+// reason is kept, masked, after « says: »). null when the message did not fail.
+const FAILURE_RULES = [
+  [/domain is not verified|domain.*not verified|verify (?:a|your) domain/i, "Le domaine de l'expéditeur n'est pas vérifié chez le fournisseur d'envoi : ajoutez-le (Resend › Domains) et publiez ses enregistrements DNS (SPF, DKIM). Tant que ce n'est pas fait, chaque message est refusé."],
+  [/only send testing emails/i, "Le compte du fournisseur est en mode test : il n'envoie qu'à votre propre adresse tant qu'un domaine n'est pas vérifié."],
+  [/^authentication failed/i, "Le fournisseur d'envoi a refusé la clé ou l'expéditeur : vérifiez la clé d'API sur le serveur et le domaine de l'expéditeur."],
+  [/limit is reached|HTTP 429|quota/i, "La limite d'envoi du fournisseur est atteinte : réessayez plus tard."],
+  [/could not be reached|connect failed|OSError/i, "Le fournisseur d'envoi n'a pas pu être joint : rien n'est parti."],
+  [/recipient|one recipient|invalid recipient/i, "L'adresse du destinataire est refusée."],
+  [/sandbox allowlist/i, "Le bac à sable est actif : cette adresse n'est pas dans la liste autorisée."],
+];
+export function failureText(error) {
+  if (!error) return null;
+  const hit = FAILURE_RULES.find(([re]) => re.test(error));
+  return hit ? hit[1] : "Le fournisseur d'envoi a refusé le message (détail technique ci-dessous).";
+}
+
 // The ledger's status in words. "sent" is accepted by the provider, never "delivered"; "sending" has an unknown outcome.
 export const MESSAGE_STATUS_LABEL = { sending: "en cours · issue inconnue", sent: "accepté", failed: "échec", bounced: "rebond", replied: "réponse" };
 
@@ -270,6 +287,15 @@ export function gapLine(missing) {
 }
 
 // The state of one automatic draft, in the words a person reads. A draft is a proposal: it is never sent by this flow.
+// The four AI prospecting programs (the offer kinds of the server), in the order a person reads them.
+export const PROGRAMS = [
+  { kind: "seo_geo", label: "SEO", hint: "Visibilité sur Google, les cartes et les assistants IA" },
+  { kind: "refonte_maintenance", label: "Refonte de site", hint: "Moderniser ou maintenir le site existant" },
+  { kind: "creation", label: "Création de site", hint: "Un site pour qui n'en a pas" },
+  { kind: "application", label: "Application web / mobile", hint: "Une application, un SaaS ou une app sur mesure" },
+];
+export const programLabel = (kind) => (PROGRAMS.find((p) => p.kind === kind) || {}).label || null;
+
 export const DRAFT_JOB_META = {
   queued: { label: "Draft queued", chip: "chip-ink" },
   generating: { label: "Draft being written", chip: "chip-warn" },
@@ -290,14 +316,14 @@ export const SITE_STATE_LABEL = {
 export function draftSummaryLine(summary) {
   if (!summary) return "";
   const parts = [
-    ["ready", "ready"],
-    ["generating", "being written"],
-    ["queued", "queued"],
-    ["unavailable", "waiting for the AI"],
-    ["failed", "failed"],
-    ["offer_required", "need an offer"],
+    ["ready", "prêt", "prêts"],
+    ["generating", "en rédaction"],
+    ["queued", "en file"],
+    ["unavailable", "en attente de l'IA"],
+    ["failed", "en échec"],
+    ["offer_required", "sans offre définie"],
   ]
     .filter(([key]) => (summary.counts[key] || 0) > 0)
-    .map(([key, label]) => `${summary.counts[key]} ${label}`);
-  return parts.length ? parts.join(" · ") : "No draft prepared yet";
+    .map(([key, one, many]) => `${summary.counts[key]} ${summary.counts[key] > 1 && many ? many : one}`);
+  return parts.length ? parts.join(" · ") : "Aucun brouillon préparé pour l'instant";
 }

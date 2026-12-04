@@ -408,3 +408,69 @@ def test_the_outreach_list_shows_the_drafts_of_this_organisation_only_and_flags_
     assert requests.get(f"{API}/prospects/drafts", headers=h, params={"limit": 1}).json()["items"].__len__() == 1
     assert requests.get(f"{API}/prospects/drafts", headers=h, params={"status": "sent"}).status_code == 422
     assert requests.get(f"{API}/prospects/drafts").status_code in (401, 403)
+
+
+FOUR = {
+    "language": "fr",
+    "default": "seo_geo",
+    "offers": {
+        kind: {
+            "name": f"Offre {kind}",
+            "pitch": "Un accompagnement sur mesure pour votre activité.",
+            "cta": "Un appel ?",
+        }
+        for kind in ("refonte_maintenance", "creation", "seo_geo", "application")
+    },
+}
+
+
+def test_a_person_can_ask_for_a_draft_of_a_chosen_program_and_each_request_makes_a_new_one():
+    account = _account()
+    _offer(account, FOUR)
+    lead_id = uuid.UUID(insert_rows(account, [row("Avec site", website="https://avec-site.fr")])[0])
+
+    async def ask(session):
+        lead = await prospect_repo.get(session, account, str(lead_id))
+        first = await draft_runner.request_draft(session, account, lead, "application", datetime.now(timezone.utc))
+        again = await draft_runner.request_draft(session, account, lead, "application", datetime.now(timezone.utc))
+        await session.commit()
+        return first, again
+
+    assert run_async(ask) == ("queued", "queued")
+    calls = []
+    prepare(account, provider(calls))
+    chosen = [j for j in jobs(account) if j.program == "application"]
+    assert len(chosen) == 2 and all(j.status == "ready" for j in chosen)  # two requests: two drafts, none overwritten
+    app_prompts = [
+        m[0]["content"] for m in calls if "custom web application, SaaS tool or mobile app" in m[0]["content"]
+    ]
+    assert len(app_prompts) == 2
+    assert all("never as something they lack" in p for p in app_prompts)
+
+
+def test_the_ai_draft_endpoint_refuses_honestly_and_never_pretends():
+    uid = uuid.uuid4().hex[:8]
+    reg = requests.post(
+        f"{API}/auth/register",
+        json={
+            "email": f"ai_{uid}@test.example",
+            "password": uuid.uuid4().hex,
+            "full_name": "A",
+            "organization_name": uid,
+        },
+    )
+    h = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+    account = uuid.UUID(requests.get(f"{API}/auth/me", headers=h).json()["user"]["org_id"])
+    pending, approved = insert_rows(account, [row("En attente"), row("Approuvé", review_status="approved")])
+    assert (
+        requests.post(f"{API}/prospects/{pending}/ai-draft", headers=h, json={"program": "seo_geo"}).status_code == 409
+    )
+    bad = requests.post(f"{API}/prospects/{approved}/ai-draft", headers=h, json={"program": "magic"})
+    assert bad.status_code == 422  # only the four programs
+    off = requests.post(f"{API}/prospects/{approved}/ai-draft", headers=h, json={"program": "application"})
+    if off.status_code == 503:  # the test server has no AI key: refused with the reason, no job, no draft
+        assert off.json()["detail"]["code"] == "ai_not_configured"
+        assert jobs(account) == [] and drafts(account) == []
+    else:
+        assert off.status_code == 202 and off.json()["program"] == "application"
+    assert requests.post(f"{API}/prospects/{approved}/ai-draft", json={}).status_code in (401, 403)

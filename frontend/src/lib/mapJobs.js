@@ -19,7 +19,7 @@ export async function waitForJob(api, id, { sleep = (ms) => new Promise((r) => s
       if (errors >= MAX_POLL_ERRORS || (e && e.response && e.response.status && e.response.status < 500)) throw e;
     }
     if (now() - started > maxMs) {
-      const err = new Error("The search is taking too long. It keeps running: reopen the map in a minute to see its result.");
+      const err = new Error("La recherche prend trop de temps. Elle continue : rouvrez la carte dans une minute pour voir son résultat.");
       err.timedOut = true;
       throw err;
     }
@@ -37,12 +37,13 @@ export async function runSearch(api, area, options = {}) {
 
 export function jobLine(job) {
   if (!job) return "";
-  const seconds = job.duration_ms === null || job.duration_ms === undefined ? "" : ` in ${(job.duration_ms / 1000).toFixed(1)} s`;
-  if (job.status === "queued") return "Search queued…";
-  if (job.status === "running") return "Searching OpenStreetMap…";
-  if (job.status === "failed") return `Search failed${seconds}.`;
-  const from = job.source === "cache" ? "from the cache" : job.source === "overpass_browser" ? "through your browser" : "from OpenStreetMap";
-  return `${job.result_count} place${job.result_count === 1 ? "" : "s"} saved ${from}${seconds}.`;
+  const seconds = job.duration_ms === null || job.duration_ms === undefined ? "" : ` en ${(job.duration_ms / 1000).toFixed(1).replace(".", ",")} s`;
+  if (job.status === "queued") return "Recherche en file d'attente…";
+  if (job.status === "running") return "Recherche sur OpenStreetMap…";
+  if (job.status === "failed") return `Échec de la recherche${seconds}.`;
+  const from = job.source === "cache" ? "depuis le cache" : job.source === "overpass_browser" ? "via votre navigateur" : "depuis OpenStreetMap";
+  const n = job.result_count;
+  return `${n} lieu${n === 1 ? "" : "x"} enregistré${n === 1 ? "" : "s"} ${from}${seconds}.`;
 }
 
 // A failed job offers the browser fallback only when the cause is the public servers (the API says so with `fallback`).
