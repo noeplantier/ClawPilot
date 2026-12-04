@@ -17,10 +17,10 @@ from sqlalchemy import desc, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.models.workspace import AuditLog
 from db.models.outbound import OutboundMessage
-from db.models.prospect import DraftJob, DRAFT_JOB_STATUSES
+from db.models.prospect import DRAFT_JOB_STATUSES, DraftJob
 from db.models.prospecting import Mandate, ProspectingBatch, ProspectingBatchItem
+from db.models.workspace import AuditLog
 from db.session import get_db_session
 from deps import get_current_user, require_roles
 from services import mandate_send

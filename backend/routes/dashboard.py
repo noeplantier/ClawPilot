@@ -8,7 +8,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.session import get_db_session
+from db.session import get_db_session, read_concurrently
 from deps import get_current_user
 from models import DashboardOut
 from repositories import dashboard_repo
@@ -39,12 +39,21 @@ async def overview(
 ):
     account_id = uuid.UUID(user["org_id"])
     now = dashboard_repo.utcnow()
-    prospects = await dashboard_repo.prospect_kpis(session, account_id)
-    out = await dashboard_repo.outbound_totals(session, account_id)
-    status = await send_gate.status(session, account_id, "email", now)
-    signals = await dashboard_repo.latest_detected_signals(session, account_id, 8)
-    campaigns = await dashboard_repo.campaigns(session, account_id, 8)
     clamped_days = max(1, min(90, days))
+    status = await send_gate.status(session, account_id, "email", now)  # the request's own session
+    # The other reads are independent and read-only: at the same time, each in its own session (the latency of the
+    # slowest read for the page instead of one round trip per query).
+    prospects, out, signals, campaigns, series, latest, inbox, top, geography = await read_concurrently(
+        lambda s: dashboard_repo.prospect_kpis(s, account_id),
+        lambda s: dashboard_repo.outbound_totals(s, account_id),
+        lambda s: dashboard_repo.latest_detected_signals(s, account_id, 8),
+        lambda s: dashboard_repo.campaigns(s, account_id, 8),
+        lambda s: dashboard_repo.daily_series(s, account_id, clamped_days, now),
+        lambda s: dashboard_repo.latest_prospects(s, account_id, 6),
+        lambda s: dashboard_repo.inbox(s, account_id, 6),
+        lambda s: dashboard_repo.top_signals(s, account_id, 6),
+        lambda s: dashboard_repo.geography(s, account_id, 6),
+    )
     return DashboardOut(
         generated_at=now,
         kpis={
@@ -65,8 +74,8 @@ async def overview(
             "bounce_rate": _rate(out["bounced"], out["messages"]),
             "unsubscribed": out["unsubscribed"],
         },
-        series=await dashboard_repo.daily_series(session, account_id, clamped_days, now),
-        latest_prospects=await dashboard_repo.latest_prospects(session, account_id, 6),
+        series=series,
+        latest_prospects=latest,
         latest_signals=[{**s, "label": SIGNAL_LABELS.get(s["key"], s["key"])} for s in signals],
         campaigns=[
             {**c, "open_rate": _rate(c["opened"], c["sent"]), "reply_rate": _rate(c["replied"], c["sent"])}
@@ -89,10 +98,7 @@ async def overview(
             "smtp_configured": smtp_svc.is_configured(),
             "email_channel": _email_channel(),
         },
-        inbox=await dashboard_repo.inbox(session, account_id, 6),
-        top_signals=[
-            {**t, "label": SIGNAL_LABELS.get(t["key"], t["key"])}
-            for t in await dashboard_repo.top_signals(session, account_id, 6)
-        ],
-        geography=await dashboard_repo.geography(session, account_id, 6),
+        inbox=inbox,
+        top_signals=[{**t, "label": SIGNAL_LABELS.get(t["key"], t["key"])} for t in top],
+        geography=geography,
     )

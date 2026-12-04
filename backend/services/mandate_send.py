@@ -14,14 +14,14 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from typing import Awaitable, Callable, Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.models import MessageDraft, OutboundMessage
 from db.models.prospect import DraftJob
 from db.models.prospecting import Mandate, ProspectingBatch, ProspectingBatchItem
 from repositories import audit_repo, launch_repo, outbound_repo, send_policy_repo
-from services import feature_flags, imap_svc, send_gate
+from services import feature_flags, imap_svc
 from services.outreach_os import dispatch
 
 MAX_PER_RUN = 20
@@ -138,7 +138,6 @@ async def snapshot(session: AsyncSession, mandate: Mandate, now: datetime) -> tu
     leads = await hot_lead_ids(session, mandate.account_id, mandate.id)
     messages = await _messages(session, mandate.account_id, leads)
     drafts = await _ready_drafts(session, mandate.account_id, leads)
-    of_draft = {draft.id: draft for draft in drafts}
     handled: set[uuid.UUID] = set()
     planned: list[MessageDraft] = []
     for draft in drafts:
@@ -237,7 +236,8 @@ async def send_due(
     dispatcher: Dispatcher = dispatch.dispatch_draft,
     max_per_run: int = MAX_PER_RUN,
 ) -> dict[str, int]:
-    """Plan and send what is due for every active mandate. Never raises for one message; never retries an unclear send."""
+    """Plan and send what is due for every active mandate. Never raises for one message; never retries an unclear
+    send."""
     counts: Counter = Counter()
     mandates = (
         (

@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.session import get_db_session
-from deps import create_access_token, get_current_user, hash_password, verify_password
+from deps import check_password, create_access_token, get_current_user, hash_password_async
 from models import LoginIn, Organization, RegisterIn, TokenOut, User
 from repositories import account_repo
 from services import rate_limit
@@ -43,7 +43,7 @@ async def register(payload: RegisterIn, session: AsyncSession = Depends(get_db_s
         session,
         org_name=payload.organization_name,
         email=payload.email,
-        password_hash=hash_password(payload.password),
+        password_hash=await hash_password_async(payload.password),
         full_name=payload.full_name,
     )
 
@@ -62,7 +62,7 @@ async def login(payload: LoginIn, session: AsyncSession = Depends(get_db_session
             status_code=429, detail="Too many failed attempts, try again later", headers={"Retry-After": str(wait)}
         )
     user = await account_repo.get_user_by_email(session, payload.email)
-    if not user or not verify_password(payload.password, user.password_hash):
+    if not await check_password(payload.password, user.password_hash if user else None):
         rate_limit.login_failures.record(key)
         raise HTTPException(status_code=401, detail="Invalid credentials")
     rate_limit.login_failures.reset(key)

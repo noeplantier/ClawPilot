@@ -1,5 +1,6 @@
 """Shared dependencies: JWT auth (PostgreSQL-backed users)."""
 
+import asyncio
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -34,6 +35,22 @@ def verify_password(pw: str, hashed: str) -> bool:
         return pwd_ctx.verify(pw, hashed)
     except Exception:
         return False
+
+
+# bcrypt is deliberately slow (about 1 to 2 s on a small shared CPU): run it in a thread, never on the event loop, where
+# it would hold up every other request of the server while one person signs in.
+_DUMMY_HASH = pwd_ctx.hash("not-a-real-password")
+
+
+async def hash_password_async(pw: str) -> str:
+    return await asyncio.to_thread(hash_password, pw)
+
+
+async def check_password(pw: str, hashed: str | None) -> bool:
+    """True when `pw` matches `hashed`. An unknown address (`hashed` None) costs the same bcrypt work and returns False:
+    the response time says nothing about whether the account exists."""
+    ok = await asyncio.to_thread(verify_password, pw, hashed or _DUMMY_HASH)
+    return ok and hashed is not None
 
 
 def create_access_token(user_id: str, org_id: str, email: str, role: str) -> str:
