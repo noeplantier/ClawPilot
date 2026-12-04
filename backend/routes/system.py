@@ -23,8 +23,17 @@ from db.models import Account, JobRun, PublicPageCache, UsageRecord
 from db.session import get_db_session
 from db.url import describe_database
 from deps import get_current_user, require_roles
-from repositories import map_job_repo
-from services import ai_svc, celery_health, feature_flags, imap_svc, map_job_runner, overpass_svc, smtp_svc
+from repositories import map_job_repo, outbound_repo
+from services import (
+    ai_svc,
+    celery_health,
+    feature_flags,
+    imap_svc,
+    mail_provider,
+    map_job_runner,
+    overpass_svc,
+    smtp_svc,
+)
 from services.rate_limit import AttemptLimiter
 
 router = APIRouter(prefix="/system", tags=["system"])
@@ -107,6 +116,21 @@ async def health(user: dict = Depends(get_current_user), session: AsyncSession =
     except Exception:  # noqa: BLE001 (a broken dependency is the thing to show)
         await session.rollback()
     org = uuid.UUID(user["org_id"])
+    endpoint = mail_provider.live_endpoint()  # the real e-mail channel, from the configuration (no network, no secret)
+    try:
+        last = await outbound_repo.latest_real(session, org)
+    except Exception:  # noqa: BLE001 (the database row above already says when it is down)
+        last = None
+    email = {
+        "channel": endpoint[0] if endpoint else None,
+        "status": "configured" if endpoint else "not_configured",
+        "last_real_send": (
+            {"status": last.status, "error": last.error, "at": last.dispatched_at, "adapter": last.adapter}
+            if last is not None
+            else None
+        ),
+        "checked_at": now,
+    }
     celery = await asyncio.to_thread(celery_health.snapshot, now)
     ai_config = ai_svc.config()
     return {
@@ -123,6 +147,7 @@ async def health(user: dict = Depends(get_current_user), session: AsyncSession =
         "automation_queue": {**celery["automation_queue"], "broker_ok": celery["broker_ok"]},
         "integrations": {
             "overpass": {"status": "not_checked", "checked_at": None},
+            "email": email,
             "smtp": {"status": "configured" if smtp_svc.is_configured() else "not_configured", "checked_at": now},
             "imap": {"status": "configured" if imap_svc.is_configured() else "not_configured", "checked_at": now},
             "groq": {

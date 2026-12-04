@@ -185,6 +185,8 @@ test("manual scoring selection creates and tracks a real account-scoped job", as
 test("system health uses live service state and does not expose provider credentials", async ({ page }) => {
   await register(page);
   await page.goto("/app/system");
+  await expect(page.getByTestId("health-summary")).toBeVisible();
+  await page.getByTestId("health-details").locator("summary").click(); // the technical rows live in « Détails techniques »
   await expect(page.getByTestId("health-checks")).toBeVisible();
   await expect(page.getByTestId("health-checked-at")).toBeVisible();
   const report = await page.request.get(`${API}/api/system/health`, {
@@ -412,6 +414,8 @@ test("the system page reports the real database and migrations, and probes OpenS
   await page.getByTestId("nav-control").click();
   await page.getByTestId("tab-system").click();
   await expect(page.getByTestId("system-page")).toBeVisible();
+  await expect(page.getByTestId("health-line-db")).toBeVisible();
+  await page.getByTestId("health-details").locator("summary").click();
   await expect(page.getByTestId("health-database")).toHaveAttribute("data-ok", "true");
   await expect(page.getByTestId("health-migrations")).toHaveAttribute("data-ok", "true");
   await expect(page.getByTestId("health-jobs")).toContainText("No map search in the last 24 hours");
