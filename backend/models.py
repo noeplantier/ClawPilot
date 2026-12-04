@@ -941,6 +941,7 @@ class MapProspectOut(BaseModel):
     lat: float
     lon: float
     review_status: Literal["pending", "approved", "rejected"]
+    stage: Optional[LeadStage] = None  # the CRM pipeline stage (the same lead row as the CRM)
     has_email: bool
     external_id: Optional[str] = None  # the source's id (e.g. OpenStreetMap node/123): lets the map hide duplicates
     vertical: Optional[str] = None

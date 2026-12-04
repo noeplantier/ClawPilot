@@ -281,16 +281,23 @@ test("the prospects map clusters nearby prospects, filters them, refreshes by po
     route.fulfill({ contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64") }));
   const base = { has_email: false, external_id: null, country: "FR", created_at: "2026-10-03T10:00:00Z", map_ready: true, has_phone: true, has_website: false };
   const rows = [
-    { ...base, id: "a1", name: "Boulangerie Un", city: "Lyon", lat: 45.7641, lon: 4.8358, review_status: "approved", vertical: "bakery", score: 70, signals: ["no_website"] },
-    { ...base, id: "a2", name: "Boulangerie Deux", city: "Lyon", lat: 45.7643, lon: 4.8361, review_status: "pending", vertical: "bakery", score: null, signals: [] },
-    { ...base, id: "a3", name: "Hôtel Trois", city: "Lyon", lat: 45.7642, lon: 4.8359, review_status: "approved", vertical: "hotel", score: 40, signals: ["outdated_technology"] },
-    { ...base, id: "a4", name: "Café Lointain", city: "Paris", lat: 48.8566, lon: 2.3522, review_status: "approved", vertical: "restaurant", score: 55, signals: [] },
+    { ...base, id: "a1", name: "Boulangerie Un", city: "Lyon", lat: 45.7641, lon: 4.8358, review_status: "approved", vertical: "bakery", score: 70, signals: ["no_website"], stage: "contacted" },
+    { ...base, id: "a2", name: "Boulangerie Deux", city: "Lyon", lat: 45.7643, lon: 4.8361, review_status: "pending", vertical: "bakery", score: null, signals: [], stage: "new" },
+    { ...base, id: "a3", name: "Hôtel Trois", city: "Lyon", lat: 45.7642, lon: 4.8359, review_status: "approved", vertical: "hotel", score: 40, signals: ["outdated_technology"], stage: "meeting", email: "contact@trois.example", phone: "+33 4 78 00 00 03" },
+    { ...base, id: "a4", name: "Café Lointain", city: "Paris", lat: 48.8566, lon: 2.3522, review_status: "approved", vertical: "restaurant", score: 55, signals: [], stage: "new" },
     // not qualified (no phone, address…): the server says so, and the map leaves it out
     { ...base, id: "a5", name: "Tiède Cinq", city: "Lyon", lat: 45.7644, lon: 4.8362, review_status: "approved", vertical: "bakery", score: 20, signals: [], map_ready: false, has_phone: false },
   ];
   let polled = 0;
   await page.route("**/api/map/known", (route) => route.fulfill({ json: [] }));
   await page.route("**/api/map/prospects", (route) => { polled += 1; return route.fulfill({ json: rows }); });
+  let moved = null; // a stage moved from a marker's preview: the CRM's own PATCH, the next poll answers with it
+  await page.route("**/api/leads/a3", (route) => {
+    if (route.request().method() !== "PATCH") return route.continue();
+    moved = route.request().postDataJSON();
+    rows[2] = { ...rows[2], stage: moved.stage };
+    return route.fulfill({ json: { id: "a3", stage: moved.stage } });
+  });
   let assigned = null;
   await page.route("**/api/campaigns", (route) =>
     route.request().method() === "POST" ? route.fulfill({ json: { id: "c-map", name: "Map selection" } }) : route.continue());
@@ -298,26 +305,38 @@ test("the prospects map clusters nearby prospects, filters them, refreshes by po
 
   await page.goto("/app/map");
   await expect(page.getByTestId("map-mine-toggle")).toContainText("4 qualified prospects with e-mail, phone and address, 0 with a website, none hot: no commercial intent observed.");
-  await expect(page.getByTestId("filter-summary")).toHaveText("4 prospects on the map.");
+  await expect(page.getByTestId("filter-summary")).toHaveText("4 prospects sur la carte.");
   await expect(page.locator(".map-cluster")).toHaveText("3"); // the three Lyon prospects merge; Paris is out of view
   await page.getByTestId("filter-vertical").selectOption("hotel");
-  await expect(page.getByTestId("filter-summary")).toHaveText("1 of 4 prospects match the filters.");
+  await expect(page.getByTestId("filter-summary")).toHaveText("1 sur 4 prospects correspondent aux filtres.");
   await expect(page.locator(".map-cluster")).toHaveCount(0);
+  // the marker's preview: the CRM stage and contacts the server sent, a link to this lead in the CRM, and a stage move
+  await page.locator(".map-pin-square").click();
+  const preview = page.getByTestId("prospect-preview");
+  await expect(preview.getByTestId("preview-stage")).toHaveText("Rendez-vous");
+  await expect(preview).toContainText("contact@trois.example");
+  await expect(preview.getByTestId("preview-open-crm")).toHaveAttribute("href", "/app/leads?lead=a3");
+  await preview.getByTestId("preview-move").selectOption("proposal");
+  await expect.poll(() => moved).toEqual({ stage: "proposal" });
+  await expect(page.getByTestId("prospect-preview").getByTestId("preview-stage")).toHaveText("Proposition"); // still open after the redraw
   await page.getByTestId("filter-vertical").selectOption("");
+  await page.getByTestId("filter-stage").selectOption("proposal");
+  await expect(page.getByTestId("filter-summary")).toHaveText("1 sur 4 prospects correspondent aux filtres.");
+  await page.getByTestId("filter-stage").selectOption("");
   await page.getByTestId("filter-score").fill("50");
-  await expect(page.getByTestId("filter-summary")).toHaveText("2 of 4 prospects match the filters."); // "not scored" never passes a threshold
+  await expect(page.getByTestId("filter-summary")).toHaveText("2 sur 4 prospects correspondent aux filtres."); // "not scored" never passes a threshold
   await page.getByTestId("filter-clear").click();
   // No observed intent here: « Hot » finds none and says why, it never calls a merely qualified prospect hot
   await expect(page.getByTestId("filter-priority-hot")).toHaveText("Hot — intention observée (0)");
   await page.getByTestId("filter-priority-hot").click();
-  await expect(page.getByTestId("filter-summary")).toHaveText("0 of 4 prospects match the filters.");
+  await expect(page.getByTestId("filter-summary")).toHaveText("0 sur 4 prospects correspondent aux filtres.");
   await expect(page.getByTestId("mine-none")).toHaveText("Aucun Hot Lead : aucune intention observée et sourcée parmi ces prospects qualifiés.");
   await page.getByTestId("filter-priority-all").click();
 
   await page.locator(".map-cluster").dispatchEvent("click");
-  await expect(page.getByTestId("map-mine-list")).toContainText("Cluster · 3 qualified prospects");
+  await expect(page.getByTestId("map-mine-list")).toContainText("Groupe · 3 prospects qualifiés");
   await expect(page.getByTestId("map-mine-list")).not.toContainText("Tiède Cinq");
-  await expect(page.getByTestId("map-mine-list")).toContainText("not scored");
+  await expect(page.getByTestId("map-mine-list")).toContainText("non noté");
   await page.getByTestId("mine-row").nth(0).getByRole("checkbox").check();
   await page.getByTestId("mine-row").nth(1).getByRole("checkbox").check();
   await expect(page.getByTestId("start-campaign-note")).toContainText("not approved");
@@ -436,7 +455,7 @@ test("the sidebar folds and remembers it; the map has one real basemap and every
   await expect(page.getByTestId("sidebar")).toHaveAttribute("data-folded", "true");
   await page.reload();
   await expect(page.getByTestId("sidebar")).toHaveAttribute("data-folded", "true"); // remembered
-  await page.getByTestId("nav-prospecting").click(); // the map is the first tab of Prospection
+  await page.getByTestId("nav-prospecting").click(); // the map is the first tab of the « Carte » section
 
   await expect(page.getByTestId("map")).toBeVisible();
   await expect(page.getByTestId("map-base-dark")).toHaveCount(0); // no light / dark variants

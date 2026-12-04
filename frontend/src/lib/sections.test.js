@@ -12,7 +12,7 @@ const appRoutes = () => {
 };
 
 test("the sidebar has exactly six sections, in the order of the brief, each with a way in", () => {
-  expect(SECTIONS.map((s) => s.label)).toEqual(["Vue d’ensemble", "Prospection", "Leads", "Batches", "Outreach", "Pilotage"]);
+  expect(SECTIONS.map((s) => s.label)).toEqual(["Vue d’ensemble", "Carte", "Leads", "Batches", "Outreach", "Pilotage"]);
   expect(new Set(SECTIONS.map((s) => s.id)).size).toBe(6);
   for (const s of SECTIONS) {
     expect(s.tabs.length).toBeGreaterThan(0);

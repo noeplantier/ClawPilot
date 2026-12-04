@@ -40,10 +40,10 @@ test("filters combine on vertical, status and detected signal", () => {
 
 test("facets are counted from the data and an empty set says so", () => {
   const pts = [P("a", 0, 0, { signals: ["x", "y"] }), P("b", 0, 0, { signals: ["x"], vertical: null })];
-  expect(facets(pts)).toEqual({ verticals: [{ value: "restaurant", count: 1 }], signals: [{ value: "x", count: 2 }, { value: "y", count: 1 }], hot: 0 }); // hot: counted from the server's priority, none here
-  expect(filterSummary(0, 0)).toBe("No prospect with a position yet.");
-  expect(filterSummary(2, 5)).toBe("2 of 5 prospects match the filters.");
-  expect(filterSummary(1, 1)).toBe("1 prospect on the map.");
+  expect(facets(pts)).toEqual({ verticals: [{ value: "restaurant", count: 1 }], signals: [{ value: "x", count: 2 }, { value: "y", count: 1 }], stages: [], hot: 0 }); // hot: counted from the server's priority, none here
+  expect(filterSummary(0, 0)).toBe("Aucun prospect positionné pour l'instant.");
+  expect(filterSummary(2, 5)).toBe("2 sur 5 prospects correspondent aux filtres.");
+  expect(filterSummary(1, 1)).toBe("1 prospect sur la carte.");
 });
 
 test("newIds flags only what appeared since the previous poll, and nothing on the first load", () => {
@@ -70,4 +70,11 @@ test("an empty list never calls a qualified prospect hot and says why it is empt
   expect(emptyListText(5, { ...EMPTY_FILTER, priority: "hot" })).toBe("Aucun Hot Lead : aucune intention observée et sourcée parmi ces prospects qualifiés.");
   expect(emptyListText(5, EMPTY_FILTER)).toBe("Aucun prospect ne correspond aux filtres.");
   expect(emptyListText(0, EMPTY_FILTER)).not.toMatch(/\bhot\b/i);
+});
+
+test("the CRM stage filters the map, is counted from the data, and a prospect without a stage never matches one", () => {
+  const pts = [P("a", 0, 0, { stage: "new" }), P("b", 0, 0, { stage: "meeting" }), P("c", 0, 0, { stage: "meeting" }), P("d", 0, 0)];
+  expect(applyFilter(pts, { ...EMPTY_FILTER, stage: "meeting" }).map((p) => p.id)).toEqual(["b", "c"]);
+  expect(hasFilter({ ...EMPTY_FILTER, stage: "new" })).toBe(true);
+  expect(facets(pts).stages).toEqual([{ value: "meeting", count: 2 }, { value: "new", count: 1 }]);
 });
