@@ -1,6 +1,6 @@
 import {
   auditLabel, blockText, coverageLabel, describeApiError, detailSummary, domainOf, explainTotal, formatRetry,
-  limitsPatch, mergeTimeline, scoreBand, validateLimits, describeTestSend, describeWhatsappTest, describeInboxSync, MESSAGE_STATUS_LABEL,
+  limitsPatch, mergeTimeline, scoreBand, validateLimits, describeTestSend, describeWhatsappTest, describeInboxSync, MESSAGE_STATUS_LABEL, failureText,
 } from "./outreachFormat";
 
 const NOW = new Date("2026-06-01T14:00:00Z");
@@ -194,5 +194,20 @@ describe("the ledger status in words", () => {
       max_per_day: "Messages par jour : saisissez un nombre entier",
       min_delay_seconds: "Délai minimal entre deux messages (secondes) : entre 0 et 86400",
     });
+  });
+});
+
+describe("why a message was refused, in plain French", () => {
+  test("the unverified sender domain seen in production says what to do in Resend", () => {
+    const error = "authentication failed (Resend HTTP 403): Resend rejected the key or the sender: check RESEND_API_KEY and that the sender's domain is verified in Resend. Resend says: The plantiers.com domain is not verified. Please, add and verify your domain on https://resend.com/domains";
+    expect(failureText(error)).toMatch(/^Le domaine de l'expéditeur n'est pas vérifié/);
+    expect(failureText(error)).toMatch(/Resend › Domains/);
+  });
+  test("other refusals get their own words, and an unknown one says so without inventing", () => {
+    expect(failureText("authentication failed (535): refused")).toMatch(/refusé la clé/);
+    expect(failureText("Resend's sending limit is reached (HTTP 429: rate or daily quota): try again later")).toMatch(/limite d'envoi/);
+    expect(failureText("Resend could not be reached")).toMatch(/rien n'est parti/);
+    expect(failureText("something new")).toMatch(/détail technique/);
+    expect(failureText(null)).toBeNull();
   });
 });

@@ -20,6 +20,21 @@ _UNSUBSCRIBE_URL = re.compile(r"https?://\S+/api/unsubscribe/\S+")
 # fixed "authentication error" stop (`mandate_repo.auth_error_since`) sees it whichever provider carried the message.
 AUTH_FAILED = "authentication failed"
 
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+_TOKEN = re.compile(r"\b[A-Za-z0-9_\-]{32,}\b")  # anything shaped like a key or a token
+
+
+def provider_reason(body: object, limit: int = 240) -> str | None:
+    """The reason a provider gave for refusing a message (its JSON `message`), safe to store and to show: every e-mail
+    address and anything shaped like a key is masked, and it is cut to `limit` characters. None when there is none."""
+    if not isinstance(body, dict):
+        return None
+    message = body.get("message")
+    if not isinstance(message, str) or not message.strip():
+        return None
+    text = _TOKEN.sub("[…]", _EMAIL.sub("[adresse]", " ".join(message.split())))
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
 
 @dataclass(frozen=True)
 class ChannelMessage:

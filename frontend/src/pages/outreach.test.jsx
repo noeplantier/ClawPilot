@@ -394,4 +394,21 @@ describe("Sending", () => {
     expect(text()).toContain("réponse");
     expect(text()).not.toMatch(/livré/);
   });
+
+  it("a refused message says why in plain French, with the provider's own words underneath", async () => {
+    const error = "authentication failed (Resend HTTP 403): Resend rejected the key or the sender. Resend says: The plantiers.com domain is not verified.";
+    const failed = { id: "m3", lead_id: "p3", draft_id: "d3", channel: "email", to_email: "c@d.example", subject: "S", status: "failed", dry_run: false, adapter: "resend", provider_message_id: null, error, dispatched_at: "2026-12-03T11:30:46Z", created: true };
+    answer({
+      "/outbound/status": STATUS,
+      "/outbound/limits": { max_per_day: 20, max_per_hour: 100, min_delay_seconds: 60, sending_paused: false },
+      "/outbound": [failed],
+      "/prospects/settings": { flags: {}, sender_configured: true, usage: {}, active_score_version: 1 },
+      "/outbound/m3": { ...failed, events: [] },
+    });
+    await show(<Sending />);
+    expect(text()).toContain("échec");
+    await act(async () => { container.querySelector('[data-testid="message-row"]').click(); });
+    expect(byId("message-failure").textContent).toMatch(/Le domaine de l'expéditeur n'est pas vérifié/);
+    expect(byId("message-failure").textContent).toContain("Resend says: The plantiers.com domain is not verified.");
+  });
 });

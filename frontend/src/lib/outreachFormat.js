@@ -14,6 +14,23 @@ export const REVIEW_META = {
 };
 
 export const MESSAGE_STATUS_CHIP = { sending: "chip-warn", sent: "chip-ink", failed: "chip-danger", bounced: "chip-danger", replied: "chip-success" };
+// Why a message was refused, in words a business owner can act on, from the error the server stored (the provider's own
+// reason is kept, masked, after « says: »). null when the message did not fail.
+const FAILURE_RULES = [
+  [/domain is not verified|domain.*not verified|verify (?:a|your) domain/i, "Le domaine de l'expéditeur n'est pas vérifié chez le fournisseur d'envoi : ajoutez-le (Resend › Domains) et publiez ses enregistrements DNS (SPF, DKIM). Tant que ce n'est pas fait, chaque message est refusé."],
+  [/only send testing emails/i, "Le compte du fournisseur est en mode test : il n'envoie qu'à votre propre adresse tant qu'un domaine n'est pas vérifié."],
+  [/^authentication failed/i, "Le fournisseur d'envoi a refusé la clé ou l'expéditeur : vérifiez la clé d'API sur le serveur et le domaine de l'expéditeur."],
+  [/limit is reached|HTTP 429|quota/i, "La limite d'envoi du fournisseur est atteinte : réessayez plus tard."],
+  [/could not be reached|connect failed|OSError/i, "Le fournisseur d'envoi n'a pas pu être joint : rien n'est parti."],
+  [/recipient|one recipient|invalid recipient/i, "L'adresse du destinataire est refusée."],
+  [/sandbox allowlist/i, "Le bac à sable est actif : cette adresse n'est pas dans la liste autorisée."],
+];
+export function failureText(error) {
+  if (!error) return null;
+  const hit = FAILURE_RULES.find(([re]) => re.test(error));
+  return hit ? hit[1] : "Le fournisseur d'envoi a refusé le message (détail technique ci-dessous).";
+}
+
 // The ledger's status in words. "sent" is accepted by the provider, never "delivered"; "sending" has an unknown outcome.
 export const MESSAGE_STATUS_LABEL = { sending: "en cours · issue inconnue", sent: "accepté", failed: "échec", bounced: "rebond", replied: "réponse" };
 

@@ -252,3 +252,34 @@ def test_the_route_guard_fails_closed_in_production_and_accepts_only_a_valid_sig
     assert client.post("/hook", content=BODY).status_code == 403  # unsigned
     assert client.post("/hook", content=BODY, headers=_signed(BODY, _secret(), stamp=now)).status_code == 403
     assert client.post("/hook", content=BODY, headers=_signed(BODY, secret, stamp=now)).status_code == 200
+
+
+def test_the_real_reason_of_a_refusal_is_kept_masked_so_the_operator_sees_why():
+    # What production received (Resend > HTTP 403): the domain of the sender is not verified in the account.
+    body = {
+        "statusCode": 403,
+        "name": "validation_error",
+        "message": "The plantiers.com domain is not verified. Please, add and verify your domain on "
+        "https://resend.com/domains",
+    }
+    result = adapter(Answer(403, body))[0].send(message())
+    assert result.status == "failed"
+    assert result.error.startswith("authentication failed (Resend HTTP 403)")  # still stops a mandate
+    assert "Resend says: The plantiers.com domain is not verified" in result.error
+
+
+def test_a_reason_that_names_a_person_or_a_key_is_masked_and_cut():
+    from services.outreach_os.channels import provider_reason
+
+    said = provider_reason(
+        {"message": f"You can only send testing emails to your own email address (owner@x.example) {KEY}"}
+    )
+    assert "owner@x.example" not in said and KEY not in said and "[adresse]" in said
+    assert (
+        provider_reason({"message": "x " * 400}).endswith("…") and len(provider_reason({"message": "x " * 400})) == 240
+    )
+    assert (
+        provider_reason("not json") is None
+        and provider_reason({"message": "  "}) is None
+        and provider_reason({}) is None
+    )
