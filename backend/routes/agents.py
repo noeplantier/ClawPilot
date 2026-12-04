@@ -1,17 +1,19 @@
-"""Agent orchestration routes — Postgres-backed (agents table)."""
+"""Agents: the execution console (GET /agents/runs: the real runs recorded by the four agents that execute work)
+and the agents table, kept for compatibility. Nothing here is simulated: no heartbeat is refreshed for display, and no
+log line is invented.
+"""
 
-import random
 import uuid
-from datetime import datetime, timezone
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.session import get_db_session
+from db.session import get_db_session, read_concurrently
 from deps import get_current_user
 from models import Agent, AgentCreate
-from repositories import activity_repo, agent_repo
+from repositories import activity_repo, agent_repo, agent_runs_repo
+from services.outreach_os import agent_runs as console
 
 router = APIRouter(prefix="/agents", tags=["agents"])
 
@@ -33,11 +35,29 @@ def _to_schema(a) -> Agent:
 @router.get("", response_model=List[Agent])
 async def list_agents(user: dict = Depends(get_current_user), session: AsyncSession = Depends(get_db_session)):
     agents = await agent_repo.list_agents(session, uuid.UUID(user["org_id"]))
-    now = datetime.now(timezone.utc)
-    out = [_to_schema(a) for a in agents]
-    for a in out:  # simulated heartbeat drift for display — not persisted
-        a.last_heartbeat = now
-    return out
+    return [_to_schema(a) for a in agents]  # the stored heartbeat, as it is: never refreshed for display
+
+
+@router.get("/runs")
+async def agent_runs(limit: int = 40, user: dict = Depends(get_current_user)):
+    """The execution console: each agent's state (IDLE when it never ran) and its latest real runs, newest first."""
+    account_id, per_source = uuid.UUID(user["org_id"]), max(1, min(100, limit))
+    scoring, maps, drafts, autopilot = await read_concurrently(
+        lambda s: agent_runs_repo.scoring_runs(s, account_id, per_source),
+        lambda s: agent_runs_repo.map_runs(s, account_id, per_source),
+        lambda s: agent_runs_repo.draft_runs(s, account_id, per_source),
+        lambda s: agent_runs_repo.autopilot_runs(s, account_id, per_source),
+    )
+    runs = (
+        [console.scoring_run(r) for r in scoring]
+        + [console.map_run(r) for r in maps]
+        + [console.draft_run(r) for r in drafts]
+        + [console.autopilot_run(r) for r in autopilot]
+    )
+    return {
+        "agents": console.agent_states(runs),
+        "runs": [r.as_dict() for r in console.latest_first(runs, per_source)],
+    }
 
 
 @router.post("", response_model=Agent)
@@ -82,19 +102,13 @@ async def agent_logs(
     user: dict = Depends(get_current_user),
     session: AsyncSession = Depends(get_db_session),
 ):
-    """Return simulated live logs for the agent."""
+    """No executor is attached to an entry of the agents table, so it has no log: an empty list, never invented lines.
+    The real executions are in GET /agents/runs."""
     a = await agent_repo.get_agent(session, uuid.UUID(user["org_id"]), agent_id)
     if not a:
         raise HTTPException(status_code=404, detail="Not found")
-
-    samples = [
-        f"[{a.name}] tick — resolving next task",
-        "[queue] pulled job: enrich_lead(priya.shah@acme.io)",
-        "[llm] gemini-3-flash generation 142ms",
-        "[smtp] sendgrid accepted message id=<redacted>",
-        "[http] GET /crm/pipeline 200 17ms",
-        "[parse] extracted 12 contacts from page",
-        "[retry] backoff 450ms on 429",
-        "[done] task complete — score+7",
-    ]
-    return {"agent_id": agent_id, "lines": random.sample(samples, k=6)}
+    return {
+        "agent_id": agent_id,
+        "lines": [],
+        "note": "Aucune exécution n'est rattachée à cet agent : voir /agents/runs.",
+    }
