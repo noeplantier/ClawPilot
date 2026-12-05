@@ -211,7 +211,7 @@ def test_no_real_send_path_for_unapproved_or_dry_run_prospects(org):
         headers=org,
         json={"to": "bonjour@latable-alice.example", "subject": "s", "body": "b", "lead_id": alice},
     )
-    assert pending.status_code == 403 and "review status is 'pending'" in pending.text
+    assert pending.status_code == 403 and "statut de relecture du prospect : « pending »" in pending.text
     blocked = [e for e in requests.get(f"{API}/prospects/{alice}/events", headers=org).json()]
     assert any(e["action"] == "send.blocked_review" for e in blocked)  # the refusal itself is on record
 
@@ -221,7 +221,7 @@ def test_no_real_send_path_for_unapproved_or_dry_run_prospects(org):
         headers=org,
         json={"to": "bonjour@latable-alice.example", "subject": "s", "body": "b", "lead_id": alice},
     )
-    assert approved.status_code == 403 and "dry-run" in approved.text  # approved is not enough while dry-run is on
+    assert approved.status_code == 403 and "mode simulation" in approved.text  # approved is not enough while dry-run is on
 
     batch = requests.post(
         f"{API}/messages/email/batch", headers=org, json={"lead_ids": [alice], "subject": "s", "body": "b"}

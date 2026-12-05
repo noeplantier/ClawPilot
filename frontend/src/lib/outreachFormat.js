@@ -15,15 +15,24 @@ export const REVIEW_META = {
 
 export const MESSAGE_STATUS_CHIP = { sending: "chip-warn", sent: "chip-ink", failed: "chip-danger", bounced: "chip-danger", replied: "chip-success" };
 // Why a message was refused, in words a business owner can act on, from the error the server stored (the provider's own
-// reason is kept, masked, after « says: »). null when the message did not fail.
+// reason is kept, masked, after « says: »). null when the message did not fail. The stored texts stay in English on purpose:
+// the server reads them back (a lost connection must never be re-sent) and old rows keep their wording. Order matters: the
+// first rule that matches wins, so the narrow ones come before the broad "recipient" one.
 const FAILURE_RULES = [
+  [/outcome unknown|lost while sending|did not answer in time after the message was sent/i, "Issue inconnue : le message a pu partir. Vérifiez les messages envoyés avant toute nouvelle tentative ; rien n'est renvoyé automatiquement."],
+  [/kill switch|arrêt d'urgence/i, "L'arrêt d'urgence est actif : rien n'est parti."],
+  [/sandbox allowlist|OUTREACH_LIVE_ALLOWLIST/i, "Le bac à sable est actif : cette adresse n'est pas dans la liste autorisée."],
+  [/sender address|refused the sender/i, "L'adresse de l'expéditeur est refusée ou invalide : vérifiez OUTREACH_SENDER_EMAIL et son domaine."],
+  [/HTTP 402|plan or its daily quota/i, "L'offre du fournisseur ou son quota quotidien ne permet pas cet envoi."],
+  [/failing on its side|HTTP 5\d\d/i, "Le fournisseur d'envoi est en panne de son côté : rien n'a été renvoyé. Réessayez plus tard."],
+  [/TLS error/i, "Erreur TLS : le certificat du serveur d'envoi n'est pas reconnu ou ne correspond pas à son nom."],
+  [/No e-mail provider is configured|Aucun fournisseur d'e-mail|Twilio is not configured|Aucun fournisseur WhatsApp/i, "Aucun canal d'envoi n'est configuré : rien n'est parti (voir Pilotage › Intégrations)."],
   [/domain is not verified|domain.*not verified|verify (?:a|your) domain/i, "Le domaine de l'expéditeur n'est pas vérifié chez le fournisseur d'envoi : ajoutez-le (Resend › Domains) et publiez ses enregistrements DNS (SPF, DKIM). Tant que ce n'est pas fait, chaque message est refusé."],
   [/only send testing emails/i, "Le compte du fournisseur est en mode test : il n'envoie qu'à votre propre adresse tant qu'un domaine n'est pas vérifié."],
   [/^authentication failed/i, "Le fournisseur d'envoi a refusé la clé ou l'expéditeur : vérifiez la clé d'API sur le serveur et le domaine de l'expéditeur."],
   [/limit is reached|HTTP 429|quota/i, "La limite d'envoi du fournisseur est atteinte : réessayez plus tard."],
   [/could not be reached|connect failed|OSError/i, "Le fournisseur d'envoi n'a pas pu être joint : rien n'est parti."],
   [/recipient|one recipient|invalid recipient/i, "L'adresse du destinataire est refusée."],
-  [/sandbox allowlist/i, "Le bac à sable est actif : cette adresse n'est pas dans la liste autorisée."],
 ];
 export function failureText(error) {
   if (!error) return null;
@@ -123,7 +132,9 @@ export function describeTestSend(result) {
   if (result.status === "unknown") {
     return { tone: "warn", text: `Issue inconnue (${result.error}). Vérifiez les messages envoyés avant de réessayer : rien n'est renvoyé automatiquement.` };
   }
-  return { tone: "danger", text: `Non envoyé : ${result.error || `${by} a refusé le message`}` };
+  if (!result.error) return { tone: "danger", text: `Non envoyé : ${by} a refusé le message.` };
+  const why = failureText(result.error);
+  return { tone: "danger", text: `Non envoyé : ${why} (${result.error})` };
 }
 
 // What a WhatsApp test result means. "sent" says Twilio accepted it; delivery to the phone is confirmed there.

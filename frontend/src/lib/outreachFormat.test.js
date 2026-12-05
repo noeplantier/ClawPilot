@@ -146,9 +146,9 @@ describe("describeTestSend", () => {
   it("tells a failure from an unknown outcome", () => {
     expect(describeTestSend({ status: "failed", error: "authentication failed (535)", adapter: "smtp" })).toEqual({
       tone: "danger",
-      text: "Non envoyé : authentication failed (535)",
+      text: "Non envoyé : Le fournisseur d'envoi a refusé la clé ou l'expéditeur : vérifiez la clé d'API sur le serveur et le domaine de l'expéditeur. (authentication failed (535))",
     });
-    expect(describeTestSend({ status: "failed", adapter: "resend" }).text).toBe("Non envoyé : Resend a refusé le message");
+    expect(describeTestSend({ status: "failed", adapter: "resend" }).text).toBe("Non envoyé : Resend a refusé le message.");
     const unknown = describeTestSend({ status: "unknown", error: "connection lost while sending" });
     expect(unknown.tone).toBe("warn");
     expect(unknown.text).toMatch(/rien n'est renvoyé automatiquement/);
@@ -222,5 +222,27 @@ describe("why a message was refused, in plain French", () => {
     expect(failureText("Resend could not be reached")).toMatch(/rien n'est parti/);
     expect(failureText("something new")).toMatch(/détail technique/);
     expect(failureText(null)).toBeNull();
+  });
+  test("a sandbox refusal names the sandbox, not the recipient's address", () => {
+    expect(failureText("recipient is not on the sandbox allowlist")).toMatch(/^Le bac à sable est actif/);
+  });
+  test("an unknown outcome is never called a refusal, and says nothing is re-sent", () => {
+    for (const error of [
+      "connection lost while sending (SMTPServerDisconnected): outcome unknown",
+      "the connection to Resend was lost while sending",
+      "Brevo did not answer in time after the message was sent",
+    ]) {
+      expect(failureText(error)).toMatch(/^Issue inconnue : le message a pu partir/);
+    }
+  });
+  test("the kill switch, the sender, the plan, a provider outage, TLS and a missing channel each get their own words", () => {
+    expect(failureText("sending halted by the kill switch")).toMatch(/arrêt d'urgence est actif/);
+    expect(failureText("the sender address (OUTREACH_SENDER_*) is not valid")).toMatch(/adresse de l'expéditeur/);
+    expect(failureText("the server refused the sender (553): no")).toMatch(/adresse de l'expéditeur/);
+    expect(failureText("Brevo refused the message (HTTP 402): the plan or its daily quota does not allow it")).toMatch(/quota quotidien/);
+    expect(failureText("Resend is failing on its side (HTTP 503): nothing was resent")).toMatch(/en panne de son côté/);
+    expect(failureText("TLS error: certificate not trusted or host name mismatch")).toMatch(/^Erreur TLS/);
+    expect(failureText("No e-mail provider is configured: set RESEND_API_KEY …")).toMatch(/Aucun canal d'envoi/);
+    expect(failureText("Aucun fournisseur d'e-mail n'est configuré : …")).toMatch(/Aucun canal d'envoi/);
   });
 });

@@ -113,12 +113,12 @@ describe("e-mail composer", () => {
   });
 
   it("shows the server's refusal as it is", async () => {
-    api.post.mockRejectedValue({ response: { status: 403, data: { detail: "Recipient cannot be contacted: review status is 'pending'" } } });
+    api.post.mockRejectedValue({ response: { status: 403, data: { detail: "Ce destinataire ne peut pas être contacté : statut de relecture du prospect : « pending »" } } });
     await open("email");
     await type("compose-to", "contact@chez-marcel.example");
     await type("compose-body", "Body");
     await click("send-message-button");
-    expect(toast.error).toHaveBeenCalledWith("Recipient cannot be contacted: review status is 'pending'");
+    expect(toast.error).toHaveBeenCalledWith("Ce destinataire ne peut pas être contacté : statut de relecture du prospect : « pending »");
   });
 
   it("says when the leads could not be loaded instead of letting an unlinked e-mail go", async () => {

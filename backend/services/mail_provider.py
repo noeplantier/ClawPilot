@@ -30,10 +30,11 @@ from services.outreach_os.drafts import SenderIdentity
 logger = logging.getLogger(__name__)
 
 NOT_CONFIGURED = {
-    "email": "No e-mail provider is configured: set RESEND_API_KEY or BREVO_API_KEY, or SMTP_HOST, SMTP_USERNAME and "
-    "SMTP_PASSWORD (with FEATURE_LIVE_SENDING=true), or SENDGRID_API_KEY and SENDGRID_FROM_EMAIL. Nothing was sent.",
-    "whatsapp": "No WhatsApp provider is configured: set TWILIO_ACCOUNT_SID (starting with AC), TWILIO_AUTH_TOKEN and "
-    "TWILIO_WHATSAPP_FROM. Nothing was sent.",
+    "email": "Aucun fournisseur d'e-mail n'est configuré : définissez RESEND_API_KEY ou BREVO_API_KEY, ou SMTP_HOST, "
+    "SMTP_USERNAME et SMTP_PASSWORD (avec FEATURE_LIVE_SENDING=true), ou SENDGRID_API_KEY et SENDGRID_FROM_EMAIL. "
+    "Rien n'a été envoyé.",
+    "whatsapp": "Aucun fournisseur WhatsApp n'est configuré : définissez TWILIO_ACCOUNT_SID (commençant par AC), "
+    "TWILIO_AUTH_TOKEN et TWILIO_WHATSAPP_FROM. Rien n'a été envoyé.",
 }
 
 
