@@ -93,7 +93,7 @@ async def review_batch(
         try:
             uuid.UUID(lead_id)
         except ValueError:
-            raise HTTPException(status_code=422, detail=f"Not a prospect id: {lead_id[:40]}")
+            raise HTTPException(status_code=422, detail=f"Identifiant de prospect invalide : {lead_id[:40]}")
         lead = await prospect_repo.get(session, account_id, lead_id)
         if lead is None or lead.review_status != "pending":  # only a pending prospect is decided here
             out["skipped"] += 1

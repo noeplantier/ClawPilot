@@ -126,18 +126,19 @@ async def create_from_suggestion(
     wait = _suggest_limiter.retry_after(str(account_id))
     if wait:
         raise HTTPException(
-            status_code=429, detail="Too many campaigns created: wait a minute", headers={"Retry-After": str(wait)}
+            status_code=429, detail="Trop de campagnes créées : attendez une minute", headers={"Retry-After": str(wait)}
         )
     _suggest_limiter.record(str(account_id))
     found, _ = await _suggestions(session, account_id)
     chosen = next((s for s in found if s.id == suggestion_id), None)
     if chosen is None:
         raise HTTPException(
-            status_code=404, detail="This suggestion no longer exists: the data changed. Refresh the list."
+            status_code=404, detail="Cette suggestion n'existe plus : les données ont changé. Actualisez la liste."
         )
     if not chosen.eligible_ids:
         raise HTTPException(
-            status_code=409, detail=chosen.blocked_reason or "Nobody in this group can receive a message yet."
+            status_code=409,
+            detail=chosen.blocked_reason or "Personne dans ce groupe ne peut encore recevoir de message.",
         )
     allowed = await lead_repo.get_leads_by_ids(
         session, account_id, chosen.eligible_ids
@@ -197,7 +198,7 @@ async def get_campaign(
 ):
     c = await campaign_repo.get_campaign(session, uuid.UUID(user["org_id"]), campaign_id)
     if not c:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail="Introuvable")
     return _to_schema(c)
 
 
@@ -210,12 +211,12 @@ async def update_campaign(
 ):
     upd = {k: v for k, v in payload.model_dump().items() if v is not None}
     if not upd:
-        raise HTTPException(status_code=400, detail="No fields")
+        raise HTTPException(status_code=400, detail="Aucun champ à modifier")
     if "steps" in upd:
         upd["steps"] = [s if isinstance(s, dict) else s for s in upd["steps"]]
     c = await campaign_repo.update_campaign(session, uuid.UUID(user["org_id"]), campaign_id, upd)
     if not c:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail="Introuvable")
     if "status" in upd:
         await activity_repo.record(session, user["org_id"], f"campaign.{upd['status']}", f"{c.name} → {upd['status']}")
     return _to_schema(c)
@@ -229,7 +230,7 @@ async def delete_campaign(
 ):
     ok = await campaign_repo.delete_campaign(session, uuid.UUID(user["org_id"]), campaign_id)
     if not ok:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail="Introuvable")
     return {"ok": True}
 
 
@@ -238,7 +239,10 @@ def _refuse_individual(campaign) -> None:  # type: ignore[no-untyped-def]
     if campaign.kind == "individual":
         raise HTTPException(
             status_code=409,
-            detail="This campaign is individual: use Outreach > Campagne individuelle (selection, review, planning)",
+            detail=(
+                "Cette campagne est individuelle : passez par Outreach > Campagne individuelle (sélection, "
+                "relecture, planification)"
+            ),
         )
 
 
@@ -252,17 +256,17 @@ async def assign_leads(
     account_id = uuid.UUID(user["org_id"])
     existing = await campaign_repo.get_campaign(session, account_id, campaign_id)
     if not existing:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail="Introuvable")
     _refuse_individual(existing)
 
     # Validate lead ids belong to org (leads live in Postgres — see repositories/lead_repo.py)
     found = await lead_repo.get_leads_by_ids(session, account_id, payload.lead_ids)
     if len(found) != len(payload.lead_ids):
-        raise HTTPException(status_code=400, detail="Some leads do not belong to your organization")
+        raise HTTPException(status_code=400, detail="Certains leads n'appartiennent pas à votre organisation")
 
     c = await campaign_repo.assign_leads(session, account_id, campaign_id, payload.lead_ids)
     if not c:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail="Introuvable")
     await activity_repo.record(
         session,
         user["org_id"],
@@ -382,7 +386,7 @@ async def _execute_step(session: AsyncSession, account_id: uuid.UUID, c, step, l
 async def _campaign_leads(session: AsyncSession, account_id: uuid.UUID, c) -> list[dict]:
     lead_ids = [str(cl.lead_id) for cl in c.leads]
     if not lead_ids:
-        raise HTTPException(status_code=400, detail="No leads assigned to this campaign — assign leads first")
+        raise HTTPException(status_code=400, detail="Aucun lead dans cette campagne : ajoutez-en d'abord")
     return await lead_repo.get_leads_by_ids(session, account_id, lead_ids)
 
 
@@ -397,12 +401,12 @@ async def run_step(
     account_id = uuid.UUID(user["org_id"])
     c = await campaign_repo.get_campaign(session, account_id, campaign_id)
     if not c:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail="Introuvable")
 
     _refuse_individual(c)
     steps = sorted(c.steps, key=lambda s: s.step_index)
     if step_index < 0 or step_index >= len(steps):
-        raise HTTPException(status_code=400, detail=f"Step index {step_index} out of range (0..{len(steps)-1})")
+        raise HTTPException(status_code=400, detail=f"Étape {step_index} hors limites (0..{len(steps)-1})")
 
     step = steps[step_index]
     leads = await _campaign_leads(session, account_id, c)
@@ -436,11 +440,11 @@ async def launch_campaign(
     account_id = uuid.UUID(user["org_id"])
     c = await campaign_repo.get_campaign(session, account_id, campaign_id)
     if not c:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail="Introuvable")
     _refuse_individual(c)
     steps = sorted(c.steps, key=lambda s: s.step_index)
     if not steps:
-        raise HTTPException(status_code=400, detail="This campaign has no steps")
+        raise HTTPException(status_code=400, detail="Cette campagne n'a aucune étape")
 
     leads = await _campaign_leads(session, account_id, c)
     outcome = await _execute_step(session, account_id, c, steps[0], leads)
@@ -519,16 +523,19 @@ async def rescore_campaign(
     account_id = uuid.UUID(user["org_id"])
     campaign = await campaign_repo.get_campaign(session, account_id, campaign_id)
     if campaign is None:
-        raise HTTPException(status_code=404, detail="Campaign not found")
+        raise HTTPException(status_code=404, detail="Campagne introuvable")
     wait = _rescore_limiter.retry_after(str(account_id))
     if wait:
         raise HTTPException(
-            status_code=429, detail="Too many rescoring batches: wait a minute", headers={"Retry-After": str(wait)}
+            status_code=429,
+            detail="Trop de recalculs de score : attendez une minute",
+            headers={"Retry-After": str(wait)},
         )
     lead_ids = [str(cl.lead_id) for cl in campaign.leads]
     if len(lead_ids) > RESCORE_MAX_LEADS:
         raise HTTPException(
-            status_code=422, detail=f"A campaign of more than {RESCORE_MAX_LEADS} leads cannot be rescored in one call"
+            status_code=422,
+            detail=f"Une campagne de plus de {RESCORE_MAX_LEADS} leads ne peut pas être recalculée en un seul appel",
         )
     _rescore_limiter.record(str(account_id))
     prospects = crm = skipped = 0

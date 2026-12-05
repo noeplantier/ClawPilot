@@ -125,7 +125,7 @@ async def put_limits(
     """Change the limits and/or pause sending for this organisation (`sending_paused` is the account kill switch)."""
     changes = payload.model_dump(exclude_none=True)
     if not changes:
-        raise HTTPException(status_code=422, detail="Provide at least one field to change")
+        raise HTTPException(status_code=422, detail="Indiquez au moins un champ à modifier")
     await send_policy_repo.update_limits(session, _account(user), channel, **changes)
     await audit_repo.log(
         session,
@@ -150,7 +150,7 @@ async def dispatch(
     message. A `failed` attempt may be dispatched again; a message left in `sending` (outcome unknown) never is."""
     draft = await draft_repo.get(session, _account(user), payload.draft_id)
     if draft is None:
-        raise HTTPException(status_code=404, detail="Draft not found")
+        raise HTTPException(status_code=404, detail="Brouillon introuvable")
     try:
         message, created = await dispatch_svc.dispatch_draft(
             session,
@@ -336,11 +336,13 @@ async def sync_inbox(user: dict = Depends(decider), session: AsyncSession = Depe
     STOP. 501 when IMAP_* is not configured; a connection or login failure is a 502 that names the error class only."""
     mailbox = imap_svc.mailbox_from_env()
     if mailbox is None:
-        raise HTTPException(status_code=501, detail="IMAP is not configured (IMAP_HOST, IMAP_USERNAME, IMAP_PASSWORD)")
+        raise HTTPException(
+            status_code=501, detail="IMAP n'est pas configuré (IMAP_HOST, IMAP_USERNAME, IMAP_PASSWORD)"
+        )
     try:
         result = await inbox_sync.sync(session, mailbox)
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Mailbox unreachable ({type(exc).__name__})")
+        raise HTTPException(status_code=502, detail=f"Boîte de réception injoignable ({type(exc).__name__})")
     return InboxSyncOut(**result.as_dict())
 
 
@@ -363,7 +365,7 @@ async def get_message(
 ):
     message = await outbound_repo.get(session, _account(user), message_id)
     if message is None:
-        raise HTTPException(status_code=404, detail="Message not found")
+        raise HTTPException(status_code=404, detail="Message introuvable")
     events = await outbound_repo.events_of(session, message.id)
     return OutboundMessageDetail(
         **_out(message).model_dump(),
@@ -386,7 +388,7 @@ async def simulate(
     (a STOP-style reply opts the prospect out immediately)."""
     message = await outbound_repo.get(session, _account(user), message_id)
     if message is None:
-        raise HTTPException(status_code=404, detail="Message not found")
+        raise HTTPException(status_code=404, detail="Message introuvable")
     try:
         await dispatch_svc.simulate_event(
             session,

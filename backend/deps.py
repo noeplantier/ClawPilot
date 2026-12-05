@@ -70,17 +70,17 @@ async def get_current_user(
     session: AsyncSession = Depends(get_db_session),
 ) -> dict:
     if creds is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Non connecté")
     try:
         payload = jwt.decode(creds.credentials, JWT_SECRET, algorithms=[JWT_ALGORITHM])
     except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=401, detail="Token expired")
+        raise HTTPException(status_code=401, detail="Session expirée : reconnectez-vous")
     except jwt.InvalidTokenError:
-        raise HTTPException(status_code=401, detail="Invalid token")
+        raise HTTPException(status_code=401, detail="Session invalide : reconnectez-vous")
 
     user = await account_repo.get_user_by_id(session, payload["sub"])
     if not user:
-        raise HTTPException(status_code=401, detail="User not found")
+        raise HTTPException(status_code=401, detail="Utilisateur introuvable")
 
     return {
         "id": str(user.id),
@@ -95,7 +95,7 @@ async def get_current_user(
 def require_roles(*roles: str):
     async def checker(user: dict = Depends(get_current_user)) -> dict:
         if user.get("role") not in roles:
-            raise HTTPException(status_code=403, detail="Insufficient permissions")
+            raise HTTPException(status_code=403, detail="Droits insuffisants")
         return user
 
     return checker

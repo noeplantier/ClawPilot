@@ -113,14 +113,18 @@ def classify_failures(kinds: Sequence[str]) -> str:
 
 HINTS = {
     "overpass_timeout": (
-        "The public OpenStreetMap servers did not answer in time. Try again in a minute, or retry from your browser."
+        "Les serveurs publics OpenStreetMap n'ont pas répondu à temps. Réessayez dans une minute, ou "
+        "depuis votre navigateur."
     ),
     "overpass_unreachable": (
-        "The server could not reach the OpenStreetMap servers. Retry from your browser, or see the system health page."
+        "Le serveur n'a pas pu joindre OpenStreetMap. Réessayez depuis votre navigateur, ou voyez la "
+        "page Santé du système."
     ),
-    "overpass_busy": "The public OpenStreetMap servers are busy (rate limit). Wait a minute, then try again.",
-    "overpass_bad_answer": "A server answered with something that is not OpenStreetMap data. Try again.",
-    "overpass_too_large": "The area holds too many places for one answer: zoom in.",
-    "job_lost": "The search was interrupted by a server restart. Start it again.",
-    "internal_error": "The search failed on our side. It has been logged; try again.",
+    "overpass_busy": (
+        "Les serveurs publics OpenStreetMap sont saturés (limite de débit). Attendez une minute, puis réessayez."
+    ),
+    "overpass_bad_answer": "Un serveur a répondu autre chose que des données OpenStreetMap. Réessayez.",
+    "overpass_too_large": "La zone contient trop de lieux pour une seule réponse : zoomez.",
+    "job_lost": "La recherche a été interrompue par un redémarrage du serveur. Relancez-la.",
+    "internal_error": "La recherche a échoué de notre côté. L'erreur est journalisée ; réessayez.",
 }

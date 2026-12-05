@@ -39,7 +39,7 @@ async def create_tag(
     account_id = uuid.UUID(user["org_id"])
     existing = await tags_repo.get_tag_by_name(session, account_id, payload.name)
     if existing:
-        raise HTTPException(status_code=400, detail="A tag with this name already exists")
+        raise HTTPException(status_code=400, detail="Une étiquette porte déjà ce nom")
     tag = await tags_repo.create_tag(session, account_id, name=payload.name, color=payload.color)
     return _to_schema(tag)
 
@@ -52,5 +52,5 @@ async def delete_tag(
 ):
     ok = await tags_repo.delete_tag(session, uuid.UUID(user["org_id"]), tag_id)
     if not ok:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail="Introuvable")
     return {"ok": True}

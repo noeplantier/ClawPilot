@@ -177,7 +177,9 @@ async def probe_overpass(user: dict = Depends(decider)):
     wait = _probe_limiter.retry_after(key)
     if wait:
         raise HTTPException(
-            status_code=429, detail="Probe limit reached: wait a minute", headers={"Retry-After": str(wait)}
+            status_code=429,
+            detail="Limite de vérifications atteinte : attendez une minute",
+            headers={"Retry-After": str(wait)},
         )
     _probe_limiter.record(key)
     results = []

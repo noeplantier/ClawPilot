@@ -192,7 +192,7 @@ async def create_lead(
     try:
         lead, extra = await lead_repo.create_lead(session, uuid.UUID(user["org_id"]), payload.model_dump())
     except lead_repo.DuplicateEmail:
-        raise HTTPException(status_code=409, detail="A lead with this email already exists")
+        raise HTTPException(status_code=409, detail="Un lead avec cette adresse e-mail existe déjà")
     await activity_repo.record(session, user["org_id"], "lead.created", f"New lead added — {lead.full_name}")
     enriched_ids = await _enriched_lead_ids(session, [lead.id])
     return _to_schema(lead, extra, enrichment_completed=lead.id in enriched_ids)
@@ -219,7 +219,7 @@ async def score_selected_leads(
     )
     if owned_ids != set(lead_ids):
         # Do not reveal whether a foreign or deleted lead exists.
-        raise HTTPException(status_code=404, detail="One or more leads were not found")
+        raise HTTPException(status_code=404, detail="Un ou plusieurs leads sont introuvables")
 
     job = JobRun(
         account_id=account_id,
@@ -255,7 +255,7 @@ async def score_selected_leads(
                 "error_type": type(exc).__name__,
             },
         )
-        raise HTTPException(status_code=503, detail="Scoring service is temporarily unavailable") from None
+        raise HTTPException(status_code=503, detail="Le service de score est momentanément indisponible") from None
 
     logger.info(
         "Scoring job queued",
@@ -417,7 +417,7 @@ async def get_lead(
 ):
     lead = await lead_repo.get_lead(session, uuid.UUID(user["org_id"]), lead_id)
     if not lead:
-        raise HTTPException(status_code=404, detail="Lead not found")
+        raise HTTPException(status_code=404, detail="Lead introuvable")
     extra = await lead_repo.load_extra(session, lead)
     enriched_ids = await _enriched_lead_ids(session, [lead.id])
     return _to_schema(lead, extra, enrichment_completed=lead.id in enriched_ids)
@@ -432,13 +432,13 @@ async def update_lead(
 ):
     upd = {k: v for k, v in payload.model_dump().items() if v is not None}
     if not upd:
-        raise HTTPException(status_code=400, detail="No fields to update")
+        raise HTTPException(status_code=400, detail="Aucun champ à modifier")
     try:
         res = await lead_repo.update_lead(session, uuid.UUID(user["org_id"]), lead_id, upd)
     except lead_repo.DuplicateEmail:
-        raise HTTPException(status_code=409, detail="A lead with this email already exists")
+        raise HTTPException(status_code=409, detail="Un lead avec cette adresse e-mail existe déjà")
     if not res:
-        raise HTTPException(status_code=404, detail="Lead not found")
+        raise HTTPException(status_code=404, detail="Lead introuvable")
     lead, extra = res
     if "stage" in upd:
         await activity_repo.record(session, user["org_id"], "lead.stage", f"{lead.full_name} → {upd['stage']}")
@@ -454,7 +454,7 @@ async def delete_lead(
 ):
     ok = await lead_repo.delete_lead(session, uuid.UUID(user["org_id"]), lead_id)
     if not ok:
-        raise HTTPException(status_code=404, detail="Lead not found")
+        raise HTTPException(status_code=404, detail="Lead introuvable")
     return {"ok": True}
 
 
@@ -486,11 +486,11 @@ async def update_consent(
     account_id = uuid.UUID(user["org_id"])
     lead = await lead_repo.get_lead(session, account_id, lead_id)
     if not lead:
-        raise HTTPException(status_code=404, detail="Lead not found")
+        raise HTTPException(status_code=404, detail="Lead introuvable")
 
     contact_id = await consent_repo.get_primary_contact_id(session, lead.id)
     if not contact_id:
-        raise HTTPException(status_code=400, detail="Lead has no contact to attach consent to")
+        raise HTTPException(status_code=400, detail="Ce lead n'a aucun contact auquel rattacher un consentement")
 
     await consent_repo.record_consent(
         session,
@@ -518,7 +518,7 @@ async def attach_tag(
 ):
     lead = await tags_repo.attach_tag(session, uuid.UUID(user["org_id"]), lead_id, tag_id)
     if not lead:
-        raise HTTPException(status_code=404, detail="Lead or tag not found")
+        raise HTTPException(status_code=404, detail="Lead ou étiquette introuvable")
     extra = await lead_repo.load_extra(session, lead)
     enriched_ids = await _enriched_lead_ids(session, [lead.id])
     return _to_schema(lead, extra, enrichment_completed=lead.id in enriched_ids)
@@ -533,7 +533,7 @@ async def detach_tag(
 ):
     lead = await tags_repo.detach_tag(session, uuid.UUID(user["org_id"]), lead_id, tag_id)
     if not lead:
-        raise HTTPException(status_code=404, detail="Lead or tag not found")
+        raise HTTPException(status_code=404, detail="Lead ou étiquette introuvable")
     extra = await lead_repo.load_extra(session, lead)
     enriched_ids = await _enriched_lead_ids(session, [lead.id])
     return _to_schema(lead, extra, enrichment_completed=lead.id in enriched_ids)

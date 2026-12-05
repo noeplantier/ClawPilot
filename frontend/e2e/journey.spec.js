@@ -390,7 +390,7 @@ test("when the server cannot reach OpenStreetMap the failed search is explained 
     route.fulfill(route.request().method() === "POST" ? { status: 202, json: JOB("queued") } : { json: [] }));
   await page.route("**/api/map/search/j9", (route) =>
     route.fulfill({ json: ingested ? JOB("succeeded", { source: "overpass_browser", result_count: 1 }) : JOB("failed", {
-      error_code: "overpass_timeout", error: "The public OpenStreetMap servers did not answer in time. (overpass-api.de: TimeoutError)",
+      error_code: "overpass_timeout", error: "Les serveurs publics OpenStreetMap n'ont pas répondu à temps. (overpass-api.de: TimeoutError)",
       fallback: { query: "[out:json];", endpoints: ["https://overpass.test/api/interpreter"] },
     }) }));
   await page.route("https://overpass.test/**", (route) =>
@@ -400,7 +400,7 @@ test("when the server cannot reach OpenStreetMap the failed search is explained 
 
   await page.goto("/app/map");
   await page.getByTestId("map-search").click();
-  await expect(page.getByTestId("map-job-failed")).toContainText("did not answer in time");
+  await expect(page.getByTestId("map-job-failed")).toContainText("n'ont pas répondu à temps");
   await expect(page.getByTestId("map-job-failed")).toContainText("overpass_timeout"); // the cause is visible, not a blank 502
   await page.getByTestId("map-retry-browser").click();
   await expect(page.getByTestId("map-job")).toContainText("1 lieu enregistré via votre navigateur");

@@ -79,7 +79,7 @@ async def toggle_agent(
 ):
     a = await agent_repo.toggle_agent(session, uuid.UUID(user["org_id"]), agent_id)
     if not a:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail="Introuvable")
     await activity_repo.record(session, user["org_id"], f"agent.{a.status}", f"Agent {a.name} → {a.status}")
     return {"ok": True, "status": a.status}
 
@@ -92,7 +92,7 @@ async def delete_agent(
 ):
     ok = await agent_repo.delete_agent(session, uuid.UUID(user["org_id"]), agent_id)
     if not ok:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail="Introuvable")
     return {"ok": True}
 
 
@@ -106,7 +106,7 @@ async def agent_logs(
     The real executions are in GET /agents/runs."""
     a = await agent_repo.get_agent(session, uuid.UUID(user["org_id"]), agent_id)
     if not a:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail="Introuvable")
     return {
         "agent_id": agent_id,
         "lines": [],

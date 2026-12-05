@@ -46,10 +46,10 @@ async def _get(session: AsyncSession, user: dict, mandate_id: str):  # type: ign
     try:
         key = uuid.UUID(mandate_id)
     except ValueError:
-        raise HTTPException(status_code=404, detail="Mandate not found")
+        raise HTTPException(status_code=404, detail="Mandat introuvable")
     found = await mandate_repo.get(session, _account(user), key)
     if found is None:
-        raise HTTPException(status_code=404, detail="Mandate not found")
+        raise HTTPException(status_code=404, detail="Mandat introuvable")
     return found
 
 

@@ -146,7 +146,7 @@ async def _owned(session: AsyncSession, user: dict, mandate_id: str) -> Mandate:
     try:
         identifier = uuid.UUID(mandate_id)
     except ValueError:
-        raise HTTPException(status_code=404, detail="Mandate not found")
+        raise HTTPException(status_code=404, detail="Mandat introuvable")
     row = await session.scalar(
         select(Mandate).where(
             Mandate.id == identifier,
@@ -154,13 +154,13 @@ async def _owned(session: AsyncSession, user: dict, mandate_id: str) -> Mandate:
         )
     )
     if row is None:
-        raise HTTPException(status_code=404, detail="Mandate not found")
+        raise HTTPException(status_code=404, detail="Mandat introuvable")
     return row
 
 
 def _transition(row: Mandate, allowed: tuple[str, ...], target: str) -> None:
     if row.status not in allowed:
-        raise HTTPException(status_code=409, detail=f"Mandate is {row.status}: cannot move to {target}")
+        raise HTTPException(status_code=409, detail=f"Mandat à l'état {row.status} : passage à {target} impossible")
     row.status = target
 
 
@@ -234,14 +234,14 @@ async def activate_mandate(
     if row.expires_at <= datetime.now(timezone.utc):
         row.status = "expired"
         await session.commit()
-        raise HTTPException(status_code=409, detail="Mandate has expired: it was not activated")
+        raise HTTPException(status_code=409, detail="Le mandat a expiré : il n'a pas été activé")
     row.approved_at = datetime.now(timezone.utc)
     row.approved_by_user_id = uuid.UUID(user["id"])
     try:
         await session.commit()
     except IntegrityError:
         await session.rollback()
-        raise HTTPException(status_code=409, detail="Another mandate is already active for this account")
+        raise HTTPException(status_code=409, detail="Un autre mandat est déjà actif pour ce compte")
     await session.refresh(row)
     return _to_out(row)
 
@@ -270,12 +270,12 @@ async def resume_mandate(
     if row.expires_at <= datetime.now(timezone.utc):
         row.status = "expired"
         await session.commit()
-        raise HTTPException(status_code=409, detail="Mandate has expired: it was not resumed")
+        raise HTTPException(status_code=409, detail="Le mandat a expiré : il n'a pas été repris")
     try:
         await session.commit()
     except IntegrityError:
         await session.rollback()
-        raise HTTPException(status_code=409, detail="Another mandate is already active for this account")
+        raise HTTPException(status_code=409, detail="Un autre mandat est déjà actif pour ce compte")
     await session.refresh(row)
     return _to_out(row)
 
@@ -435,7 +435,7 @@ async def list_batch_items(
     try:
         identifier = uuid.UUID(batch_id)
     except ValueError:
-        raise HTTPException(status_code=404, detail="Batch not found")
+        raise HTTPException(status_code=404, detail="Lot introuvable")
     batch = await session.scalar(
         select(ProspectingBatch).where(
             ProspectingBatch.id == identifier,
@@ -444,7 +444,7 @@ async def list_batch_items(
         )
     )
     if batch is None:
-        raise HTTPException(status_code=404, detail="Batch not found")
+        raise HTTPException(status_code=404, detail="Lot introuvable")
     rows = (
         (
             await session.execute(

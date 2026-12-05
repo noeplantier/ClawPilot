@@ -62,5 +62,5 @@ async def delete_note(
 ):
     ok = await notes_repo.delete_note(session, uuid.UUID(user["org_id"]), note_id)
     if not ok:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail="Introuvable")
     return {"ok": True}

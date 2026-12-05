@@ -60,7 +60,7 @@ async def _enforce_consent_for_lead(
             diff={"channel": channel, "reason": blocked},
         )
         await session.commit()  # get_db_session rolls back on HTTPException: persist the evidence first
-        raise HTTPException(status_code=403, detail=f"Recipient cannot be contacted: {blocked}")
+        raise HTTPException(status_code=403, detail=f"Ce destinataire ne peut pas être contacté : {blocked}")
     contact_id = await consent_repo.get_primary_contact_id(session, uuid.UUID(lead_id))
     if not contact_id:
         return None
@@ -75,7 +75,7 @@ async def _enforce_consent_for_lead(
             diff={"channel": channel, "consent_status": status},
         )
         await session.commit()  # get_db_session rolls back on HTTPException: persist the evidence first
-        raise HTTPException(status_code=403, detail=f"Recipient has not consented to {channel} outreach")
+        raise HTTPException(status_code=403, detail=f"Ce destinataire n'a pas consenti à être contacté par {channel}")
     return contact_id
 
 
@@ -290,7 +290,7 @@ async def batch_send_email(
 ):
     """Send personalized emails to multiple leads in one call: one recipient per message, every gate on each."""
     if not payload.targeted and (not payload.subject or not payload.body):
-        raise HTTPException(status_code=400, detail="Subject and body are required for an email batch")
+        raise HTTPException(status_code=400, detail="Un lot d'e-mails demande un objet et un message")
 
     account_id = uuid.UUID(user["org_id"])
     leads = await lead_repo.get_leads_by_ids(session, account_id, payload.lead_ids)
@@ -298,7 +298,7 @@ async def batch_send_email(
     if payload.targeted and not any(item["kind"] for item in plan.values()):
         raise HTTPException(
             status_code=409,
-            detail="No complete offer: describe your offers in Outreach > Offres before a targeted batch",
+            detail="Aucune offre complète : décrivez vos offres dans Outreach > Offres avant un lot ciblé",
         )
 
     results = []
@@ -407,7 +407,9 @@ async def batch_send_whatsapp(
     session: AsyncSession = Depends(get_db_session),
 ):
     if payload.targeted or not payload.body:  # a targeted batch is e-mail only; WhatsApp needs the written message
-        raise HTTPException(status_code=400, detail="A WhatsApp batch needs its message (targeted batches are e-mail)")
+        raise HTTPException(
+            status_code=400, detail="Un lot WhatsApp demande son message (les lots ciblés sont en e-mail)"
+        )
     account_id = uuid.UUID(user["org_id"])
     leads = await lead_repo.get_leads_by_ids(session, account_id, payload.lead_ids)
 

@@ -105,7 +105,9 @@ async def categories(user: dict = Depends(decider)):
 
 def _need_flag() -> None:
     if not feature_flags.is_enabled("external_sources"):
-        raise HTTPException(status_code=409, detail="Map search needs FEATURE_EXTERNAL_SOURCES (off by default)")
+        raise HTTPException(
+            status_code=409, detail="La recherche sur la carte demande FEATURE_EXTERNAL_SOURCES (désactivé par défaut)"
+        )
 
 
 def _job_out(job) -> MapJobOut:  # type: ignore[no-untyped-def]
@@ -149,10 +151,10 @@ async def _own_job(session: AsyncSession, user: dict, job_id: str):  # type: ign
     try:
         key = uuid.UUID(job_id)
     except ValueError:
-        raise HTTPException(status_code=404, detail="Search not found")
+        raise HTTPException(status_code=404, detail="Recherche introuvable")
     job = await map_job_repo.get_job(session, uuid.UUID(user["org_id"]), key)
     if job is None:
-        raise HTTPException(status_code=404, detail="Search not found")
+        raise HTTPException(status_code=404, detail="Recherche introuvable")
     if await map_job_repo.fail_if_stale(session, job, map_job_runner.utcnow()):
         await session.commit()
     return job
@@ -173,7 +175,7 @@ async def create_search(
     wait = _limiter.retry_after(key)
     if wait:
         raise HTTPException(
-            status_code=429, detail="Too many searches: wait a minute", headers={"Retry-After": str(wait)}
+            status_code=429, detail="Trop de recherches : attendez une minute", headers={"Retry-After": str(wait)}
         )
     _limiter.record(key)
     now = map_job_runner.utcnow()
@@ -202,7 +204,7 @@ async def search_status(job_id: str, user: dict = Depends(decider), session: Asy
 async def search_places(job_id: str, user: dict = Depends(decider), session: AsyncSession = Depends(get_db_session)):
     job = await _own_job(session, user, job_id)
     if job.status != "succeeded":
-        raise HTTPException(status_code=409, detail=f"Search is {job.status}: no places yet")
+        raise HTTPException(status_code=409, detail=f"Recherche à l'état {job.status} : aucun lieu pour l'instant")
     rows = await map_job_repo.list_results(session, job.account_id, job.id)
     return MapSearchOut(
         attribution=osm.ATTRIBUTION,
@@ -221,17 +223,22 @@ async def ingest_browser_answer(
     _need_flag()
     job = await _own_job(session, user, job_id)
     if job.status != "failed":
-        raise HTTPException(status_code=409, detail=f"Search is {job.status}: only a failed search can be completed")
+        raise HTTPException(
+            status_code=409,
+            detail=f"Recherche à l'état {job.status} : seule une recherche en échec peut être complétée",
+        )
     key = "ingest:" + str(job.account_id)
     wait = _ingest_limiter.retry_after(key)
     if wait:
         raise HTTPException(
-            status_code=429, detail="Too many searches: wait a minute", headers={"Retry-After": str(wait)}
+            status_code=429, detail="Trop de recherches : attendez une minute", headers={"Retry-After": str(wait)}
         )
     _ingest_limiter.record(key)
     elements = payload.data.get("elements")
     if not isinstance(elements, list) or len(elements) > MAX_PARSED_ELEMENTS:
-        raise HTTPException(status_code=422, detail="Not an Overpass answer, or too large: zoom in")
+        raise HTTPException(
+            status_code=422, detail="Ce n'est pas une réponse Overpass, ou elle est trop grande : zoomez"
+        )
     places, truncated = map_job_runner.places_from({"elements": [e for e in elements if isinstance(e, dict)]})
     await map_job_runner.persist_success(
         session,
@@ -275,7 +282,7 @@ async def add_place(payload: MapAddIn, user: dict = Depends(decider), session: A
     wait = _add_limiter.retry_after(key)
     if wait:
         raise HTTPException(
-            status_code=429, detail="Too many additions: wait a minute", headers={"Retry-After": str(wait)}
+            status_code=429, detail="Trop d'ajouts : attendez une minute", headers={"Retry-After": str(wait)}
         )
     _add_limiter.record(key)
 
@@ -385,7 +392,7 @@ async def add_places(
     wait = _add_limiter.retry_after(key)
     if wait:
         raise HTTPException(
-            status_code=429, detail="Too many additions: wait a minute", headers={"Retry-After": str(wait)}
+            status_code=429, detail="Trop d'ajouts : attendez une minute", headers={"Retry-After": str(wait)}
         )
     _add_limiter.record(key)
 

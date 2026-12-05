@@ -371,7 +371,7 @@ def test_the_endpoints_save_the_offer_and_say_honestly_when_the_ai_is_off():
     job = requests.get(f"{API}/prospects/{lead_id}/draft-job", headers=h).json()
     if not seen["ai_active"]:  # the test server has no AI key: an explicit state, never a fake "AI-generated" message
         assert job["status"] == "unavailable" and job["error_code"] == "ai_not_configured" and job["draft_id"] is None
-        assert "AI composer is off" in job["error"]
+        assert "rédaction par IA est désactivée" in job["error"]
         assert drafts(account) == []
     run = requests.post(f"{API}/prospects/draft-jobs/run", headers=h)
     assert run.status_code == 202
