@@ -49,9 +49,9 @@ test("batches lists what was really launched, newest first, with the three ways 
   await show(<Batches />);
   const rows = [...container.querySelectorAll('[data-testid="batches-row"]')];
   expect(rows.map((r) => r.textContent)).toEqual([expect.stringContaining("lyon.csv"), expect.stringContaining("restaurants")]);
-  expect(rows[0].textContent).toContain("40 rows, 31 new prospects");
-  expect(rows[1].textContent).toContain("12 places saved");
-  expect(byId("batches-queue").textContent).toContain("3 prospects wait");
+  expect(rows[0].textContent).toContain("40 lignes, 31 nouveaux prospects");
+  expect(rows[1].textContent).toContain("12 lieux enregistrés");
+  expect(byId("batches-queue").textContent).toContain("3 prospects attendent");
   expect(byId("draft-jobs-strip").textContent).toContain("2 prêts");
   for (const id of ["launch-map", "launch-import", "launch-sources"]) expect(byId(id)).not.toBeNull();
   expect(container.textContent).not.toMatch(/pause|resume|preset/i); // nothing is offered that no server engine does
@@ -64,8 +64,8 @@ test("batches with nothing launched says so instead of inventing a history", asy
     "/prospects/draft-jobs/summary": { counts: { ...COUNTS, ready: 0 }, offer_configured: false, ai_active: false },
   });
   await show(<Batches />);
-  expect(byId("empty-block").textContent).toContain("Nothing was launched yet");
-  expect(byId("batches-queue").textContent).toContain("0 prospects wait");
+  expect(byId("empty-block").textContent).toContain("Rien n'a encore été lancé");
+  expect(byId("batches-queue").textContent).toContain("0 prospect attend");
 });
 
 test("the AI drafts list marks the automatic and the edited ones, opens the sheet, and no draft is shown as sent", async () => {
@@ -80,11 +80,11 @@ test("the AI drafts list marks the automatic and the edited ones, opens the shee
   const rows = [...container.querySelectorAll('[data-testid="draft-row"]')];
   expect(rows).toHaveLength(2);
   expect(rows[0].getAttribute("href")).toBe("/app/prospects/p1");
-  expect(rows[0].textContent).toContain("AI");
-  expect(rows[0].textContent).toContain("To review");
-  expect(rows[1].textContent).toContain("Edited");
-  expect(rows[1].textContent).not.toContain("AI");
-  rows.forEach((r) => expect(r.textContent).not.toMatch(/\bsent\b/i)); // a draft is never shown as sent from this list
+  expect(rows[0].textContent).toContain("IA");
+  expect(rows[0].textContent).toContain("À relire");
+  expect(rows[1].textContent).toContain("Modifié");
+  expect(rows[1].textContent).not.toContain("IA");
+  rows.forEach((r) => expect(r.textContent).not.toMatch(/\bsent\b|envoy/i)); // a draft is never shown as sent from this list
 });
 
 test("an organisation without any draft is told how to get one", async () => {
@@ -93,7 +93,7 @@ test("an organisation without any draft is told how to get one", async () => {
     "/prospects/drafts": { total: 0, limit: 25, offset: 0, items: [] },
   });
   await show(<Drafts />);
-  expect(byId("empty-block").textContent).toContain("Describe your offer");
+  expect(byId("empty-block").textContent).toContain("Décrire votre offre");
 });
 
 test("the status tabs ask the server for that status", async () => {

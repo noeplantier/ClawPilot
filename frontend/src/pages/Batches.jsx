@@ -9,11 +9,14 @@ import DraftJobsStrip from "@/components/outreach/DraftJobsStrip";
 import { EmptyBlock } from "@/components/outreach/States";
 
 const LAUNCH = [
-  { to: "/app/map", icon: MapTrifold, title: "Search the map", text: "Draw an area, pick an activity: the places published on OpenStreetMap, then add them." },
-  { to: "/app/prospects/import", icon: FileArrowUp, title: "Import a list", text: "A CSV or JSON you may use, with its origin and legal basis recorded." },
-  { to: "/app/sources", icon: Database, title: "Run a source", text: "Authorised directories and public sources, one run at a time." },
+  { to: "/app/map", icon: MapTrifold, title: "Chercher sur la carte", text: "Tracez une zone, choisissez une activité : les lieux publiés sur OpenStreetMap, puis ajoutez-les." },
+  { to: "/app/prospects/import", icon: FileArrowUp, title: "Importer une liste", text: "Un CSV ou un JSON que vous avez le droit d'utiliser, avec son origine et sa base légale enregistrées." },
+  { to: "/app/sources", icon: Database, title: "Lancer une source", text: "Annuaires autorisés et sources publiques, une exécution à la fois." },
 ];
 const TONE = { success: "chip-success", danger: "chip-danger", warn: "chip-warn" };
+const DRAFT_STREAM_LABEL = { queued: "En file", generating: "En rédaction", ready: "Prêts", failed: "En échec", unavailable: "En attente de l'IA" };
+// "accepted" = accepted by the provider, never a proof of delivery.
+const SEND_STREAM_LABEL = { planned: "Planifiés", processing: "En cours", accepted: "Acceptés", failed: "En échec", bounced: "Rebonds", reply: "Réponses" };
 
 function Metric({ label, value, testId }) {
   return (
@@ -44,12 +47,12 @@ export default function Batches() {
   return (
     <div className="p-6 md:p-10 space-y-8" data-testid="batches-page">
       <div>
-        <div className="eyebrow">outreach.batches</div>
-        <h1 className="mt-3 text-4xl font-bold tracking-tight leading-[1.15]">Batches</h1>
-        <p className="text-soft mt-1 max-w-2xl">Launch a search or an import, follow what is being prepared, and find what ran before.</p>
+        <div className="eyebrow">lancements et historique</div>
+        <h1 className="mt-3 text-4xl font-bold tracking-tight leading-[1.15]">Lots</h1>
+        <p className="text-soft mt-1 max-w-2xl">Lancez une recherche ou un import, suivez ce qui se prépare et retrouvez ce qui a déjà tourné.</p>
       </div>
 
-      <section className="grid gap-3 md:grid-cols-3" aria-label="Launch">
+      <section className="grid gap-3 md:grid-cols-3" aria-label="Lancer">
         {LAUNCH.map(({ to, icon: Icon, title, text }) => (
           <Link key={to} to={to} className="surface p-5 space-y-2 hover:border-brand-violet/60 transition-colors" data-testid={`launch-${to.split("/").pop()}`}>
             <Icon size={22} weight="duotone" className="text-brand-lilac" />
@@ -80,19 +83,19 @@ export default function Batches() {
               <Metric label="Leads découverts" value={num(counts?.leads_discovered)} testId="mandate-live-discovered" />
               <Metric label="Doublons exclus" value={num(counts?.duplicates_excluded)} testId="mandate-live-duplicates" />
               <Metric label="Leads qualifiés" value={num(counts?.leads_qualified)} testId="mandate-live-qualified" />
-              <Metric label="Hot Leads" value={num(counts?.hot_leads)} testId="mandate-live-hot" />
+              <Metric label="Leads prioritaires" value={num(counts?.hot_leads)} testId="mandate-live-hot" />
             </dl>
             {live.data?.streams?.drafts?.available && (
               <dl className="grid grid-cols-3 md:grid-cols-5 gap-2" data-testid="mandate-live-drafts">
                 {["queued", "generating", "ready", "failed", "unavailable"].map((key) => (
-                  <Metric key={key} label={key} value={live.data.streams.drafts[key]} testId={`mandate-live-draft-${key}`} />
+                  <Metric key={key} label={DRAFT_STREAM_LABEL[key]} value={live.data.streams.drafts[key]} testId={`mandate-live-draft-${key}`} />
                 ))}
               </dl>
             )}
             {live.data?.streams?.send_queue?.available && (
               <dl className="grid grid-cols-3 md:grid-cols-6 gap-2" data-testid="mandate-live-send-queue">
                 {["planned", "processing", "accepted", "failed", "bounced", "reply"].map((key) => (
-                  <Metric key={key} label={key} value={live.data.streams.send_queue[key]} testId={`mandate-live-send-${key}`} />
+                  <Metric key={key} label={SEND_STREAM_LABEL[key]} value={live.data.streams.send_queue[key]} testId={`mandate-live-send-${key}`} />
                 ))}
               </dl>
             )}
@@ -129,23 +132,23 @@ export default function Batches() {
         )}
       </section>
 
-      <section className="surface p-5 space-y-3" aria-label="Progress" data-testid="batches-progress">
-        <h2 className="font-display text-lg font-bold">In progress</h2>
+      <section className="surface p-5 space-y-3" aria-label="En cours" data-testid="batches-progress">
+        <h2 className="font-display text-lg font-bold">En cours</h2>
         <DraftJobsStrip />
         <div className="text-xs" data-testid="batches-queue">
           {queue.data ? (
             <>
-              <b>To enrich</b> · {queue.data.total} prospect{queue.data.total === 1 ? "" : "s"} wait for an e-mail, a phone, an address or a position.{" "}
-              <Link to="/app/prospects/to-enrich" className="underline">Open the queue</Link>
+              <b>À enrichir</b> · {queue.data.total} prospect{queue.data.total > 1 ? "s attendent" : " attend"} un e-mail, un téléphone, une adresse ou une position.{" "}
+              <Link to="/app/prospects/to-enrich" className="underline">Ouvrir la file</Link>
             </>
           ) : "…"}
         </div>
       </section>
 
-      <section className="space-y-3" aria-label="History">
-        <h2 className="font-display text-lg font-bold">History</h2>
+      <section className="space-y-3" aria-label="Historique">
+        <h2 className="font-display text-lg font-bold">Historique</h2>
         {history.length === 0 && !searches.loading && !imports.loading ? (
-          <EmptyBlock title="Nothing was launched yet">Run a search on the map or import a list: it will be listed here with its result.</EmptyBlock>
+          <EmptyBlock title="Rien n'a encore été lancé">Lancez une recherche sur la carte ou importez une liste : elle apparaîtra ici avec son résultat.</EmptyBlock>
         ) : (
           <div className="surface divide-y divide-border" data-testid="batches-history">
             {history.map((e) => (

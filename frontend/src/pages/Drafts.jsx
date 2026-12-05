@@ -8,10 +8,10 @@ import { EmptyBlock, ErrorBlock, LoadingBlock } from "@/components/outreach/Stat
 
 const PAGE_SIZE = 25;
 const TABS = [
-  { key: "", label: "All" },
-  { key: "draft", label: "To review" },
-  { key: "approved", label: "Approved" },
-  { key: "rejected", label: "Rejected" },
+  { key: "", label: "Tous" },
+  { key: "draft", label: "À relire" },
+  { key: "approved", label: "Approuvés" },
+  { key: "rejected", label: "Rejetés" },
 ];
 const CHIP = { draft: "chip-warn", approved: "chip-success", rejected: "chip-danger" };
 
@@ -37,12 +37,12 @@ export default function Drafts() {
   return (
     <div className="p-6 md:p-10 space-y-6" data-testid="drafts-page">
       <div>
-        <div className="eyebrow">outreach.drafts</div>
-        <h1 className="mt-3 text-4xl font-bold tracking-tight leading-[1.15]">AI drafts</h1>
-        <p className="text-soft mt-1 max-w-2xl">One short proposal per qualified prospect, about your offer. Read it, change it, approve it: nothing is sent without you.</p>
+        <div className="eyebrow">propositions à relire</div>
+        <h1 className="mt-3 text-4xl font-bold tracking-tight leading-[1.15]">Brouillons IA</h1>
+        <p className="text-soft mt-1 max-w-2xl">Une courte proposition par prospect qualifié, au sujet de votre offre. Lisez-la, modifiez-la, approuvez-la : rien ne part sans vous.</p>
       </div>
       <div className="surface p-4"><DraftJobsStrip /></div>
-      <div className="flex gap-1.5 flex-wrap" role="tablist" aria-label="Draft status">
+      <div className="flex gap-1.5 flex-wrap" role="tablist" aria-label="Statut des brouillons">
         {TABS.map((t) => (
           <button key={t.key} role="tab" aria-selected={status === t.key} onClick={() => set({ status: t.key, page: "" })} data-testid={`drafts-tab-${t.key || "all"}`}
             className={`px-3 py-1 rounded-full text-xs border transition-colors ${status === t.key ? "bg-brand-violet text-white border-brand-violet" : "bg-card border-border hover:bg-white/[0.04]"}`}>
@@ -53,8 +53,8 @@ export default function Drafts() {
       {list.error && !list.data && <ErrorBlock message={list.error} onRetry={list.reload} />}
       {list.loading && !list.data && <LoadingBlock />}
       {list.data && items.length === 0 && (
-        <EmptyBlock title="No draft here yet">
-          Drafts appear once a prospect is qualified and your offer is described. <Link to="/app/settings/offer" className="underline text-brand-lilac">Describe your offer</Link>
+        <EmptyBlock title="Aucun brouillon ici pour l'instant">
+          Les brouillons apparaissent quand un prospect est qualifié et que votre offre est décrite. <Link to="/app/settings/offer" className="underline text-brand-lilac">Décrire votre offre</Link>
         </EmptyBlock>
       )}
       {items.length > 0 && (
@@ -65,9 +65,9 @@ export default function Drafts() {
                 <div className="font-display font-semibold truncate">{d.lead_name}{d.city ? <span className="text-faint font-normal"> · {d.city}</span> : null}</div>
                 <div className="text-sm text-soft truncate">{d.subject}</div>
               </div>
-              {d.auto && <span className="chip chip-ink inline-flex items-center gap-1"><Robot size={12} /> AI</span>}
-              {d.edited && <span className="chip chip-ink">Edited</span>}
-              <span className={`chip ${CHIP[d.status]}`}>{d.status === "draft" ? "To review" : REVIEW_META[d.status] ? REVIEW_META[d.status].label : d.status}</span>
+              {d.auto && <span className="chip chip-ink inline-flex items-center gap-1"><Robot size={12} /> IA</span>}
+              {d.edited && <span className="chip chip-ink">Modifié</span>}
+              <span className={`chip ${CHIP[d.status]}`}>{d.status === "draft" ? "À relire" : REVIEW_META[d.status] ? REVIEW_META[d.status].label : d.status}</span>
               <time className="text-xs text-faint w-36 text-right" dateTime={d.created_at}>{formatDateTime(d.created_at)}</time>
             </Link>
           ))}
@@ -75,9 +75,9 @@ export default function Drafts() {
       )}
       {total > PAGE_SIZE && (
         <div className="flex items-center gap-3 text-sm" role="navigation" aria-label="Pages">
-          <button className="btn-ghost" disabled={page === 0} onClick={() => set({ page: page > 1 ? String(page - 1) : "" })}><CaretLeft size={14} /> PREVIOUS</button>
-          <span>Page {page + 1} / {pages} · {total} drafts</span>
-          <button className="btn-ghost" disabled={page + 1 >= pages} onClick={() => set({ page: String(page + 1) })}>NEXT <CaretRight size={14} /></button>
+          <button className="btn-ghost" disabled={page === 0} onClick={() => set({ page: page > 1 ? String(page - 1) : "" })}><CaretLeft size={14} /> PRÉCÉDENT</button>
+          <span>Page {page + 1} / {pages} · {total} brouillons</span>
+          <button className="btn-ghost" disabled={page + 1 >= pages} onClick={() => set({ page: String(page + 1) })}>SUIVANT <CaretRight size={14} /></button>
         </div>
       )}
     </div>

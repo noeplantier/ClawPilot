@@ -310,19 +310,19 @@ export const PROGRAMS = [
 export const programLabel = (kind) => (PROGRAMS.find((p) => p.kind === kind) || {}).label || null;
 
 export const DRAFT_JOB_META = {
-  queued: { label: "Draft queued", chip: "chip-ink" },
-  generating: { label: "Draft being written", chip: "chip-warn" },
-  ready: { label: "Draft ready to review", chip: "chip-success" },
-  failed: { label: "Draft failed", chip: "chip-danger" },
-  unavailable: { label: "Draft waiting for the AI", chip: "chip-warn" },
-  offer_required: { label: "Offer required", chip: "chip-warn" },
+  queued: { label: "Brouillon en file", chip: "chip-ink" },
+  generating: { label: "Brouillon en rédaction", chip: "chip-warn" },
+  ready: { label: "Brouillon prêt à relire", chip: "chip-success" },
+  failed: { label: "Brouillon en échec", chip: "chip-danger" },
+  unavailable: { label: "Brouillon en attente de l'IA", chip: "chip-warn" },
+  offer_required: { label: "Offre à décrire", chip: "chip-warn" },
 };
 
 export const SITE_STATE_LABEL = {
-  site_found: "Website found",
-  site_unreachable: "Website found, not reachable at the last check",
-  none_identified: "No official website identified in the listing",
-  unknown: "Website not checked",
+  site_found: "Site web trouvé",
+  site_unreachable: "Site web trouvé, injoignable au dernier contrôle",
+  none_identified: "Aucun site officiel repéré dans la fiche",
+  unknown: "Site web non vérifié",
 };
 
 // "3 ready · 2 being written · 1 waiting for the AI": exactly the counts the server returned; zero states are left out.

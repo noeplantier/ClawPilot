@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 
-const SIX = ["Vue d’ensemble", "Carte", "Leads", "Batches", "Outreach", "Pilotage"];
+const SIX = ["Vue d’ensemble", "Carte", "Leads", "Lots", "Outreach", "Pilotage"];
 const signIn = async (page) => {
   await page.addInitScript(() => localStorage.setItem("outreachos_token", "isolated-navigation-test"));
   await page.route("**/api/**", (route) => route.fulfill({ status: 503, json: { detail: "Isolated navigation test" } }));
@@ -121,7 +121,7 @@ test("folded, the six entries stay reachable by name with a tooltip, and the mob
   await expect(page.getByRole("link", { name: "Carte", exact: true })).toBeVisible();
   await page.getByTestId("nav-prospecting").focus(); // the tooltip answers the keyboard, not only the mouse
   await expect(page.getByRole("tooltip")).toHaveText("Carte");
-  await page.getByRole("link", { name: "Batches" }).click();
+  await page.getByRole("link", { name: "Lots", exact: true }).click();
   await expect(page).toHaveURL(/\/app\/batches$/);
   await page.reload();
   await expect(page.getByTestId("sidebar")).toHaveAttribute("data-folded", "true"); // the choice is remembered

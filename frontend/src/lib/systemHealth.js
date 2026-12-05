@@ -91,15 +91,15 @@ export function checks(report) {
   if (!report) return [];
   const db = report.database;
   const mig = report.migrations;
-  const where = { supabase_session_pooler: "Supabase (session pooler)", supabase_transaction_pooler: "Supabase (transaction pooler)", supabase_direct: "Supabase (direct)", render_postgres: "Render PostgreSQL", local: "local PostgreSQL" }[db.kind] || "PostgreSQL";
+  const where = { supabase_session_pooler: "Supabase (session pooler)", supabase_transaction_pooler: "Supabase (transaction pooler)", supabase_direct: "Supabase (direct)", render_postgres: "Render PostgreSQL", local: "PostgreSQL local" }[db.kind] || "PostgreSQL";
   const rows = [
-    { key: "database", ok: db.ok, label: "Supabase / PostgreSQL", detail: db.ok ? `${where}, answered in ${db.latency_ms} ms` : `${where}: not reachable` },
-    { key: "migrations", ok: mig.ok, label: "Migrations", detail: mig.ok ? `up to date (${mig.current})` : `database at ${mig.current || "unknown"}, code expects ${mig.head || "unknown"}` },
-    { key: "cache", ok: report.cache.ok, label: "Source cache", detail: report.cache.ok ? `${report.cache.live_entries} live entr${report.cache.live_entries === 1 ? "y" : "ies"}` : "not readable" },
-    { key: "public-page-cache", ok: report.public_page_cache?.ok === true, label: "Enrichment cache", detail: report.public_page_cache?.ok ? `${report.public_page_cache.live_entries} unexpired cached page(s)` : "cache unavailable" },
-    { key: "workers", ok: report.workers?.ok === true && report.workers?.automation_queue === true, label: "Celery worker", detail: report.workers?.ok ? `${report.workers.active_count} active; automation queue ${report.workers.automation_queue ? "consumed" : "not confirmed"}` : "No worker answered the broker ping" },
-    { key: "beat", ok: report.beat?.ok === true, label: "Celery Beat", detail: report.beat?.last_tick_at ? `last scheduled heartbeat ${report.beat.age_seconds}s ago` : "No recent Beat-to-worker heartbeat" },
-    { key: "automation-queue", ok: report.automation_queue?.broker_ok === true, label: "Automation queue", detail: report.automation_queue?.pending == null ? "broker unavailable" : `${report.automation_queue.pending} pending task(s)` },
+    { key: "database", ok: db.ok, label: "Supabase / PostgreSQL", detail: db.ok ? `${where}, réponse en ${db.latency_ms} ms` : `${where} : injoignable` },
+    { key: "migrations", ok: mig.ok, label: "Migrations", detail: mig.ok ? `à jour (${mig.current})` : `base à ${mig.current || "inconnue"}, le code attend ${mig.head || "inconnue"}` },
+    { key: "cache", ok: report.cache.ok, label: "Cache des sources", detail: report.cache.ok ? `${report.cache.live_entries} entrée${report.cache.live_entries > 1 ? "s" : ""} valide${report.cache.live_entries > 1 ? "s" : ""}` : "illisible" },
+    { key: "public-page-cache", ok: report.public_page_cache?.ok === true, label: "Cache d'enrichissement", detail: report.public_page_cache?.ok ? `${report.public_page_cache.live_entries} page(s) en cache non expirée(s)` : "cache indisponible" },
+    { key: "workers", ok: report.workers?.ok === true && report.workers?.automation_queue === true, label: "Worker Celery", detail: report.workers?.ok ? `${report.workers.active_count} actif(s) ; file automation ${report.workers.automation_queue ? "consommée" : "non confirmée"}` : "Aucun worker n'a répondu au ping du broker" },
+    { key: "beat", ok: report.beat?.ok === true, label: "Celery Beat", detail: report.beat?.last_tick_at ? `dernier battement planifié il y a ${report.beat.age_seconds} s` : "Aucun battement récent de Beat vers le worker" },
+    { key: "automation-queue", ok: report.automation_queue?.broker_ok === true, label: "File automation", detail: report.automation_queue?.pending == null ? "broker indisponible" : `${report.automation_queue.pending} tâche(s) en attente` },
   ];
   for (const id of ["smtp", "imap", "groq"]) {
     const item = report.integrations?.[id];
@@ -107,34 +107,37 @@ export function checks(report) {
       key: id,
       ok: item?.status === "configured",
       label: id.toUpperCase(),
-      detail: item?.status === "configured" ? "Configuration present; connectivity not probed here" : "Not configured",
+      detail: item?.status === "configured" ? "Configuration présente ; connexion non testée ici" : "Non configuré",
     });
   }
-  if (db.kind === "supabase_direct") rows[0] = { ...rows[0], ok: false, detail: `${where}: IPv6 only on the free plan; use the session pooler address unless this host has IPv6` };
-  if (db.kind === "supabase_transaction_pooler") rows[0] = { ...rows[0], ok: false, detail: `${where}: prepared statements are not supported; use the session pooler (port 5432)` };
+  if (db.kind === "supabase_direct") rows[0] = { ...rows[0], ok: false, detail: `${where} : IPv6 seulement sur l'offre gratuite ; utilisez l'adresse du session pooler, sauf si cet hébergeur a l'IPv6` };
+  if (db.kind === "supabase_transaction_pooler") rows[0] = { ...rows[0], ok: false, detail: `${where} : les requêtes préparées ne sont pas prises en charge ; utilisez le session pooler (port 5432)` };
   return rows;
 }
 
+// The job statuses of the server, in the words a person reads; an unknown status is shown as it is.
+export const JOB_WORD = { queued: "en file", running: "en cours", succeeded: "réussie(s)", failed: "en échec", partial: "partielle(s)", cancelled: "annulée(s)" };
+
 export function jobsLine(counts) {
   const entries = Object.entries(counts || {});
-  if (entries.length === 0) return "No map search in the last 24 hours.";
+  if (entries.length === 0) return "Aucune recherche sur la carte ces dernières 24 heures.";
   const total = entries.reduce((a, [, n]) => a + n, 0);
-  return `${total} search${total === 1 ? "" : "es"} in 24 h: ` + entries.map(([k, n]) => `${n} ${k}`).join(", ") + ".";
+  return `${total} recherche${total > 1 ? "s" : ""} sur 24 h : ` + entries.map(([k, n]) => `${n} ${JOB_WORD[k] || k}`).join(", ") + ".";
 }
 
 export function jobRunsLine(counts) {
   const entries = Object.entries(counts || {});
-  if (!entries.length) return "No persisted job runs in the last 24 hours.";
+  if (!entries.length) return "Aucune exécution enregistrée ces dernières 24 heures.";
   const total = entries.reduce((sum, [, count]) => sum + count, 0);
-  return `${total} persisted job run(s) in 24 h: ` + entries.map(([status, count]) => `${count} ${status}`).join(", ") + ".";
+  return `${total} exécution(s) enregistrée(s) sur 24 h : ` + entries.map(([status, count]) => `${count} ${JOB_WORD[status] || status}`).join(", ") + ".";
 }
 
 export function probeLine(server) {
-  if (server.ok) return `${server.host}: reachable (HTTP ${server.status}, ${server.ms} ms)`;
-  if (server.status) return `${server.host}: answered HTTP ${server.status} (${server.ms} ms)`;
-  return `${server.host}: ${server.error || "no answer"} (${server.ms} ms)`;
+  if (server.ok) return `${server.host} : joignable (HTTP ${server.status}, ${server.ms} ms)`;
+  if (server.status) return `${server.host} : a répondu HTTP ${server.status} (${server.ms} ms)`;
+  return `${server.host} : ${server.error || "pas de réponse"} (${server.ms} ms)`;
 }
 
 // Servers that failed recently are tried last for a few minutes: say so instead of hiding it.
 export const coolingLine = (hosts) =>
-  hosts && hosts.length > 0 ? `Failed recently, now tried last: ${hosts.join(", ")}.` : "";
+  hosts && hosts.length > 0 ? `En échec récemment, essayés en dernier : ${hosts.join(", ")}.` : "";

@@ -11,7 +11,7 @@ describe("integrations helpers", () => {
   it("keeps the server's status unless a test ran and answered", () => {
     expect(effective(item(), undefined)).toEqual({ status: "unchecked", label: "CONFIGURED · NOT TESTED" });
     expect(effective(item(), { outcome: "skipped" }).status).toBe("unchecked");
-    expect(effective(item(), { outcome: "passed", latency_ms: 41 })).toEqual({ status: "ready", label: "VERIFIED · 41 ms" });
+    expect(effective(item(), { outcome: "passed", latency_ms: 41 })).toEqual({ status: "ready", label: "VÉRIFIÉ · 41 ms" });
   });
 
   it("a failed test is danger for a sender and only partial for a service with a fallback", () => {
@@ -42,7 +42,7 @@ describe("browser geocoder test", () => {
     expect((await testGeocoder(reply(true, { features: [{}] }), { now })).outcome).toBe("passed"); // the address service
     const none = await testGeocoder(async (url) => ({ ok: true, status: 200, json: async () => (url.includes("geo.api") ? [] : { features: [] }) }), { now });
     expect(none.outcome).toBe("failed");
-    expect(none.detail).toContain("without a result");
+    expect(none.detail).toContain("sans résultat");
   });
 
   it("asks the official communes list first and only asks the address service when it fails", async () => {
@@ -51,7 +51,7 @@ describe("browser geocoder test", () => {
     const out = await testGeocoder(fetchImpl);
     expect(calls).toHaveLength(1);
     expect(calls[0]).toContain("geo.api.gouv.fr/communes");
-    expect(out.detail).toContain("official communes list");
+    expect(out.detail).toContain("liste officielle des communes");
 
     calls.length = 0;
     const fallback = async (url) => {
@@ -62,7 +62,7 @@ describe("browser geocoder test", () => {
     const degraded = await testGeocoder(fallback);
     expect(calls).toHaveLength(2);
     expect(degraded.outcome).toBe("passed");
-    expect(degraded.detail).toContain("works through its fallback"); // working, and honest about which service answered
+    expect(degraded.detail).toContain("fonctionne par son repli"); // working, and honest about which service answered
   });
 
   it("reports an HTTP error and a blocked request, never a silent success", async () => {
@@ -71,13 +71,13 @@ describe("browser geocoder test", () => {
     expect(http.detail).toContain("504");
     const down = await testGeocoder(async () => { throw new TypeError("Failed to fetch"); });
     expect(down.outcome).toBe("failed");
-    expect(down.detail).toContain("unreachable");
+    expect(down.detail).toContain("injoignable");
   });
 
   it("gives up after the timeout", async () => {
     const hang = (url, { signal }) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" }))));
     const out = await testGeocoder(hang, { timeoutMs: 10 });
     expect(out.outcome).toBe("failed");
-    expect(out.detail).toContain("no answer");
+    expect(out.detail).toContain("pas de réponse");
   });
 });

@@ -12,9 +12,9 @@ test("every draft state has a label and the site states never overstate what is 
   for (const state of ["queued", "generating", "ready", "failed", "unavailable", "offer_required"]) {
     expect(DRAFT_JOB_META[state].label).toBeTruthy();
   }
-  expect(DRAFT_JOB_META.offer_required.label).toBe("Offer required");
-  expect(SITE_STATE_LABEL.unknown).toBe("Website not checked"); // never "no website"
-  expect(SITE_STATE_LABEL.none_identified).toContain("identified");
+  expect(DRAFT_JOB_META.offer_required.label).toBe("Offre à décrire");
+  expect(SITE_STATE_LABEL.unknown).toBe("Site web non vérifié"); // never "no website"
+  expect(SITE_STATE_LABEL.none_identified).toContain("repéré");
 });
 
 test("the batch summary lists the states present and nothing invented", () => {

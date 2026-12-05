@@ -100,8 +100,8 @@ test("one prospect's draft shows its state, the website wording that is known, a
   });
   await show(<DraftJobStatus prospectId="p1" />);
   const box = byId("draft-job-status");
-  expect(box.textContent).toContain("Draft waiting for the AI");
-  expect(box.textContent).toContain("Website not checked"); // never "no website" from an empty field
+  expect(box.textContent).toContain("Brouillon en attente de l'IA");
+  expect(box.textContent).toContain("Site web non vérifié"); // never "no website" from an empty field
   expect(box.textContent).toContain("The AI composer is off");
 });
 

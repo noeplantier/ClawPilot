@@ -31,32 +31,32 @@ export default function Settings() {
   return (
     <div className="p-6 md:p-10 max-w-6xl space-y-8" data-testid="settings-page">
       <div>
-        <div className="eyebrow">control.panel</div>
-        <h1 className="mt-3 text-4xl font-bold tracking-tight leading-[1.15]">Settings</h1>
-        <p className="text-soft mt-1">Organization profile and the live status of every integration of this server.</p>
+        <div className="eyebrow">pilotage</div>
+        <h1 className="mt-3 text-4xl font-bold tracking-tight leading-[1.15]">Paramètres</h1>
+        <p className="text-soft mt-1">Le profil de l&apos;organisation et l&apos;état en direct de chaque intégration de ce serveur.</p>
       </div>
 
       <section className="surface p-6 space-y-4">
         <div className="flex items-center gap-2">
           <Shield size={18} className="text-brand-lilac" />
-          <h2 className="font-display text-xl font-bold">Profile</h2>
+          <h2 className="font-display text-xl font-bold">Profil</h2>
         </div>
         <div className="grid md:grid-cols-3 gap-4">
-          <Row label="operator.name" value={user?.full_name} />
-          <Row label="email" value={user?.email} mono />
-          <Row label="role" value={user?.role} mono />
-          <Row label="organization" value={org?.name} />
-          <Row label="plan" value={org?.plan} mono />
-          <Row label="org.id" value={org?.id} mono truncate />
+          <Row label="nom" value={user?.full_name} />
+          <Row label="e-mail" value={user?.email} mono />
+          <Row label="rôle" value={user?.role} mono />
+          <Row label="organisation" value={org?.name} />
+          <Row label="offre" value={org?.plan} mono />
+          <Row label="identifiant" value={org?.id} mono truncate />
         </div>
       </section>
 
       <section className="space-y-5" data-testid="integrations">
         <div className="flex items-center gap-2">
           <Plugs size={18} className="text-brand-lilac" />
-          <h2 className="font-display text-xl font-bold">Integrations</h2>
+          <h2 className="font-display text-xl font-bold">Intégrations</h2>
         </div>
-        {live.loading && !s && <LoadingBlock label="Reading the server configuration…" />}
+        {live.loading && !s && <LoadingBlock label="Lecture de la configuration du serveur…" />}
         {live.error && <ErrorBlock message={live.error} onRetry={live.reload} />}
         {s && <Integrations s={s} live={live} canTest={canTest} />}
       </section>
@@ -97,24 +97,24 @@ function Integrations({ s, live, canTest }) {
   return (
     <>
       <div className="surface p-4 flex flex-wrap items-center gap-3" data-testid="int-summary">
-        <Chip tone="ready" testId="sum-ready">{sum.ready} READY</Chip>
-        <Chip tone="unchecked" testId="sum-unchecked">{sum.unchecked} NOT TESTED</Chip>
-        <Chip tone={sum.attention ? "missing" : "off"} testId="sum-attention">{sum.attention} NEED ATTENTION</Chip>
-        <Chip tone="off" testId="sum-off">{sum.off} OFF</Chip>
+        <Chip tone="ready" testId="sum-ready">{sum.ready} PRÊTE{sum.ready > 1 ? "S" : ""}</Chip>
+        <Chip tone="unchecked" testId="sum-unchecked">{sum.unchecked} NON TESTÉE{sum.unchecked > 1 ? "S" : ""}</Chip>
+        <Chip tone={sum.attention ? "missing" : "off"} testId="sum-attention">{sum.attention} À REGARDER</Chip>
+        <Chip tone="off" testId="sum-off">{sum.off} DÉSACTIVÉE{sum.off > 1 ? "S" : ""}</Chip>
         <span className="text-xs inline-flex items-center gap-2 text-brand-lilac ml-auto" role="status" aria-live="polite" data-testid="int-live">
           <span className="pos-live-dot" aria-hidden="true" />
-          {live.stale ? "Refresh failed: showing the last data. " : ""}
-          {live.updatedAt ? `Live · updated ${live.updatedAt.toLocaleTimeString()} · every ${SETTINGS_LIVE_MS / 1000} s` : "Loading…"}
+          {live.stale ? "Actualisation en échec : dernières données affichées. " : ""}
+          {live.updatedAt ? `En direct · mis à jour à ${live.updatedAt.toLocaleTimeString("fr-FR")} · toutes les ${SETTINGS_LIVE_MS / 1000} s` : "Chargement…"}
         </span>
-        <button onClick={live.reload} className="btn-ghost" data-testid="int-refresh"><ArrowsClockwise size={14} /> REFRESH</button>
-        <button onClick={runAll} disabled={running.size > 0} className="btn-primary" data-testid="int-run-all"><Play size={14} weight="fill" /> RUN CHECKS</button>
+        <button onClick={live.reload} className="btn-ghost" data-testid="int-refresh"><ArrowsClockwise size={14} /> ACTUALISER</button>
+        <button onClick={runAll} disabled={running.size > 0} className="btn-primary" data-testid="int-run-all"><Play size={14} weight="fill" /> LANCER LES TESTS</button>
       </div>
 
       <p className="text-sm text-soft flex gap-2" data-testid="int-secrets-note">
         <ShieldCheck size={16} className="shrink-0 mt-0.5 text-brand-lilac" />
         <span>
-          Keys and passwords are never typed or shown here. Add the variable names listed under an integration in your hosting dashboard
-          (Render → your API service → Environment), then redeploy; this page re-reads the server and updates by itself.
+          Les clés et mots de passe ne sont jamais saisis ni affichés ici. Ajoutez les noms de variables listés sous une intégration dans
+          votre hébergeur (Render → votre service API → Environment), puis redéployez : cette page relit le serveur et se met à jour seule.
         </span>
       </p>
 
@@ -138,9 +138,9 @@ function Chip({ tone, children, testId }) {
 
 function copyNames(item) {
   try {
-    navigator.clipboard.writeText(needsList(item)).then(() => toast.success("Variable names copied"), () => toast.error("Copy is blocked by the browser"));
+    navigator.clipboard.writeText(needsList(item)).then(() => toast.success("Noms de variables copiés"), () => toast.error("Le navigateur bloque la copie"));
   } catch {
-    toast.error("Copy is blocked by the browser");
+    toast.error("Le navigateur bloque la copie");
   }
 }
 
@@ -172,12 +172,12 @@ function Card({ item, result, busy, canTest, onTest }) {
 
       {item.needs.length > 0 && (
         <div className="rounded-md border border-amber-400/40 bg-amber-500/10 p-3 text-xs space-y-2" data-testid={`int-${item.id}-needs`}>
-          <div className="font-semibold text-amber-300 flex items-center gap-2"><Warning size={14} /> Set in your hosting environment:</div>
+          <div className="font-semibold text-amber-300 flex items-center gap-2"><Warning size={14} /> À définir chez votre hébergeur :</div>
           <div className="flex flex-wrap gap-1.5">
             {item.needs.map((n) => <code key={n} className="px-1.5 py-0.5 rounded bg-card border border-amber-400/40 font-mono">{n}</code>)}
           </div>
           <button onClick={() => copyNames(item)} className="inline-flex items-center gap-1 text-amber-300 underline" data-testid={`int-${item.id}-copy`}>
-            <Copy size={12} /> copy the names
+            <Copy size={12} /> copier les noms
           </button>
         </div>
       )}
@@ -187,8 +187,8 @@ function Card({ item, result, busy, canTest, onTest }) {
       <div className="flex items-center gap-3 flex-wrap">
         {item.test && (
           <button onClick={onTest} disabled={disabled} className="btn-ghost" data-testid={`int-${item.id}-test`}
-            title={server && !canTest ? "Only an owner or an admin can run server checks" : undefined}>
-            <Play size={12} weight="fill" /> {busy ? "TESTING…" : item.test === "browser" ? "TEST FROM THIS BROWSER" : "TEST NOW"}
+            title={server && !canTest ? "Seul un propriétaire ou un administrateur peut lancer les tests du serveur" : undefined}>
+            <Play size={12} weight="fill" /> {busy ? "TEST EN COURS…" : item.test === "browser" ? "TESTER DEPUIS CE NAVIGATEUR" : "TESTER"}
           </button>
         )}
         <span className="mono-accent">{item.docs}</span>
@@ -198,7 +198,7 @@ function Card({ item, result, busy, canTest, onTest }) {
         <p className={`text-xs ${result.outcome === "passed" ? "text-emerald-300" : result.outcome === "skipped" ? "text-faint" : "text-red-300"}`}
           role="status" data-testid={`int-${item.id}-result`}>
           {result.outcome === "passed" ? "✔ " : result.outcome === "skipped" ? "– " : "✖ "}
-          {result.detail} <span className="text-faint">({result.at.toLocaleTimeString()})</span>
+          {result.detail} <span className="text-faint">({result.at.toLocaleTimeString("fr-FR")})</span>
         </p>
       )}
     </div>

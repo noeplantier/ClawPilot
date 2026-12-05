@@ -60,7 +60,7 @@ describe("e-mail composer", () => {
     await open("email");
     await type("compose-to", "stranger@elsewhere.example");
     await type("compose-body", "Hello");
-    expect(byId("compose-no-lead").textContent).toContain("not one of your leads");
+    expect(byId("compose-no-lead").textContent).toContain("n'est pas celle d'un de vos leads");
     expect(byId("compose-no-lead").querySelector("a").getAttribute("href")).toBe("/app/leads");
     expect(byId("send-message-button").disabled).toBe(true);
     expect(api.post).not.toHaveBeenCalled();
@@ -72,14 +72,14 @@ describe("e-mail composer", () => {
     await type("compose-to", "  Contact@Chez-Marcel.example ");
     await type("compose-subject", "Hello");
     await type("compose-body", "Body");
-    expect(byId("compose-lead").textContent).toContain("Linked to Chez Marcel");
+    expect(byId("compose-lead").textContent).toContain("Lié à Chez Marcel");
     expect(byId("compose-no-lead")).toBeNull();
     expect(byId("send-message-button").disabled).toBe(false);
     await click("send-message-button");
     expect(api.post).toHaveBeenCalledWith("/messages/email", {
       to: "Contact@Chez-Marcel.example", subject: "Hello", body: "Body", lead_id: LEADS[0].id,
     });
-    expect(toast.success).toHaveBeenCalledWith("Sent");
+    expect(toast.success).toHaveBeenCalledWith("Accepté par le fournisseur (pas encore une preuve de réception).");
   });
 
   it("offers the leads while typing and fills the address from the one picked", async () => {
@@ -91,7 +91,7 @@ describe("e-mail composer", () => {
     expect(container.querySelectorAll('[data-testid^="compose-suggest-"]')).toHaveLength(1);
     await click("compose-suggest-0");
     expect(byId("compose-to").value).toBe("bonjour@cafe-quais.example");
-    expect(byId("compose-lead").textContent).toContain("prospect: approved");
+    expect(byId("compose-lead").textContent).toContain("prospect : approuvé");
     await type("compose-body", "Body");
     await click("send-message-button");
     expect(api.post.mock.calls[0][1]).toMatchObject({ to: "bonjour@cafe-quais.example", lead_id: LEADS[1].id });
@@ -124,7 +124,7 @@ describe("e-mail composer", () => {
   it("says when the leads could not be loaded instead of letting an unlinked e-mail go", async () => {
     await open("email", null);
     await type("compose-to", "contact@chez-marcel.example");
-    expect(byId("compose-leads-error").textContent).toContain("could not be loaded");
+    expect(byId("compose-leads-error").textContent).toContain("n'ont pas pu être chargés");
     expect(byId("send-message-button").disabled).toBe(true);
   });
 
@@ -159,5 +159,25 @@ describe("WhatsApp composer", () => {
     expect(byId("send-message-button").disabled).toBe(false);
     await click("send-message-button");
     expect(api.post).toHaveBeenLastCalledWith("/messages/whatsapp", { to: "+33600000099", body: "Hi" });
+  });
+});
+
+describe("message list", () => {
+  it("names what the provider did: accepted is never shown as delivered, and an old simulated row is never shown as sent", async () => {
+    api.get.mockImplementation((url) => (url === "/messages"
+      ? Promise.resolve({ data: [
+        { id: "m1", channel: "email", to: "a@x.example", subject: "Bonjour", body: "…", status: "sent", created_at: "2026-11-04T10:00:00Z" },
+        { id: "m2", channel: "email", to: "b@x.example", subject: "Bonjour", body: "…", status: "mock", created_at: "2026-11-03T10:00:00Z" },
+        { id: "m3", channel: "whatsapp", to: "+33600000000", subject: null, body: "…", status: "weird", created_at: "2026-11-02T10:00:00Z" },
+      ] })
+      : Promise.reject(new Error(`unexpected GET ${url}`))));
+    await act(async () => root.render(<MemoryRouter><Messages /></MemoryRouter>));
+    await act(async () => {});
+    const rows = [...container.querySelectorAll("tbody tr")].map((r) => r.textContent);
+    expect(rows[0]).toContain("accepté");
+    expect(rows[0]).not.toContain("livré");
+    expect(rows[1]).toContain("non envoyé");
+    expect(rows[2]).toContain("weird"); // an unknown status is shown as it is
+    expect(container.textContent).toContain("3 messages enregistrés");
   });
 });

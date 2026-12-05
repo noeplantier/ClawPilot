@@ -437,10 +437,10 @@ test("the system page reports the real database and migrations, and probes OpenS
   await page.getByTestId("health-details").locator("summary").click();
   await expect(page.getByTestId("health-database")).toHaveAttribute("data-ok", "true");
   await expect(page.getByTestId("health-migrations")).toHaveAttribute("data-ok", "true");
-  await expect(page.getByTestId("health-jobs")).toContainText("No map search in the last 24 hours");
+  await expect(page.getByTestId("health-jobs")).toContainText("Aucune recherche sur la carte ces dernières 24 heures");
   await page.getByTestId("probe-run").click();
-  await expect(page.getByTestId("probe-result")).toContainText("overpass-api.de: OSError: Network is unreachable");
-  await expect(page.getByTestId("probe-result")).toContainText("None answered");
+  await expect(page.getByTestId("probe-result")).toContainText("overpass-api.de : OSError: Network is unreachable");
+  await expect(page.getByTestId("probe-result")).toContainText("Aucun n'a répondu");
 });
 
 test("the sidebar folds and remembers it; the map has one real basemap and every panel can be closed or minimised", async ({ page }) => {
@@ -659,7 +659,7 @@ test("settings lists every integration from the server, tests the database live 
 
   // A live test of the database: real round trip, measured.
   await page.getByTestId("int-database-test").click();
-  await expect(page.getByTestId("int-database-status")).toContainText("VERIFIED");
+  await expect(page.getByTestId("int-database-status")).toContainText("VÉRIFIÉ");
   await expect(page.getByTestId("int-database-result")).toContainText("A query ran against the database.");
 
   // A service that is not configured is skipped with the reason, and keeps its real status.
@@ -672,7 +672,7 @@ test("settings lists every integration from the server, tests the database live 
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ nom: "Lyon" }]) }),
   );
   await page.getByTestId("int-geocoder-test").click();
-  await expect(page.getByTestId("int-geocoder-status")).toContainText("VERIFIED");
+  await expect(page.getByTestId("int-geocoder-status")).toContainText("VÉRIFIÉ");
 });
 
 test("one click on a map point adds the business to the CRM, with the attestation and exactly what the map published", async ({ page }) => {
@@ -857,7 +857,7 @@ test("a one-off e-mail is linked to a lead: an unknown address is explained, a l
   // not a lead: said plainly, with the way out, and nothing can be dispatched
   await page.getByTestId("compose-to").fill("stranger@elsewhere.example");
   await page.getByTestId("compose-body").fill("Hello");
-  await expect(page.getByTestId("compose-no-lead")).toContainText("not one of your leads");
+  await expect(page.getByTestId("compose-no-lead")).toContainText("n'est pas celle d'un de vos leads");
   await expect(page.getByTestId("compose-no-lead").getByRole("link")).toHaveAttribute("href", "/app/leads");
   await expect(page.getByTestId("send-message-button")).toBeDisabled();
 
@@ -865,7 +865,7 @@ test("a one-off e-mail is linked to a lead: an unknown address is explained, a l
   await page.getByTestId("compose-to").fill("marcel");
   await page.getByTestId("compose-suggest-0").click();
   await expect(page.getByTestId("compose-to")).toHaveValue("contact@chez-marcel.example");
-  await expect(page.getByTestId("compose-lead")).toContainText("Linked to Chez Marcel");
+  await expect(page.getByTestId("compose-lead")).toContainText("Lié à Chez Marcel");
   await page.getByTestId("compose-subject").fill("Bonjour");
   let sent = null;
   await page.route("**/api/messages/email", (route) => { sent = route.request().postDataJSON(); return route.continue(); });

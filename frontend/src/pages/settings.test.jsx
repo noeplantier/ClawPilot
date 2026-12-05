@@ -78,10 +78,10 @@ describe("Settings integrations", () => {
 
   it("counts from the entries: a configured but untested service is never counted as ready", async () => {
     await show();
-    expect(byId("sum-ready").textContent).toBe("1 READY");
-    expect(byId("sum-unchecked").textContent).toBe("3 NOT TESTED");
-    expect(byId("sum-attention").textContent).toBe("2 NEED ATTENTION");
-    expect(byId("sum-off").textContent).toBe("1 OFF");
+    expect(byId("sum-ready").textContent).toBe("1 PRÊTE");
+    expect(byId("sum-unchecked").textContent).toBe("3 NON TESTÉES");
+    expect(byId("sum-attention").textContent).toBe("2 À REGARDER");
+    expect(byId("sum-off").textContent).toBe("1 DÉSACTIVÉE");
   });
 
   it("lists the exact variable names to set and never offers a field to type a secret", async () => {
@@ -90,7 +90,7 @@ describe("Settings integrations", () => {
     for (const name of ["SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD"]) expect(needs).toContain(name);
     expect(container.querySelector('input[type="password"]')).toBeNull();
     expect(container.querySelector("input")).toBeNull();
-    expect(byId("int-secrets-note").textContent).toContain("never typed or shown here");
+    expect(byId("int-secrets-note").textContent).toContain("jamais saisis ni affichés ici");
     expect(byId("int-sendgrid-hint").textContent).toContain("scopes");
   });
 
@@ -99,9 +99,9 @@ describe("Settings integrations", () => {
     api.post.mockResolvedValue({ data: { id: "sendgrid", ok: true, outcome: "passed", latency_ms: 87, detail: "SendGrid accepted the key.", checked_at: "2026-10-23T10:00:00Z" } });
     await click("int-sendgrid-test");
     expect(api.post).toHaveBeenCalledWith("/settings/integrations/sendgrid/test");
-    expect(byId("int-sendgrid-status").textContent).toBe("VERIFIED · 87 ms");
+    expect(byId("int-sendgrid-status").textContent).toBe("VÉRIFIÉ · 87 ms");
     expect(byId("int-sendgrid-result").textContent).toContain("SendGrid accepted the key.");
-    expect(byId("sum-ready").textContent).toBe("2 READY");
+    expect(byId("sum-ready").textContent).toBe("2 PRÊTES");
   });
 
   it("a failed test turns the entry red with the reason; a service with a fallback only turns amber", async () => {
@@ -132,7 +132,7 @@ describe("Settings integrations", () => {
     await click("int-geocoder-test");
     expect(api.post).not.toHaveBeenCalled();
     expect(global.fetch.mock.calls[0][0]).toContain("geo.api.gouv.fr/communes");
-    expect(byId("int-geocoder-status").textContent).toContain("VERIFIED");
+    expect(byId("int-geocoder-status").textContent).toContain("VÉRIFIÉ");
   });
 
   it("only an owner or an admin can run the server checks; the browser check stays open", async () => {
@@ -150,7 +150,7 @@ describe("Settings integrations", () => {
     const called = api.post.mock.calls.map(([url]) => url).sort();
     expect(called).toEqual(["/settings/integrations/database/test", "/settings/integrations/osm/test", "/settings/integrations/sendgrid/test"]);
     expect(called.join()).not.toContain("smtp"); // not configured: nothing to test
-    expect(byId("int-geocoder-status").textContent).toContain("VERIFIED");
+    expect(byId("int-geocoder-status").textContent).toContain("VÉRIFIÉ");
   });
 
   it("shows an error with retry instead of default 'ACTIVE' labels when the server cannot be read", async () => {
@@ -175,7 +175,7 @@ describe("Settings integrations", () => {
       expect(byId("int-smtp-needs")).toBeNull();
       api.get.mockRejectedValue(new Error("offline"));
       await act(async () => { jest.advanceTimersByTime(30000); });
-      expect(byId("int-live").textContent).toContain("Refresh failed");
+      expect(byId("int-live").textContent).toContain("Actualisation en échec");
       expect(byId("int-smtp-status").textContent).toContain("CONFIGURED"); // the last data stays
     } finally {
       jest.useRealTimers();
