@@ -37,20 +37,20 @@ def test_variables_named_by_an_entry_are_all_tracked():
 
 def test_a_bare_server_reports_what_is_missing_and_fakes_nothing():
     items = by_id(NOTHING)
-    assert items["ai"]["status"] == "missing" and items["ai"]["label"] == "OFF · NOTHING IS GENERATED"
+    assert items["ai"]["status"] == "missing" and items["ai"]["label"] == "DÉSACTIVÉ · RIEN N'EST GÉNÉRÉ"
     assert items["ai"]["needs"] == ["AI_PROVIDER", "AI_API_KEY"] and items["ai"]["test"] == "server"
     assert items["smtp"]["status"] == "missing" and items["smtp"]["needs"] == [
         "SMTP_HOST",
         "SMTP_USERNAME",
         "SMTP_PASSWORD",
     ]
-    assert items["sendgrid"]["status"] == "missing" and "NOTHING IS SENT" in items["sendgrid"]["label"]
+    assert items["sendgrid"]["status"] == "missing" and "RIEN NE PART" in items["sendgrid"]["label"]
     assert items["twilio"]["status"] == "missing" and items["twilio"]["needs"] == [
         "TWILIO_ACCOUNT_SID",
         "TWILIO_AUTH_TOKEN",
     ]
     assert items["sender"]["status"] == "missing" and len(items["sender"]["needs"]) == 4
-    assert items["sending_mode"]["status"] == "off" and "DRY-RUN" in items["sending_mode"]["label"]
+    assert items["sending_mode"]["status"] == "off" and "SIMULATION" in items["sending_mode"]["label"]
     assert items["registry"]["status"] == "off"
     assert items["database"]["status"] == "ready"
     assert all(
@@ -130,12 +130,12 @@ def test_twilio_api_key_instead_of_account_sid_is_explained():
 @pytest.mark.parametrize(
     "patch,status,label",
     [
-        ({"kill_switch": True, "live_sending": True}, "blocked", "KILL SWITCH"),
-        ({"live_sending": True, "smtp_configured": False}, "blocked", "NO E-MAIL CHANNEL"),
-        ({"live_sending": True, "resend_configured": True, "sandbox": True}, "partial", "SANDBOX"),
-        ({"live_sending": True, "brevo_configured": True, "sandbox": False}, "ready", "REAL E-MAIL"),
-        ({"live_sending": True, "smtp_configured": True, "sandbox": True}, "partial", "SANDBOX"),
-        ({"live_sending": True, "smtp_configured": True, "sandbox": False}, "ready", "REAL E-MAIL"),
+        ({"kill_switch": True, "live_sending": True}, "blocked", "ARRÊT D'URGENCE"),
+        ({"live_sending": True, "smtp_configured": False}, "blocked", "AUCUN CANAL E-MAIL"),
+        ({"live_sending": True, "resend_configured": True, "sandbox": True}, "partial", "BAC À SABLE"),
+        ({"live_sending": True, "brevo_configured": True, "sandbox": False}, "ready", "VRAIS E-MAILS"),
+        ({"live_sending": True, "smtp_configured": True, "sandbox": True}, "partial", "BAC À SABLE"),
+        ({"live_sending": True, "smtp_configured": True, "sandbox": False}, "ready", "VRAIS E-MAILS"),
     ],
 )
 def test_sending_mode_follows_the_safety_switches(patch, status, label):
@@ -154,13 +154,13 @@ def test_ai_is_configured_only_when_a_provider_can_really_be_called_and_says_whe
     }
     item = by_id(Facts(**{**NOTHING.__dict__, "ai": live}))["ai"]
     assert item["status"] == "unchecked" and item["test"] == "server" and item["needs"] == []
-    assert ("sent to", "api.groq.com") in [tuple(f) for f in item["facts"]]
-    assert ("model.light", "same as main") in [tuple(f) for f in item["facts"]]  # no light model reported
+    assert ("envoyé à", "api.groq.com") in [tuple(f) for f in item["facts"]]
+    assert ("modèle.léger", "le même que le principal") in [tuple(f) for f in item["facts"]]  # no light model reported
     light = {**live, "model_light": "openai/gpt-oss-20b"}
     item = by_id(Facts(**{**NOTHING.__dict__, "ai": light}))["ai"]
-    assert ("model.light", "openai/gpt-oss-20b") in [tuple(f) for f in item["facts"]]
+    assert ("modèle.léger", "openai/gpt-oss-20b") in [tuple(f) for f in item["facts"]]
     assert "AI_MODEL_LIGHT" in item["env"] and "AI_MODEL_LIGHT" in TRACKED_ENV
-    assert "e-mail and phone never are" in item["hint"]  # what leaves the server is said
+    assert "L'e-mail et le téléphone, jamais" in item["hint"]  # what leaves the server is said
     no_key = {"key_configured": False, "provider": "groq", "active": False, "reason": "AI_API_KEY is not set"}
     item = by_id(Facts(**{**NOTHING.__dict__, "ai": no_key}))["ai"]
     assert (
@@ -202,9 +202,9 @@ def test_public_url_must_be_a_real_address_in_production():
 
 def test_overpass_cooldown_is_shown_not_hidden():
     some = by_id(Facts(**{**NOTHING.__dict__, "overpass_cooling": ("a.example",)}))["osm"]
-    assert some["status"] == "partial" and "1 OF 2" in some["label"]
+    assert some["status"] == "partial" and "1 SUR 2" in some["label"]
     everything = by_id(Facts(**{**NOTHING.__dict__, "overpass_cooling": ("a.example", "b.example")}))["osm"]
-    assert "ALL" in everything["label"]
+    assert "TOUS" in everything["label"]
 
 
 def test_no_value_can_leak_only_names_and_derived_facts():
@@ -226,8 +226,8 @@ def test_brevo_is_optional_until_its_key_is_set_then_unchecked_until_its_read_on
     assert bare["status"] == "off" and bare["needs"] == ["BREVO_API_KEY"] and bare["test"] == "server"
     facts = Facts(**{**NOTHING.__dict__, "brevo_configured": True, "env_set": frozenset({"BREVO_API_KEY"})})
     items = by_id(facts)
-    assert items["brevo"]["status"] == "unchecked" and "never sends" in items["brevo"]["hint"]
-    assert items["sendgrid"]["label"] == "NOT NEEDED · BREVO IS USED"
+    assert items["brevo"]["status"] == "unchecked" and "n'envoie jamais" in items["brevo"]["hint"]
+    assert items["sendgrid"]["label"] == "INUTILE · BREVO EST UTILISÉ"
     assert "brevo" in TESTABLE
 
 
@@ -246,10 +246,10 @@ def test_resend_is_optional_until_its_key_is_set_then_unchecked_and_used_before_
     )
     items = by_id(facts)
     assert items["resend"]["status"] == "unchecked" and items["resend"]["needs"] == []
-    assert "never sends" in items["resend"]["hint"] and "does not mean delivered" in items["resend"]["summary"]
-    assert dict(items["resend"]["facts"])["used"] == "first"
-    assert dict(items["brevo"]["facts"])["used"] == "standby: Resend is used first"
-    assert items["sendgrid"]["label"] == "NOT NEEDED · RESEND IS USED"
+    assert "n'envoie jamais" in items["resend"]["hint"] and "ne veut pas dire livré" in items["resend"]["summary"]
+    assert dict(items["resend"]["facts"])["utilisé"] == "en premier"
+    assert dict(items["brevo"]["facts"])["utilisé"] == "en réserve : Resend est utilisé en premier"
+    assert items["sendgrid"]["label"] == "INUTILE · RESEND EST UTILISÉ"
 
 
 def test_today_s_ai_usage_is_summed_per_model_and_never_estimated():

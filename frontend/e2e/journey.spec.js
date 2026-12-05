@@ -646,25 +646,25 @@ test("settings lists every integration from the server, tests the database live 
   await register(page);
   await page.goto("/app/settings");
   await expect(page.getByTestId("int-database")).toHaveAttribute("data-status", "ready");
-  await expect(page.getByTestId("int-database-facts")).toContainText("latency");
+  await expect(page.getByTestId("int-database-facts")).toContainText("latence");
   // Nothing is configured on the test server: each of these says so and names the variables to set, with no field to type a secret.
-  await expect(page.getByTestId("int-ai-status")).toHaveText("OFF · NOTHING IS GENERATED");
+  await expect(page.getByTestId("int-ai-status")).toHaveText("DÉSACTIVÉ · RIEN N'EST GÉNÉRÉ");
   await expect(page.getByTestId("int-ai-needs")).toContainText("AI_API_KEY");
   await expect(page.getByTestId("int-smtp-needs")).toContainText("SMTP_PASSWORD");
-  await expect(page.getByTestId("int-sendgrid-status")).toContainText("NOTHING IS SENT");
-  await expect(page.getByTestId("int-twilio-status")).toContainText("NOTHING IS SENT");
+  await expect(page.getByTestId("int-sendgrid-status")).toContainText("RIEN NE PART");
+  await expect(page.getByTestId("int-twilio-status")).toContainText("RIEN NE PART");
   // The CI server records sends in-process (OUTREACH_TEST_SINK) and says so; a real server is in dry-run or live.
-  await expect(page.getByTestId("int-sending_mode-status")).toContainText(/DRY-RUN|TEST SINK/);
+  await expect(page.getByTestId("int-sending_mode-status")).toContainText(/SIMULATION|COLLECTEUR DE TEST/);
   await expect(page.locator("input")).toHaveCount(0);
 
   // A live test of the database: real round trip, measured.
   await page.getByTestId("int-database-test").click();
   await expect(page.getByTestId("int-database-status")).toContainText("VÉRIFIÉ");
-  await expect(page.getByTestId("int-database-result")).toContainText("A query ran against the database.");
+  await expect(page.getByTestId("int-database-result")).toContainText("Une requête a été exécutée sur la base de données.");
 
   // A service that is not configured is skipped with the reason, and keeps its real status.
   await page.getByTestId("int-smtp-test").click();
-  await expect(page.getByTestId("int-smtp-result")).toContainText("are not all set");
+  await expect(page.getByTestId("int-smtp-result")).toContainText("ne sont pas tous définis");
   await expect(page.getByTestId("int-smtp")).toHaveAttribute("data-status", "missing");
 
   // The town search is called from the browser, so it is tested from the browser (stubbed here: no real network in tests).

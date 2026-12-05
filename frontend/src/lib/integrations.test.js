@@ -1,6 +1,6 @@
 import { effective, groupItems, needsList, summarize, testGeocoder, testable } from "@/lib/integrations";
 
-const item = (over) => ({ id: "smtp", group: "sending", status: "unchecked", label: "CONFIGURED · NOT TESTED", needs: [], test: "server", ...over });
+const item = (over) => ({ id: "smtp", group: "sending", status: "unchecked", label: "CONFIGURÉ · NON TESTÉ", needs: [], test: "server", ...over });
 
 describe("integrations helpers", () => {
   it("groups entries in a fixed order and drops empty groups", () => {
@@ -9,7 +9,7 @@ describe("integrations helpers", () => {
   });
 
   it("keeps the server's status unless a test ran and answered", () => {
-    expect(effective(item(), undefined)).toEqual({ status: "unchecked", label: "CONFIGURED · NOT TESTED" });
+    expect(effective(item(), undefined)).toEqual({ status: "unchecked", label: "CONFIGURÉ · NON TESTÉ" });
     expect(effective(item(), { outcome: "skipped" }).status).toBe("unchecked");
     expect(effective(item(), { outcome: "passed", latency_ms: 41 })).toEqual({ status: "ready", label: "VÉRIFIÉ · 41 ms" });
   });

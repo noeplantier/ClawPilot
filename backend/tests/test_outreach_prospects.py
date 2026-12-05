@@ -108,7 +108,9 @@ def test_detail_shows_provenance_signals_and_explained_score(org):
     assert (
         signals["commercial_intent"]["state"] == "unknown"
     )  # no own website: an intent is never concluded from absence
-    assert signals["no_website"]["state"] == "detected" and "No website listed" in signals["no_website"]["evidence"]
+    assert (
+        signals["no_website"]["state"] == "detected" and "Aucun site web indiqué" in signals["no_website"]["evidence"]
+    )
     assert signals["website_unreachable"]["state"] == "unknown"  # not applicable: never concluded from absence
     assert signals["booking_page_missing"]["state"] == "unknown"
     detail = bouchon["score_detail"]

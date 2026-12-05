@@ -64,7 +64,7 @@ def test_a_dismissed_signal_reads_as_unknown_and_the_score_follows(org):
     assert shown["dismissed"] is True and shown["state"] == "unknown" and shown["evidence"] == signal["evidence"]
     line = next(ln for ln in after["score_detail"]["breakdown"] if ln["signal"] == signal["key"])
     assert line["points"] == 0 and line["state"] == "unknown"
-    assert "Dismissed by a reviewer" in line["explanation"] and "Observed: detected" in line["explanation"]
+    assert "Écarté à la relecture" in line["explanation"] and "Constaté : détecté" in line["explanation"]
 
 
 def test_a_draft_never_states_a_dismissed_signal(org):

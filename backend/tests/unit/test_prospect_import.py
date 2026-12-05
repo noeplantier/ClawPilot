@@ -120,7 +120,7 @@ def test_an_empty_cell_in_a_supplied_list_is_not_evidence_of_no_website():
     trusted = _by_key(BARE, True)[sig.NO_WEBSITE]
     supplied = _by_key(BARE, False)[sig.NO_WEBSITE]
     assert trusted.state is SignalState.DETECTED  # a complete directory: absence is a finding
-    assert supplied.state is SignalState.UNKNOWN and "not evidence" in supplied.evidence
+    assert supplied.state is SignalState.UNKNOWN and "ne prouve pas" in supplied.evidence
 
 
 def test_incomplete_listing_is_unknown_for_a_supplied_list_but_a_third_party_only_site_is_still_observed():

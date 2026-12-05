@@ -60,10 +60,10 @@ def test_a_paused_organisation_cannot_run_the_whatsapp_test():
 def test_the_server_reports_its_sending_mode_instead_of_a_pretend_one():
     data = requests.get(f"{API}/settings/integrations", headers=_org()).json()
     items = {i["id"]: i for i in data["items"]}
-    assert "TEST SINK" in items["sending_mode"]["label"]  # the test server says it records, not sends
+    assert "COLLECTEUR DE TEST" in items["sending_mode"]["label"]  # the test server says it records, not sends
     for name in ("sendgrid", "twilio"):
-        assert "MOCK" not in items[name]["label"] and "NOTHING IS SENT" in items[name]["label"]
-    assert items["ai"]["label"] == "OFF · NOTHING IS GENERATED" and data["ai"]["mode"] == "off"
+        assert "MOCK" not in items[name]["label"] and "RIEN NE PART" in items[name]["label"]
+    assert items["ai"]["label"] == "DÉSACTIVÉ · RIEN N'EST GÉNÉRÉ" and data["ai"]["mode"] == "off"
 
 
 def test_the_demo_directory_is_a_flag_not_a_default():

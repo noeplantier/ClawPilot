@@ -31,16 +31,16 @@ NO_SOCIAL_PRESENCE = "no_social_presence"
 COMMERCIAL_INTENT = "commercial_intent"
 
 SIGNAL_LABELS: dict[str, str] = {
-    NO_WEBSITE: "No own website listed",
-    WEBSITE_UNREACHABLE: "Website did not respond correctly",
-    BOOKING_PAGE_MISSING: "No online booking detected on the homepage",
-    NOT_MOBILE_FRIENDLY: "Homepage does not declare a mobile viewport",
-    PUBLIC_CONTACT_PRESENT: "Public contact details available",
-    STALE_LISTING: "Listing not updated recently",
-    INCOMPLETE_LISTING: "Listing is missing key information",
-    OUTDATED_TECHNOLOGY: "Homepage shows outdated technology",
-    NO_SOCIAL_PRESENCE: "No social network linked from the homepage",
-    COMMERCIAL_INTENT: "Commercial intent stated on its own homepage",
+    NO_WEBSITE: "Aucun site web propre dans la fiche",
+    WEBSITE_UNREACHABLE: "Le site web n'a pas répondu correctement",
+    BOOKING_PAGE_MISSING: "Aucune réservation en ligne repérée sur la page d'accueil",
+    NOT_MOBILE_FRIENDLY: "La page d'accueil ne déclare pas d'affichage mobile",
+    PUBLIC_CONTACT_PRESENT: "Coordonnées publiques disponibles",
+    STALE_LISTING: "Fiche non mise à jour récemment",
+    INCOMPLETE_LISTING: "Il manque des informations clés à la fiche",
+    OUTDATED_TECHNOLOGY: "La page d'accueil montre une technologie dépassée",
+    NO_SOCIAL_PRESENCE: "Aucun réseau social lié depuis la page d'accueil",
+    COMMERCIAL_INTENT: "Intention commerciale déclarée sur sa propre page d'accueil",
 }
 ALL_SIGNALS = tuple(SIGNAL_LABELS)
 
@@ -73,7 +73,7 @@ _HREF_RE = re.compile(r"href=[\"']([^\"']+)[\"']", re.IGNORECASE)
 # only a sentence about the site itself counts.
 _INTENT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
-        "hiring",
+        "recrutement",
         re.compile(
             r"\b(nous recrutons|on recrute|recrutement en cours|rejoignez[- ]nous|rejoignez notre [ée]quipe|"
             r"offres? d'emploi|we are hiring|we're hiring|join our team)\b",
@@ -81,7 +81,7 @@ _INTENT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         ),
     ),
     (
-        "own site being built",
+        "site en construction",
         re.compile(
             r"\b(site (?:internet |web )?(?:est )?en (?:cours de )?construction|bient[ôo]t en ligne|coming soon|"
             r"(?:website|site) under construction)\b",
@@ -123,29 +123,34 @@ def _own_website(listing: RawListing) -> tuple[str | None, str | None]:
 def _no_website(listing: RawListing, trust_absence: bool = True) -> SignalResult:
     own, third = _own_website(listing)
     if own:
-        return SignalResult(NO_WEBSITE, SignalState.NOT_DETECTED, f"Website listed in {listing.source_name}: {own}")
+        return SignalResult(
+            NO_WEBSITE, SignalState.NOT_DETECTED, f"Site web indiqué dans {listing.source_name} : {own}"
+        )
     if third:
         return SignalResult(
-            NO_WEBSITE, SignalState.DETECTED, f"Only a third-party page is listed ({third}); no own website"
+            NO_WEBSITE, SignalState.DETECTED, f"Seule une page tierce est indiquée ({third}) ; pas de site web propre"
         )
     if not trust_absence:
         return SignalResult(
             NO_WEBSITE,
             SignalState.UNKNOWN,
-            f"No website in {listing.source_name}; an empty cell in a supplied list is not evidence that none exists",
+            f"Pas de site web dans {listing.source_name} ; une cellule vide dans une liste fournie ne prouve pas qu'il "
+            f"n'en existe pas",
         )
-    return SignalResult(NO_WEBSITE, SignalState.DETECTED, f"No website listed in {listing.source_name}")
+    return SignalResult(NO_WEBSITE, SignalState.DETECTED, f"Aucun site web indiqué dans {listing.source_name}")
 
 
 def _unreachable(listing: RawListing, snap: SiteSnapshot | None) -> SignalResult:
     if not _own_website(listing)[0]:
-        return SignalResult(WEBSITE_UNREACHABLE, SignalState.UNKNOWN, "Not applicable: no own website listed")
+        return SignalResult(WEBSITE_UNREACHABLE, SignalState.UNKNOWN, "Sans objet : aucun site web propre indiqué")
     if snap is None:
-        return SignalResult(WEBSITE_UNREACHABLE, SignalState.UNKNOWN, "Website was not checked")
+        return SignalResult(WEBSITE_UNREACHABLE, SignalState.UNKNOWN, "Le site web n'a pas été vérifié")
     if snap.status is None or snap.status >= 400:
         reason = snap.error or f"HTTP {snap.status}"
-        return SignalResult(WEBSITE_UNREACHABLE, SignalState.DETECTED, f"Homepage request failed: {reason}")
-    return SignalResult(WEBSITE_UNREACHABLE, SignalState.NOT_DETECTED, f"Homepage answered HTTP {snap.status}")
+        return SignalResult(WEBSITE_UNREACHABLE, SignalState.DETECTED, f"La page d'accueil n'a pas répondu : {reason}")
+    return SignalResult(
+        WEBSITE_UNREACHABLE, SignalState.NOT_DETECTED, f"La page d'accueil a répondu HTTP {snap.status}"
+    )
 
 
 def _has_html(snap: SiteSnapshot | None) -> bool:
@@ -154,40 +159,42 @@ def _has_html(snap: SiteSnapshot | None) -> bool:
 
 def _booking(snap: SiteSnapshot | None) -> SignalResult:
     if not snap or not _has_html(snap):
-        return SignalResult(BOOKING_PAGE_MISSING, SignalState.UNKNOWN, "Homepage HTML not available")
+        return SignalResult(BOOKING_PAGE_MISSING, SignalState.UNKNOWN, "HTML de la page d'accueil indisponible")
     assert snap.html is not None
     lowered = snap.html.lower()
     found = next((m for m in BOOKING_MARKERS if m in lowered), None)
     if found:
-        return SignalResult(BOOKING_PAGE_MISSING, SignalState.NOT_DETECTED, f'Booking marker "{found}" found')
+        return SignalResult(
+            BOOKING_PAGE_MISSING, SignalState.NOT_DETECTED, f"Marqueur de réservation « {found} » trouvé"
+        )
     return SignalResult(
         BOOKING_PAGE_MISSING,
         SignalState.DETECTED,
-        "No booking link or keyword found on the homepage (other pages were not checked)",
+        "Aucun lien ni mot-clé de réservation sur la page d'accueil (les autres pages n'ont pas été vérifiées)",
     )
 
 
 def _mobile(snap: SiteSnapshot | None, analyzer: MobileAnalyzer) -> SignalResult:
     if not snap or not _has_html(snap):
-        return SignalResult(NOT_MOBILE_FRIENDLY, SignalState.UNKNOWN, "Homepage HTML not available")
+        return SignalResult(NOT_MOBILE_FRIENDLY, SignalState.UNKNOWN, "HTML de la page d'accueil indisponible")
     assert snap.html is not None
     verdict = analyzer.is_mobile_friendly(snap.html)
     if verdict is None:
-        return SignalResult(NOT_MOBILE_FRIENDLY, SignalState.UNKNOWN, "Analyzer could not give a verdict")
+        return SignalResult(NOT_MOBILE_FRIENDLY, SignalState.UNKNOWN, "L'analyse n'a pas pu conclure")
     if verdict:
-        return SignalResult(NOT_MOBILE_FRIENDLY, SignalState.NOT_DETECTED, "Mobile viewport declared (heuristic)")
+        return SignalResult(NOT_MOBILE_FRIENDLY, SignalState.NOT_DETECTED, "Affichage mobile déclaré (heuristique)")
     return SignalResult(
         NOT_MOBILE_FRIENDLY,
         SignalState.DETECTED,
-        "No <meta viewport width=device-width> on the homepage (heuristic, the page was not rendered)",
+        "Pas de <meta viewport width=device-width> sur la page d'accueil (heuristique, la page n'a pas été affichée)",
     )
 
 
 def _outdated(listing: RawListing, snap: SiteSnapshot | None) -> SignalResult:
     if not _own_website(listing)[0]:
-        return SignalResult(OUTDATED_TECHNOLOGY, SignalState.UNKNOWN, "Not applicable: no own website listed")
+        return SignalResult(OUTDATED_TECHNOLOGY, SignalState.UNKNOWN, "Sans objet : aucun site web propre indiqué")
     if not snap or not _has_html(snap):
-        return SignalResult(OUTDATED_TECHNOLOGY, SignalState.UNKNOWN, "Homepage HTML not available")
+        return SignalResult(OUTDATED_TECHNOLOGY, SignalState.UNKNOWN, "HTML de la page d'accueil indisponible")
     assert snap.html is not None
     html = snap.html
     found: list[str] = []
@@ -199,28 +206,28 @@ def _outdated(listing: RawListing, snap: SiteSnapshot | None) -> SignalResult:
     if generator and int(generator.group(2)) < _OLD_CMS_BELOW[generator.group(1).lower().rstrip("!")]:
         found.append(f"{generator.group(1).rstrip('!')} {generator.group(2)}.{generator.group(3) or 0}")
     lowered = html.lower()
-    found += [f"legacy markup ({tag.strip('<. >')})" for tag in _LEGACY_TAGS if tag in lowered]
+    found += [f"balisage ancien ({tag.strip('<. >')})" for tag in _LEGACY_TAGS if tag in lowered]
     if found:
         return SignalResult(
             OUTDATED_TECHNOLOGY,
             SignalState.DETECTED,
-            f"Found on the homepage: {', '.join(found)} (heuristic from the HTML, other pages not checked)",
+            f"Trouvé sur la page d'accueil : {', '.join(found)} (heuristique sur le HTML, autres pages non vérifiées)",
         )
     return SignalResult(
         OUTDATED_TECHNOLOGY,
         SignalState.NOT_DETECTED,
-        "No outdated marker on the homepage (heuristic, other pages not checked)",
+        "Aucun marqueur de technologie dépassée sur la page d'accueil (heuristique, autres pages non vérifiées)",
     )
 
 
 def _social(listing: RawListing, snap: SiteSnapshot | None) -> SignalResult:
     own, third = _own_website(listing)
     if third:
-        return SignalResult(NO_SOCIAL_PRESENCE, SignalState.NOT_DETECTED, f"The listed page is a profile on {third}")
+        return SignalResult(NO_SOCIAL_PRESENCE, SignalState.NOT_DETECTED, f"La page indiquée est un profil sur {third}")
     if not own:
-        return SignalResult(NO_SOCIAL_PRESENCE, SignalState.UNKNOWN, "Not applicable: no own website listed")
+        return SignalResult(NO_SOCIAL_PRESENCE, SignalState.UNKNOWN, "Sans objet : aucun site web propre indiqué")
     if not snap or not _has_html(snap):
-        return SignalResult(NO_SOCIAL_PRESENCE, SignalState.UNKNOWN, "Homepage HTML not available")
+        return SignalResult(NO_SOCIAL_PRESENCE, SignalState.UNKNOWN, "HTML de la page d'accueil indisponible")
     assert snap.html is not None
     hosts = {
         host
@@ -230,13 +237,13 @@ def _social(listing: RawListing, snap: SiteSnapshot | None) -> SignalResult:
     }
     if hosts:
         return SignalResult(
-            NO_SOCIAL_PRESENCE, SignalState.NOT_DETECTED, f"Homepage links to: {', '.join(sorted(hosts))}"
+            NO_SOCIAL_PRESENCE, SignalState.NOT_DETECTED, f"La page d'accueil renvoie vers : {', '.join(sorted(hosts))}"
         )
     return SignalResult(
         NO_SOCIAL_PRESENCE,
         SignalState.DETECTED,
-        "No link to a social network on the homepage "
-        "(other pages not checked; a presence may exist without being linked)",
+        "Aucun lien vers un réseau social sur la page d'accueil "
+        "(autres pages non vérifiées ; une présence peut exister sans y être liée)",
     )
 
 
@@ -247,9 +254,9 @@ def _visible_text(html: str) -> str:
 def _intent(listing: RawListing, snap: SiteSnapshot | None) -> SignalResult:
     own, third = _own_website(listing)
     if third or not own:
-        return SignalResult(COMMERCIAL_INTENT, SignalState.UNKNOWN, "Not applicable: no own website listed")
+        return SignalResult(COMMERCIAL_INTENT, SignalState.UNKNOWN, "Sans objet : aucun site web propre indiqué")
     if not snap or not _has_html(snap):
-        return SignalResult(COMMERCIAL_INTENT, SignalState.UNKNOWN, "Homepage HTML not available")
+        return SignalResult(COMMERCIAL_INTENT, SignalState.UNKNOWN, "HTML de la page d'accueil indisponible")
     assert snap.html is not None
     text = _visible_text(snap.html)
     for kind, pattern in _INTENT_PATTERNS:
@@ -260,68 +267,74 @@ def _intent(listing: RawListing, snap: SiteSnapshot | None) -> SignalResult:
             return SignalResult(
                 COMMERCIAL_INTENT,
                 SignalState.DETECTED,
-                f'{kind}: the homepage {snap.url} says "…{excerpt}…" (stated by the business; other pages not checked)',
+                f"{kind} : la page d'accueil {snap.url} indique « …{excerpt}… » (déclaré par l'entreprise "
+                f"; autres pages "
+                f"non vérifiées)",
             )
     return SignalResult(
         COMMERCIAL_INTENT,
         SignalState.NOT_DETECTED,
-        "No hiring or site-under-construction statement on the homepage (other pages not checked)",
+        "Aucune annonce de recrutement ni de site en construction sur la page d'accueil (autres pages non vérifiées)",
     )
 
 
 def _contact(listing: RawListing) -> SignalResult:
-    present = [label for label, value in (("phone", listing.phone), ("email", listing.email)) if value]
+    present = [label for label, value in (("téléphone", listing.phone), ("e-mail", listing.email)) if value]
     if present:
         return SignalResult(
             PUBLIC_CONTACT_PRESENT,
             SignalState.DETECTED,
-            f"Public {' and '.join(present)} published in {listing.source_name}",
+            f"{' et '.join(present).capitalize()} publié{'s' if len(present) > 1 else ''} dans {listing.source_name}",
         )
     return SignalResult(
-        PUBLIC_CONTACT_PRESENT, SignalState.NOT_DETECTED, f"No phone or e-mail in {listing.source_name}"
+        PUBLIC_CONTACT_PRESENT, SignalState.NOT_DETECTED, f"Ni téléphone ni e-mail dans {listing.source_name}"
     )
 
 
 def _stale(listing: RawListing, now: date, stale_days: int) -> SignalResult:
     if listing.last_updated is None:
-        return SignalResult(STALE_LISTING, SignalState.UNKNOWN, "The source gives no last-updated date")
+        return SignalResult(STALE_LISTING, SignalState.UNKNOWN, "La source ne donne pas de date de mise à jour")
     age = (now - listing.last_updated).days
     if age > stale_days:
         return SignalResult(
             STALE_LISTING,
             SignalState.DETECTED,
-            f"Listing last updated {listing.last_updated.isoformat()} ({age} days ago, threshold {stale_days})",
+            f"Fiche mise à jour le {listing.last_updated.isoformat()} (il y a {age} jours, seuil {stale_days})",
         )
     return SignalResult(
-        STALE_LISTING, SignalState.NOT_DETECTED, f"Listing updated {listing.last_updated.isoformat()} ({age} days ago)"
+        STALE_LISTING,
+        SignalState.NOT_DETECTED,
+        f"Fiche mise à jour le {listing.last_updated.isoformat()} (il y a {age} jours)",
     )
 
 
 def _incomplete(listing: RawListing, trust_absence: bool = True) -> SignalResult:
     checks = {
-        "phone": listing.phone,
-        "address": listing.address,
-        "opening hours": listing.hours,
+        "téléphone": listing.phone,
+        "adresse": listing.address,
+        "horaires": listing.hours,
         "description": listing.description,
-        "website or e-mail": listing.website or listing.email,
+        "site web ou e-mail": listing.website or listing.email,
     }
     missing = [name for name, value in checks.items() if not value]
     if len(missing) >= INCOMPLETE_THRESHOLD and not trust_absence:
         return SignalResult(
             INCOMPLETE_LISTING,
             SignalState.UNKNOWN,
-            f"Columns empty in {listing.source_name}: {', '.join(missing)} (a supplied list may simply not carry them)",
+            f"Colonnes vides dans {listing.source_name} : {', '.join(missing)} (une liste fournie peut simplement ne "
+            f"pas les contenir)",
         )
     if len(missing) >= INCOMPLETE_THRESHOLD:
         return SignalResult(
             INCOMPLETE_LISTING,
             SignalState.DETECTED,
-            f"Missing in {listing.source_name}: {', '.join(missing)} (absent from this source only)",
+            f"Absent de {listing.source_name} : {', '.join(missing)} (absent de cette source seulement)",
         )
     return SignalResult(
         INCOMPLETE_LISTING,
         SignalState.NOT_DETECTED,
-        f"{len(missing)} of {len(checks)} key fields missing" + (f" ({', '.join(missing)})" if missing else ""),
+        f"{len(missing)} champ(s) clé(s) manquant(s) sur {len(checks)}"
+        + (f" ({', '.join(missing)})" if missing else ""),
     )
 
 
@@ -354,7 +367,8 @@ def analyze(
     return results
 
 
-DISMISSED_PREFIX = "Dismissed by a reviewer"
+DISMISSED_PREFIX = "Écarté à la relecture"
+_STATE_WORD = {"detected": "détecté", "not_detected": "non détecté", "unknown": "inconnu"}
 
 
 def apply_dismissals(results: list[SignalResult], dismissed: dict[str, str]) -> list[SignalResult]:
@@ -363,12 +377,13 @@ def apply_dismissals(results: list[SignalResult], dismissed: dict[str, str]) -> 
     out: list[SignalResult] = []
     for r in results:
         if r.key in dismissed and r.state is not SignalState.UNKNOWN:
-            reason = dismissed[r.key].strip() or "no reason given"
+            reason = dismissed[r.key].strip() or "sans motif"
             out.append(
                 SignalResult(
                     r.key,
                     SignalState.UNKNOWN,
-                    f"{DISMISSED_PREFIX} ({reason}). Observed: {r.state.value}. {r.evidence}",
+                    f"{DISMISSED_PREFIX} ({reason}). Constaté : {_STATE_WORD.get(r.state.value, r.state.value)}. "
+                    f"{r.evidence}",
                 )
             )
         else:

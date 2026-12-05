@@ -59,7 +59,7 @@ def test_database_is_checked_live_and_no_connection_detail_leaks():
     response = requests.get(f"{API}/settings/integrations", headers=_headers())
     db = {i["id"]: i for i in response.json()["items"]}["database"]
     assert db["status"] in {"ready", "partial"} and db["test"] == "server"
-    assert any(k == "latency" for k, _ in db["facts"])
+    assert any(k == "latence" for k, _ in db["facts"])
     url = os.environ.get("DATABASE_URL", "")
     if "@" in url:  # the credentials part of the URL must never appear in what Settings returns
         assert (

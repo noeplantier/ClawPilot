@@ -22,12 +22,12 @@ const mk = (id, group, status, label, extra = {}) => ({
 const BARE = {
   items: [
     mk("database", "data", "ready", "CONNECTED", { test: "server", facts: [["host.kind", "Supabase · Session pooler"], ["latency", "12 ms"]] }),
-    mk("osm", "sources", "unchecked", "KEYLESS · NOT TESTED", { test: "server" }),
-    mk("geocoder", "sources", "unchecked", "KEYLESS · NOT TESTED", { test: "browser" }),
+    mk("osm", "sources", "unchecked", "SANS CLÉ · NON TESTÉ", { test: "server" }),
+    mk("geocoder", "sources", "unchecked", "SANS CLÉ · NON TESTÉ", { test: "browser" }),
     mk("smtp", "sending", "missing", "NOT CONFIGURED", { test: "server", needs: ["SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD"], env: ["SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD"] }),
-    mk("sendgrid", "sending", "unchecked", "CONFIGURED · NOT TESTED", { test: "server", hint: "The test only reads the key's scopes." }),
+    mk("sendgrid", "sending", "unchecked", "CONFIGURÉ · NON TESTÉ", { test: "server", hint: "The test only reads the key's scopes." }),
     mk("twilio_webhook", "inbound", "off", "NOT NEEDED YET"),
-    mk("ai", "ai", "missing", "OFF · NOTHING IS GENERATED", { test: "server", needs: ["AI_PROVIDER", "AI_API_KEY"], summary: "Nothing is generated and no canned text is offered until it is configured. Reason: AI_PROVIDER is not set (groq, gemini, mistral or custom)." }),
+    mk("ai", "ai", "missing", "DÉSACTIVÉ · RIEN N'EST GÉNÉRÉ", { test: "server", needs: ["AI_PROVIDER", "AI_API_KEY"], summary: "Nothing is generated and no canned text is offered until it is configured. Reason: AI_PROVIDER is not set (groq, gemini, mistral or custom)." }),
   ],
   counts: {},
 };
@@ -69,7 +69,7 @@ describe("Settings integrations", () => {
 
   it("does not claim the AI is active when no model can be called, and says why and what to set", async () => {
     await show();
-    expect(byId("int-ai-status").textContent).toContain("NOTHING IS GENERATED");
+    expect(byId("int-ai-status").textContent).toContain("RIEN N'EST GÉNÉRÉ");
     expect(byId("int-ai").textContent).toContain("AI_PROVIDER is not set");
     expect(byId("int-ai-needs").textContent).toContain("AI_PROVIDER");
     expect(byId("int-ai-needs").textContent).toContain("AI_API_KEY");
@@ -167,16 +167,16 @@ describe("Settings integrations", () => {
     try {
       await show();
       expect(api.get).toHaveBeenCalledTimes(1);
-      const next = { ...BARE, items: BARE.items.map((i) => (i.id === "smtp" ? { ...i, status: "unchecked", label: "CONFIGURED · NOT TESTED", needs: [] } : i)) };
+      const next = { ...BARE, items: BARE.items.map((i) => (i.id === "smtp" ? { ...i, status: "unchecked", label: "CONFIGURÉ · NON TESTÉ", needs: [] } : i)) };
       api.get.mockResolvedValue({ data: next });
       await act(async () => { jest.advanceTimersByTime(30000); });
       expect(api.get).toHaveBeenCalledTimes(2);
-      expect(byId("int-smtp-status").textContent).toContain("CONFIGURED");
+      expect(byId("int-smtp-status").textContent).toContain("CONFIGURÉ");
       expect(byId("int-smtp-needs")).toBeNull();
       api.get.mockRejectedValue(new Error("offline"));
       await act(async () => { jest.advanceTimersByTime(30000); });
       expect(byId("int-live").textContent).toContain("Actualisation en échec");
-      expect(byId("int-smtp-status").textContent).toContain("CONFIGURED"); // the last data stays
+      expect(byId("int-smtp-status").textContent).toContain("CONFIGURÉ"); // the last data stays
     } finally {
       jest.useRealTimers();
     }

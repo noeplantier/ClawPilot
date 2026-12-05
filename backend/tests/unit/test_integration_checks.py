@@ -44,7 +44,7 @@ def test_osm_passes_when_any_server_answers_and_fails_when_none_does():
     assert result["outcome"] == "passed" and "b: 120 ms" in result["detail"]
     assert len(seen) >= 2  # every server is probed, one after the other
     down = checks.osm(lambda e: {"host": "h", "ok": False, "status": 504})
-    assert down["outcome"] == "failed" and "browser" in down["detail"]
+    assert down["outcome"] == "failed" and "navigateur" in down["detail"]
 
 
 def test_registry_respects_the_network_flag(monkeypatch):
@@ -207,7 +207,7 @@ def test_sendgrid_check_distinguishes_a_rejected_key_from_an_outage(monkeypatch)
     monkeypatch.setattr(sendgrid_svc, "FROM_EMAIL", "founder@plantiers.com")
     assert checks.sendgrid(lambda key: FakeSendGrid(key))["outcome"] == "passed"
     rejected = checks.sendgrid(lambda key: FakeSendGrid(key, exc=_HTTPError(401)))
-    assert rejected["outcome"] == "failed" and "rejected" in rejected["detail"] and PASSWORD not in rejected["detail"]
+    assert rejected["outcome"] == "failed" and "refusé" in rejected["detail"] and PASSWORD not in rejected["detail"]
     outage = checks.sendgrid(lambda key: FakeSendGrid(key, exc=TimeoutError("boom " + PASSWORD)))
     assert outage["outcome"] == "failed" and "TimeoutError" in outage["detail"] and PASSWORD not in outage["detail"]
 
@@ -241,7 +241,7 @@ def test_twilio_check_reads_the_account_and_flags_a_suspended_one(monkeypatch):
     assert checks.twilio(client_for("active"))["outcome"] == "passed"
     assert "suspended" in checks.twilio(client_for("suspended"))["detail"]
     rejected = checks.twilio(client_for(exc=_HTTPError(401)))
-    assert rejected["outcome"] == "failed" and "rejected" in rejected["detail"] and PASSWORD not in rejected["detail"]
+    assert rejected["outcome"] == "failed" and "refusé" in rejected["detail"] and PASSWORD not in rejected["detail"]
 
 
 AI_KEY = "k-" + secrets.token_hex(8)  # runtime-built, not a credential
@@ -285,7 +285,7 @@ def test_ai_passes_when_the_key_works_and_the_model_exists_and_generates_nothing
         return _Models()
 
     out = checks.ai(get=get)
-    assert out["outcome"] == "passed" and "Nothing was generated" in out["detail"] and AI_KEY not in out["detail"]
+    assert out["outcome"] == "passed" and "Rien n'a été généré" in out["detail"] and AI_KEY not in out["detail"]
     assert (
         seen["url"] == "https://api.groq.com/openai/v1/models"
         and seen["headers"]["Authorization"] == f"Bearer {AI_KEY}"
@@ -315,7 +315,9 @@ def test_a_retired_model_is_answered_with_the_chat_models_the_key_can_really_use
     )
     out = checks.ai(get=lambda *a, **k: _Models(ids=listed))
     assert out["outcome"] == "failed" and "llama-3.3-70b-versatile" in out["detail"]
-    assert out["detail"].endswith("Set AI_MODEL to one it offers: openai/gpt-oss-120b, openai/gpt-oss-20b.")
+    assert out["detail"].endswith(
+        "Donnez à AI_MODEL l'un de ceux qu'il propose : openai/gpt-oss-120b, openai/gpt-oss-20b."
+    )
     assert AI_KEY not in out["detail"]
 
 
@@ -327,11 +329,11 @@ def test_a_long_model_list_is_cut_and_counted():
 @pytest.mark.parametrize(
     "reply,words",
     [
-        (_Models(status=401), "rejected the key (HTTP 401)"),
-        (_Models(status=403), "rejected the key (HTTP 403)"),
-        (_Models(status=500), "answered HTTP 500"),
-        (requests.Timeout(AI_KEY), "did not answer in time"),
-        (requests.ConnectionError(AI_KEY), "could not be reached (ConnectionError)"),
+        (_Models(status=401), "a refusé la clé (HTTP 401)"),
+        (_Models(status=403), "a refusé la clé (HTTP 403)"),
+        (_Models(status=500), "a répondu HTTP 500"),
+        (requests.Timeout(AI_KEY), "n'a pas répondu à temps"),
+        (requests.ConnectionError(AI_KEY), "injoignable (ConnectionError)"),
     ],
 )
 def test_ai_failures_are_explained_without_the_key(ai_env, reply, words):
@@ -378,7 +380,7 @@ def test_brevo_reads_the_account_sends_nothing_and_echoes_nothing_of_it(monkeypa
         return _Answer(200)
 
     out = checks.brevo(get=get)
-    assert out["outcome"] == "passed" and "Nothing was sent" in out["detail"]
+    assert out["outcome"] == "passed" and "Rien n'a été envoyé" in out["detail"]
     assert seen["url"] == "https://api.brevo.com/v3/account" and seen["headers"]["api-key"] == BREVO_KEY
     assert seen["allow_redirects"] is False
     assert BREVO_KEY not in out["detail"] and "founder@" not in out["detail"] and "Plantiers" not in out["detail"]
@@ -387,9 +389,9 @@ def test_brevo_reads_the_account_sends_nothing_and_echoes_nothing_of_it(monkeypa
 @pytest.mark.parametrize(
     "reply,words",
     [
-        (_Answer(401), "rejected the key (HTTP 401)"),
-        (_Answer(500), "answered HTTP 500"),
-        (requests.Timeout(), "in time"),
+        (_Answer(401), "a refusé la clé (HTTP 401)"),
+        (_Answer(500), "a répondu HTTP 500"),
+        (requests.Timeout(), "à temps"),
     ],
 )
 def test_brevo_failures_are_explained_without_the_key(monkeypatch, reply, words):
@@ -456,8 +458,8 @@ def test_resend_is_skipped_without_a_key_and_nothing_is_asked(monkeypatch):
 def test_resend_reads_the_domains_sends_nothing_and_reports_only_the_senders_domain(resend_env):
     seen = {}
     out = checks.resend(get=_resend_with(_Resend(200, ACCOUNT), seen))
-    assert out["outcome"] == "passed" and "plantiers.com" in out["detail"] and "is verified" in out["detail"]
-    assert "Nothing was sent" in out["detail"]
+    assert out["outcome"] == "passed" and "plantiers.com" in out["detail"] and "est vérifié" in out["detail"]
+    assert "Rien n'a été envoyé" in out["detail"]
     assert seen["url"] == "https://api.resend.com/domains" and seen["allow_redirects"] is False
     assert seen["headers"]["Authorization"] == f"Bearer {RESEND_KEY}"
     assert RESEND_KEY not in out["detail"] and "other-client" not in out["detail"] and "d2" not in out["detail"]
@@ -466,42 +468,42 @@ def test_resend_reads_the_domains_sends_nothing_and_reports_only_the_senders_dom
 @pytest.mark.parametrize(
     "rows,words",
     [
-        ([{"name": "plantiers.com", "status": "pending"}], "not verified yet (status: pending)"),
-        ([{"name": "plantiers.com", "status": "<script>"}], "not verified yet (status: unknown)"),
-        ([{"name": "other-client.example", "status": "verified"}], "is not in this Resend account"),
+        ([{"name": "plantiers.com", "status": "pending"}], "pas encore vérifié (état : pending)"),
+        ([{"name": "plantiers.com", "status": "<script>"}], "pas encore vérifié (état : unknown)"),
+        ([{"name": "other-client.example", "status": "verified"}], "n'est pas dans ce compte Resend"),
     ],
 )
 def test_an_unverified_or_absent_sender_domain_is_a_failure_that_says_what_to_do(resend_env, rows, words):
     out = checks.resend(get=_resend_with(_Resend(200, {"data": rows})))
-    assert out["outcome"] == "failed" and words in out["detail"] and "Resend refuses every message" in out["detail"]
+    assert out["outcome"] == "failed" and words in out["detail"] and "Resend refuse tous les messages" in out["detail"]
     assert "other-client" not in out["detail"] and "<script>" not in out["detail"]
 
 
 def test_a_sending_only_key_is_recognised_and_the_domain_left_to_check(resend_env):
     reply = _Resend(401, {"statusCode": 401, "name": "restricted_api_key", "message": "echo founder@plantiers.com"})
     out = checks.resend(get=_resend_with(reply))
-    assert out["outcome"] == "passed" and "sending access only" in out["detail"]
+    assert out["outcome"] == "passed" and "accès en envoi seulement" in out["detail"]
     assert "Resend > Domains" in out["detail"] and "echo" not in out["detail"]
 
 
 def test_without_a_sender_the_key_is_proved_and_no_domain_is_claimed(resend_env, monkeypatch):
     monkeypatch.delenv("OUTREACH_SENDER_EMAIL")
     out = checks.resend(get=_resend_with(_Resend(200, ACCOUNT)))
-    assert out["outcome"] == "passed" and "no sender domain was checked" in out["detail"]
+    assert out["outcome"] == "passed" and "aucun domaine d'expéditeur n'a été vérifié" in out["detail"]
     assert "plantiers.com" not in out["detail"]
 
 
 @pytest.mark.parametrize(
     "reply,words",
     [
-        (_Resend(403, {"name": "invalid_api_key", "message": "API key is invalid"}), "rejected the key (HTTP 403)"),
-        (_Resend(401, {"name": "missing_api_key"}), "rejected the key (HTTP 401)"),
-        (_Resend(401), "rejected the key (HTTP 401)"),
-        (_Resend(500, {"name": "internal_server_error"}), "answered HTTP 500"),
-        (_Resend(200), "could not be read"),
-        (_Resend(200, {"data": "nope"}), "could not be read"),
-        (requests.Timeout(), "in time"),
-        (requests.ConnectionError(), "could not be reached (ConnectionError)"),
+        (_Resend(403, {"name": "invalid_api_key", "message": "API key is invalid"}), "a refusé la clé (HTTP 403)"),
+        (_Resend(401, {"name": "missing_api_key"}), "a refusé la clé (HTTP 401)"),
+        (_Resend(401), "a refusé la clé (HTTP 401)"),
+        (_Resend(500, {"name": "internal_server_error"}), "a répondu HTTP 500"),
+        (_Resend(200), "illisible"),
+        (_Resend(200, {"data": "nope"}), "illisible"),
+        (requests.Timeout(), "à temps"),
+        (requests.ConnectionError(), "injoignable (ConnectionError)"),
     ],
 )
 def test_resend_failures_are_explained_without_the_key(resend_env, reply, words):
@@ -511,15 +513,15 @@ def test_resend_failures_are_explained_without_the_key(resend_env, reply, words)
 
 def test_the_light_model_is_checked_too_and_named_when_the_key_reaches_it(ai_env):
     out = checks.ai(get=lambda *a, **k: _Models(ids=("openai/gpt-oss-120b", "openai/gpt-oss-20b")))
-    assert out["outcome"] == "passed" and "and the light model openai/gpt-oss-20b" in out["detail"]
+    assert out["outcome"] == "passed" and "et le modèle léger openai/gpt-oss-20b" in out["detail"]
 
 
 def test_a_missing_light_model_is_not_a_failure_but_says_where_short_messages_go(ai_env):
     out = checks.ai(get=lambda *a, **k: _Models(ids=("openai/gpt-oss-120b", "llama-3.1-8b-instant", "whisper-large")))
-    assert out["outcome"] == "passed" and "not the light model openai/gpt-oss-20b" in out["detail"]
-    assert "will use openai/gpt-oss-120b" in out["detail"] and "AI_MODEL_LIGHT" in out["detail"]
+    assert out["outcome"] == "passed" and "pas le modèle léger openai/gpt-oss-20b" in out["detail"]
+    assert "utiliseront openai/gpt-oss-120b" in out["detail"] and "AI_MODEL_LIGHT" in out["detail"]
     assert "llama-3.1-8b-instant" in out["detail"] and "whisper" not in out["detail"]  # chat models only
-    assert "Nothing was generated" in out["detail"] and AI_KEY not in out["detail"]
+    assert "Rien n'a été généré" in out["detail"] and AI_KEY not in out["detail"]
 
 
 def test_without_a_lighter_model_nothing_about_it_is_claimed(monkeypatch, ai_env):

@@ -167,8 +167,8 @@ def test_the_integration_status_states_that_the_allowlist_is_not_applied_with_th
         live_sending=True, smtp_configured=True, smtp_host="smtp.hostinger.com", sandbox=False, allowlist_size=2
     )
     item = {i["id"]: i for i in build(live)["items"]}["sending_mode"]
-    assert item["label"] == "LIVE · REAL E-MAIL"
-    assert "NOT applied" in item["summary"]
+    assert item["label"] == "RÉEL · VRAIS E-MAILS"
+    assert "n'est PAS appliquée" in item["summary"]
     assert any("INACTIVE" in value for _, value in item["facts"])
 
 
