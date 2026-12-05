@@ -1,5 +1,6 @@
 import StateChip from "@/components/outreach/StateChip";
 import { coverageLabel, explainTotal, formatDateTime } from "@/lib/outreachFormat";
+import { evidenceText } from "@/lib/evidenceText";
 
 // "Why this score": one row per signal with its weight, the points it earned and the evidence behind it.
 export default function ScoreBreakdown({ detail }) {
@@ -37,7 +38,7 @@ export default function ScoreBreakdown({ detail }) {
                 </td>
                 <td className="p-2 text-right font-mono text-soft">{line.weight}</td>
                 <td className="p-2 text-right font-mono font-bold">{line.points}</td>
-                <td className="p-2 text-soft">{line.explanation}</td>
+                <td className="p-2 text-soft">{evidenceText(line.explanation)}</td>
               </tr>
             ))}
           </tbody>

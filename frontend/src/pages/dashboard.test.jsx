@@ -71,6 +71,7 @@ test("with data, the widgets show the real figures and link to the prospect", as
   expect(byId("kpi-strip").querySelectorAll("[data-testid$='-value']")).toHaveLength(5);
   expect(byId("activity-chart").querySelector("svg").getAttribute("aria-label")).toContain("2 messages envoyés et 1 réponse");
   expect(byId("latest-signals").textContent).toContain("No own website listed");
+  expect(byId("latest-signals").textContent).toContain("Aucun site web indiqué dans fixture_directory"); // older English evidence
   expect(byId("campaign-open-rate").textContent).toBe("—"); // nothing sent: unknown, not 0%
   expect(byId("limits-quota").textContent).toBe("2 / 20");
   expect(byId("inbox-item").textContent).toContain("simulée");

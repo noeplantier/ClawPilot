@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, ChatCircleDots, Pause, Play, ShieldCheck } from "@phosphor-icons/react";
 import { DASH, ago, channelOf, chartGeometry, kpiCards, modeOf, pct, quotaShare, seriesHasData, seriesSummary, shortDay } from "@/lib/dashboardFormat";
 import { EmptyBlock } from "@/components/outreach/States";
+import { evidenceText } from "@/lib/evidenceText";
 
 export function Widget({ title, kicker, testId, action, children }) {
   return (
@@ -181,7 +182,7 @@ export function LiveSignals({ prospects, signals }) {
         {(signals || []).map((s, i) => (
           <li key={`${s.lead_id}-${s.key}-${i}`} className="pos-signal-chip" style={{ animationDelay: `${i * 40}ms` }}>
             <span className="chip chip-warn">{s.label}</span>
-            <div className="text-xs text-soft mt-1"><Link to={`/app/prospects/${s.lead_id}`} className="font-semibold hover:underline">{s.name}</Link> — {s.evidence}</div>
+            <div className="text-xs text-soft mt-1"><Link to={`/app/prospects/${s.lead_id}`} className="font-semibold hover:underline">{s.name}</Link> — {evidenceText(s.evidence)}</div>
           </li>
         ))}
         {(!signals || signals.length === 0) && <li className="text-sm text-soft" data-testid="signals-none">Aucun signal détecté pour l&apos;instant (un signal inconnu n&apos;est pas un constat).</li>}

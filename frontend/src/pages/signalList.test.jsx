@@ -33,6 +33,9 @@ test("a reviewer can dismiss a finding only with a reason; unknown signals offer
   const onChanged = jest.fn();
   await render({ canReview: true, onChanged });
   expect(byId("dismiss-stale_listing")).toBeNull(); // nothing to dismiss on an unknown signal
+  // Evidence recorded in English before the server wrote French is shown in French, the stored row untouched.
+  expect(container.textContent).toContain("Aucun site web indiqué dans annuaire");
+  expect(container.textContent).toContain("La source ne donne pas de date de mise à jour");
   await act(async () => byId("dismiss-no_website").click());
   expect(byId("dismiss-confirm-no_website").disabled).toBe(true);
   await type("dismiss-reason-no_website", "abc");

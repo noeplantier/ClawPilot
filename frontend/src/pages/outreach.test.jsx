@@ -283,6 +283,8 @@ describe("Review queue", () => {
     await show(<ReviewQueue />);
     expect(byId("queue-name").textContent).toBe("Le Petit Bouchon");
     expect(byId("score-breakdown")).toBeTruthy();
+    expect(byId("score-breakdown").textContent).toContain("Aucun site web indiqué dans annuaire"); // older English evidence, shown in French
+    expect(byId("score-breakdown").textContent).not.toContain("No website listed");
     expect(byId("queue-approve").disabled).toBe(false);
     expect(byId("queue-position").textContent).toContain("1 sur 1 prospect en attente");
   });

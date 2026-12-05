@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import StateChip from "@/components/outreach/StateChip";
 import { prospectsApi } from "@/lib/outreach";
 import { STATE_META, describeApiError, formatDateTime } from "@/lib/outreachFormat";
+import { evidenceText } from "@/lib/evidenceText";
 
 export const MIN_REASON = 5;
 
@@ -71,7 +72,7 @@ export default function SignalList({ signals, prospectId, canReview = false, onC
             <span className="font-display font-semibold text-sm">{s.label}</span>
             <StateChip state={s.state} />
           </div>
-          <p className="text-sm text-soft mt-2">{s.evidence}</p>
+          <p className="text-sm text-soft mt-2">{evidenceText(s.evidence)}</p>
           {s.dismissed && (
             <p className="text-sm mt-2 text-amber-300" data-testid={`dismissed-${s.key}`}>
               Écarté à la relecture ({s.dismissed_reason || "sans raison donnée"}). Observé : {STATE_META[s.observed_state] ? STATE_META[s.observed_state].label.toLowerCase() : s.observed_state}. Compte comme inconnu.
