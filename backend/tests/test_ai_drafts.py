@@ -254,7 +254,7 @@ def test_an_answer_with_an_invented_claim_is_dropped_and_leaves_no_draft():
     bad = {"subject": "Votre site", "body": GOOD["body"] + " Votre page est lente et mal référencée."}
     prepare(account, provider([], answer=bad))
     (job,) = jobs(account)
-    assert job.status == "failed" and job.error_code == "draft_rejected" and "safety checks" in job.error
+    assert job.status == "failed" and job.error_code == "draft_rejected" and "contrôles de sécurité" in job.error
     assert drafts(account) == []
 
 

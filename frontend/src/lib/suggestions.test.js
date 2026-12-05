@@ -4,7 +4,7 @@ const S = (over) => ({ eligible: 0, total: 5, blocked_reason: null, ...over });
 
 test("a suggestion says how many can really join, or what blocks it", () => {
   expect(readyLine(S({ eligible: 3 }))).toBe("3 sur 5 peuvent rejoindre une campagne aujourd'hui");
-  expect(readyLine(S({ blocked_reason: "Live sending is off (dry-run)." }))).toBe("Live sending is off (dry-run).");
+  expect(readyLine(S({ blocked_reason: "L'envoi réel est désactivé (simulation)." }))).toBe("L'envoi réel est désactivé (simulation).");
   expect(readyLine(S())).toBe("Personne dans ce groupe ne peut encore recevoir de message.");
 });
 

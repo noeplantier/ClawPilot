@@ -49,12 +49,12 @@ def test_semicolon_delimiter_bom_and_json_shapes():
 @pytest.mark.parametrize(
     "row, message",
     [
-        ("name,email\n,a@a.example", "missing name"),
-        ("name,email\nA,not-an-email", "invalid e-mail"),
-        ("name,phone\nA,12", "unreadable phone"),
+        ("name,email\n,a@a.example", "nom manquant"),
+        ("name,email\nA,not-an-email", "adresse e-mail invalide"),
+        ("name,phone\nA,12", "numéro de téléphone illisible"),
         ("name,website\nA,javascript:alert(1)", "http"),
         ("name,website\nA,data:text/html;base64,AAAA", "http"),
-        ("name,last_updated\nA,yesterday", "YYYY-MM-DD"),
+        ("name,last_updated\nA,yesterday", "AAAA-MM-JJ"),
     ],
 )
 def test_bad_rows_are_reported_with_their_number_and_skipped(row, message):
@@ -71,11 +71,11 @@ def test_good_rows_survive_next_to_bad_ones():
 @pytest.mark.parametrize(
     "content, fmt, message",
     [
-        ("", "csv", "no header"),
-        ("email,city\na@a.example,Lyon", "csv", "no name column"),
-        ("{not json", "json", "invalid JSON"),
-        ('{"a": 1}', "json", "array of objects"),
-        ("name\nA", "xml", "unknown format"),
+        ("", "csv", "ligne d'en-tête"),
+        ("email,city\na@a.example,Lyon", "csv", "aucune colonne de nom"),
+        ("{not json", "json", "JSON invalide"),
+        ('{"a": 1}', "json", "tableau JSON d'objets"),
+        ("name\nA", "xml", "format inconnu"),
     ],
 )
 def test_an_unusable_file_is_rejected_as_a_whole(content, fmt, message):
@@ -84,9 +84,9 @@ def test_an_unusable_file_is_rejected_as_a_whole(content, fmt, message):
 
 
 def test_size_and_row_limits():
-    with pytest.raises(ImportRejected, match="too many rows"):
+    with pytest.raises(ImportRejected, match="trop de lignes"):
         parse_import("name\n" + "\n".join(f"n{i}" for i in range(MAX_ROWS + 1)), "csv", **KW)
-    with pytest.raises(ImportRejected, match="too large"):
+    with pytest.raises(ImportRejected, match="trop volumineux"):
         parse_import("name\n" + "x" * 2_100_000, "csv", **KW)
 
 

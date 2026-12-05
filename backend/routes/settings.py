@@ -181,7 +181,9 @@ async def test_integration(
     _test_limiter.record(key)
     if item_id == "database":
         ok, latency = await _ping(session)
-        result = integration_checks.database(latency, None if ok else "The database did not answer a query.")
+        result = integration_checks.database(
+            latency, None if ok else "La base de données n'a pas répondu à une requête."
+        )
     else:
         result = await asyncio.to_thread(_checks()[item_id])  # blocking sockets: never on the event loop
     return IntegrationTestOut(id=item_id, checked_at=datetime.now(timezone.utc), **result)

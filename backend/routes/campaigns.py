@@ -172,9 +172,13 @@ async def create_from_suggestion(
         assigned=len(ids),
         left_out=left_out,
         note=(
-            "Draft created, nothing is sent. Add steps, then launch: "
-            "consent and send limits still apply to every message."
-            + (f" {left_out} of the group could not join yet (not approved, or no known contact)." if left_out else "")
+            "Brouillon créé, rien n'est envoyé. Ajoutez des étapes, puis lancez : "
+            "le consentement et les limites d'envoi s'appliquent toujours à chaque message."
+            + (
+                f" {left_out} membre(s) du groupe n'ont pas encore pu rejoindre (non approuvés, ou sans contact connu)."
+                if left_out
+                else ""
+            )
         ),
     )
 

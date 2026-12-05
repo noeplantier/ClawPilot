@@ -100,12 +100,12 @@ def select_adapter(
 ) -> ChannelAdapter:
     """Dry-run unless live sending is on; live needs a configured real adapter, else it refuses (fail closed)."""
     if channel != "email":
-        raise LiveSendingNotAvailable(f"channel '{channel}' has no adapter")
+        raise LiveSendingNotAvailable(f"le canal « {channel} » n'a pas d'adaptateur")
     if live_sending_enabled:
         if live_adapter is None:
             raise LiveSendingNotAvailable(
-                "FEATURE_LIVE_SENDING is on but the SMTP settings are incomplete (SMTP_HOST, SMTP_USERNAME, "
-                "SMTP_PASSWORD): refusing to send"
+                "FEATURE_LIVE_SENDING est activé mais les réglages SMTP sont incomplets (SMTP_HOST, SMTP_USERNAME, "
+                "SMTP_PASSWORD) : envoi refusé"
             )
         return live_adapter
     return DryRunEmailAdapter()

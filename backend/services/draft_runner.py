@@ -197,17 +197,20 @@ async def run_job(
             found = ai_draft.valid_offers(raw_offer)
             lead = await prospect_repo.get(session, account_id, str(lead_id))
             if found is None:
-                return await end("offer_required", error_code="offer_required", error="Configure your offer first.")
+                return await end("offer_required", error_code="offer_required", error="Décrivez d'abord votre offre.")
             offer = {"language": found["language"]}
             if lead is None:
-                return await end("failed", error_code="prospect_gone", error="The prospect is no longer available.")
+                return await end("failed", error_code="prospect_gone", error="Ce prospect n'est plus disponible.")
             ctx, _, _, latest = await _context(session, lead, offer)
             sender = drafts_svc.SenderIdentity.from_env()
             if sender is None:
                 return await end(
                     "unavailable",
                     error_code="sender_not_configured",
-                    error="Sender identity is not configured (OUTREACH_SENDER_NAME, _COMPANY, _ADDRESS, _EMAIL).",
+                    error=(
+                        "L'identité de l'expéditeur n'est pas configurée (OUTREACH_SENDER_NAME, _COMPANY, "
+                        "_ADDRESS, _EMAIL)."
+                    ),
                 )
             from deps import JWT_SECRET  # the unsubscribe link is signed with the same secret as everywhere else
 
@@ -252,9 +255,9 @@ async def run_job(
             return await end(
                 "failed",
                 error_code="draft_rejected",
-                error="The proposal was dropped by the safety checks ("
+                error="La proposition a été écartée par les contrôles de sécurité ("
                 + ", ".join(found)
-                + "). Write it yourself or retry.",
+                + "). Écrivez-la vous-même ou réessayez.",
             )
         body = f"{(answer['body'] or '').strip()}\n\n{footer}"
         broken = drafts_svc.compliance_problems(body, sender)
@@ -297,7 +300,9 @@ async def run_job(
         return "ready"
     except Exception as exc:  # noqa: BLE001 (a job must end in a state, never stay generating)
         logger.warning("draft_job job_id=%s failed: %s", job_id, type(exc).__name__)
-        return await end("failed", error_code="internal_error", error="The draft could not be prepared. Retry later.")
+        return await end(
+            "failed", error_code="internal_error", error="Le brouillon n'a pas pu être préparé. Réessayez plus tard."
+        )
 
 
 async def prepare(

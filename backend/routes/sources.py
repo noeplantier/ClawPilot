@@ -65,7 +65,7 @@ def adapters() -> dict[str, DiscoveryAdapter]:
 
 def _availability(adapter: DiscoveryAdapter) -> tuple[bool, str | None]:
     if adapter.kind == "network" and not feature_flags.is_enabled("external_sources"):
-        return False, "FEATURE_EXTERNAL_SOURCES is off on this server"
+        return False, "FEATURE_EXTERNAL_SOURCES est désactivé sur ce serveur"
     return True, None
 
 
@@ -175,7 +175,9 @@ async def discover(
     try:
         discovery.check_params(adapter, params)
         if adapter.kind == "network" and not params.country:
-            raise discovery.BadParams("country is required for this provider (it sets the language and send windows)")
+            raise discovery.BadParams(
+                "le pays est obligatoire pour ce fournisseur (il fixe la langue et les plages d'envoi)"
+            )
         result = await asyncio.to_thread(adapter.fetch, params)
     except (discovery.BadParams, osm.BadArea) as exc:
         raise HTTPException(status_code=422, detail={"code": "bad_params", "message": str(exc)})

@@ -607,7 +607,7 @@ test("campaign suggestions come from the real data, update on their own, and cre
   await apiPost(page, "/leads", { full_name: "Bob New", phone: "+33 4 78 00 00 03", company: "Bob SAS" });
   await page.clock.fastForward(16000); // the next refresh
   const card = page.getByTestId("suggestion").first();
-  await expect(card).toContainText("New leads still waiting for a first message");
+  await expect(card).toContainText("Nouveaux leads en attente d'un premier message");
   await expect(card.getByTestId("suggestion-new")).toBeVisible();
   await expect(card.getByTestId("suggestion-ready")).toHaveText("2 sur 2 peuvent rejoindre une campagne aujourd'hui");
   await expect(page.getByTestId("suggestions-basis")).toContainText("Calculé à partir de 0 prospects et 2 leads du CRM");
@@ -626,7 +626,7 @@ test("campaign suggestions come from the real data, update on their own, and cre
   await expect(page.getByTestId("builder-note")).toContainText("3 destinataires assignés");
   await page.getByTestId("close-campaign-builder").click();
   const draft = page.getByTestId("campaigns-group-draft").locator('[data-testid^="campaign-card-"]').first();
-  await expect(draft).toContainText("New leads still waiting for a first message");
+  await expect(draft).toContainText("Nouveaux leads en attente d'un premier message");
   await expect(draft.getByTestId("campaign-status")).toHaveText("Brouillon");
   await expect(draft.locator('[data-testid^="next-"]')).toHaveAttribute("data-action", "edit");
 });
@@ -637,7 +637,7 @@ test("suggestions for discovery prospects say why no campaign can start yet inst
   await page.goto("/app/campaigns");
   const first = page.getByTestId("suggestion").first();
   await expect(first).toBeVisible();
-  await expect(first.getByTestId("suggestion-ready")).toContainText("dry-run");
+  await expect(first.getByTestId("suggestion-ready")).toContainText("simulation");
   await expect(first.getByTestId("suggestion-create")).toBeDisabled();
   await expect(first.getByTestId("suggestion-create")).toContainText("PAS ENCORE PRÊT");
 });

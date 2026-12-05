@@ -244,7 +244,7 @@ async def score_selected_leads(
         job.status = "failed"
         job.finished_at = datetime.now(timezone.utc)
         job.duration_ms = 0
-        job.error = "The scoring job could not be queued."
+        job.error = "Le calcul des scores n'a pas pu être mis en file."
         await session.commit()
         logger.warning(
             "Scoring job enqueue failed",
@@ -342,7 +342,7 @@ async def upload_csv(
     content = (await file.read()).decode("utf-8-sig", errors="ignore")
     reader = csv.DictReader(io.StringIO(content))
     if not reader.fieldnames:
-        raise HTTPException(status_code=400, detail="CSV file has no header row")
+        raise HTTPException(status_code=400, detail="Le fichier CSV n'a pas de ligne d'en-tête")
 
     lowered = {h.strip().lower(): h for h in reader.fieldnames}
     TRUTHY = {"1", "true", "yes", "y"}

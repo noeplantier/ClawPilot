@@ -325,8 +325,10 @@ async def add_place(payload: MapAddIn, user: dict = Depends(decider), session: A
         lead = await prospect_repo.find_by_keys(session, account_id, build_candidate(parsed.listings[0]).match_keys)
     if lead is None:
         if imported.suppressed:
-            raise _refuse(409, "suppressed", "This business is on your suppression list: it was not added")
-        raise _refuse(422, "place_unreadable", "This place could not be read: it was not added")
+            raise _refuse(
+                409, "suppressed", "Cet établissement est sur votre liste d'exclusion : il n'a pas été ajouté"
+            )
+        raise _refuse(422, "place_unreadable", "Ce lieu est illisible : il n'a pas été ajouté")
 
     if payload.approve and lead.review_status != "approved":
         if await suppression_repo.is_suppressed(
@@ -336,7 +338,11 @@ async def add_place(payload: MapAddIn, user: dict = Depends(decider), session: A
             phone=normalize_phone(lead.phone),
             domain=normalize_domain(lead.website),
         ):
-            raise _refuse(409, "suppressed", "This business is on your suppression list: it cannot join the CRM")
+            raise _refuse(
+                409,
+                "suppressed",
+                "Cet établissement est sur votre liste d'exclusion : il ne peut pas entrer dans le CRM",
+            )
         previous = lead.review_status
         await prospect_repo.set_review(session, lead, status="approved", user_id=uuid.UUID(user["id"]))
         await audit_repo.log(

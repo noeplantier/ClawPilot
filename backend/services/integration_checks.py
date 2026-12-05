@@ -160,7 +160,7 @@ def resend(get: Callable[..., Any] = requests.get) -> dict[str, Any]:
     read the domains: it is recognised, and the domain is left for the person to check in Resend."""
     config = resend_svc.ResendConfig.from_env()
     if config is None:
-        return _result("skipped", "RESEND_API_KEY is not set.")
+        return _result("skipped", "RESEND_API_KEY n'est pas défini.")
     sender = normalize_email(os.environ.get("OUTREACH_SENDER_EMAIL", "")) or ""
     domain = sender.rsplit("@", 1)[1] if "@" in sender else ""
     started = time.monotonic()
@@ -226,7 +226,7 @@ def brevo(get: Callable[..., Any] = requests.get) -> dict[str, Any]:
     plan) is never echoed: only the outcome."""
     config = brevo_svc.BrevoConfig.from_env()
     if config is None:
-        return _result("skipped", "BREVO_API_KEY is not set.")
+        return _result("skipped", "BREVO_API_KEY n'est pas défini.")
     started = time.monotonic()
     try:
         response = get(
@@ -255,7 +255,7 @@ def brevo(get: Callable[..., Any] = requests.get) -> dict[str, Any]:
 def sendgrid(client: Optional[Callable[[str], Any]] = None) -> dict[str, Any]:
     """Reads the key's scopes: proves the key is valid without sending anything."""
     if not sendgrid_svc.is_configured():
-        return _result("skipped", "SENDGRID_API_KEY and SENDGRID_FROM_EMAIL are not both set.")
+        return _result("skipped", "SENDGRID_API_KEY et SENDGRID_FROM_EMAIL ne sont pas tous les deux définis.")
     started = time.monotonic()
     try:
         response = (client or _sendgrid_client)(sendgrid_svc.API_KEY or "").client.scopes.get()
@@ -277,7 +277,9 @@ def sendgrid(client: Optional[Callable[[str], Any]] = None) -> dict[str, Any]:
 def twilio(client: Optional[Callable[[str, str], Any]] = None) -> dict[str, Any]:
     """Reads the account record: proves the SID and token match without sending anything."""
     if not twilio_svc.is_configured():
-        return _result("skipped", "TWILIO_ACCOUNT_SID (starting with AC) and TWILIO_AUTH_TOKEN are not both set.")
+        return _result(
+            "skipped", "TWILIO_ACCOUNT_SID (commençant par AC) et TWILIO_AUTH_TOKEN ne sont pas tous les deux définis."
+        )
     started = time.monotonic()
     try:
         sid = twilio_svc.SID or ""

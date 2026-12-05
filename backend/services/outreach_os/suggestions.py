@@ -23,14 +23,17 @@ HEAT_SAMPLE = 10  # the ranking looks at the hottest members, not at the average
 
 # What each detected signal lets you offer: a factual angle, never a claim about the person.
 ANGLES: dict[str, tuple[str, str]] = {
-    sig.NO_WEBSITE: ("No own website listed", "a first website"),
-    sig.WEBSITE_UNREACHABLE: ("Website did not respond correctly", "a working website"),
-    sig.BOOKING_PAGE_MISSING: ("No online booking detected", "online booking"),
-    sig.NOT_MOBILE_FRIENDLY: ("Homepage not declared mobile-friendly", "a mobile-friendly site"),
-    sig.OUTDATED_TECHNOLOGY: ("Outdated website technology", "a site refresh"),
-    sig.NO_SOCIAL_PRESENCE: ("No social network linked from the homepage", "a social presence set-up"),
-    sig.STALE_LISTING: ("Listing not updated recently", "a refreshed listing"),
-    sig.INCOMPLETE_LISTING: ("Listing missing key information", "a completed listing"),
+    sig.NO_WEBSITE: ("Pas de site web propre indiqué", "un premier site web"),
+    sig.WEBSITE_UNREACHABLE: ("Le site web n'a pas répondu correctement", "un site web qui fonctionne"),
+    sig.BOOKING_PAGE_MISSING: ("Aucune réservation en ligne détectée", "la réservation en ligne"),
+    sig.NOT_MOBILE_FRIENDLY: ("Page d'accueil non déclarée adaptée au mobile", "un site adapté au mobile"),
+    sig.OUTDATED_TECHNOLOGY: ("Technologie du site ancienne", "une refonte du site"),
+    sig.NO_SOCIAL_PRESENCE: (
+        "Aucun réseau social lié depuis la page d'accueil",
+        "une présence sur les réseaux sociaux",
+    ),
+    sig.STALE_LISTING: ("Fiche non mise à jour récemment", "une fiche actualisée"),
+    sig.INCOMPLETE_LISTING: ("Fiche sans informations essentielles", "une fiche complétée"),
 }
 
 Kind = Literal["segment", "signal", "hot", "new_leads"]
@@ -99,24 +102,28 @@ def _build(
     sample = [c.heat for c in ordered[:HEAT_SAMPLE]]
     avg = (sum(sample) + len(sample) // 2) // len(sample)
     facts = [
-        f"{_plural(len(ordered), 'person', 'people')} {what}",
-        f"{hot} hot",
-        f"{with_email} with a known e-mail",
-        f"{with_phone} with a known phone",
+        f"{_plural(len(ordered), 'personne')} {what}",
+        f"{hot} chaude{'s' if hot > 1 else ''}",
+        f"{with_email} avec un e-mail connu",
+        f"{with_phone} avec un téléphone connu",
     ]
     rationale = ", ".join(facts) + "."
     blocked: Optional[str] = None
     if not eligible:
         if any(c.is_prospect for c in ordered) and dry_run:
-            blocked = "Live sending is off (dry-run): discovery prospects cannot join a campaign yet."
+            blocked = (
+                "L'envoi réel est désactivé (simulation) : les prospects de la découverte ne peuvent "
+                "pas encore rejoindre une campagne."
+            )
         elif pending:
             blocked = (
-                f"{_plural(pending, 'prospect')} wait{'s' if pending == 1 else ''} for approval in the review queue."
+                f"{_plural(pending, 'prospect')} attend{'ent' if pending > 1 else ''} une approbation "
+                f"dans la file de relecture."
             )
         elif approved and not (with_email or with_phone):
-            blocked = "No one in this group has a known e-mail or phone."
+            blocked = "Personne dans ce groupe n'a d'e-mail ni de téléphone connu."
         else:
-            blocked = "Nobody in this group can receive a message yet."
+            blocked = "Personne dans ce groupe ne peut encore recevoir de message."
     return Suggestion(
         id=_sid(kind, key),
         kind=kind,
@@ -150,8 +157,10 @@ def suggest(candidates: Iterable[Candidate], *, dry_run: bool) -> list[Suggestio
     for (vertical, city), members in segments.items():
         if len(members) >= MIN_GROUP:
             label = (members[0].vertical or "").strip()
-            title = f"{label[:1].upper()}{label[1:]} in {(members[0].city or '').strip()}"
-            out.append(_build("segment", f"{vertical}|{city}", title, None, members, "found there", dry_run))
+            title = f"{label[:1].upper()}{label[1:]} à {(members[0].city or '').strip()}"
+            out.append(
+                _build("segment", f"{vertical}|{city}", title, None, members, "trouvées dans ce secteur", dry_run)
+            )
 
     for key, (label, offer) in ANGLES.items():
         members = [c for c in people if c.is_prospect and key in c.signals]
@@ -161,9 +170,9 @@ def suggest(candidates: Iterable[Candidate], *, dry_run: bool) -> list[Suggestio
                     "signal",
                     key,
                     label,
-                    f"Offer: {offer}",
+                    f"Offre : {offer}",
                     members,
-                    f"with this signal detected on their own pages: {label.lower()}",
+                    f"avec ce signal détecté sur leurs propres pages : {label[:1].lower()}{label[1:]}",
                     dry_run,
                 )
             )
@@ -172,7 +181,7 @@ def suggest(candidates: Iterable[Candidate], *, dry_run: bool) -> list[Suggestio
     if len(hot) >= MIN_GROUP:
         out.append(
             _build(
-                "hot", "hot-reachable", "Your hottest reachable contacts", None, hot, "are hot and reachable", dry_run
+                "hot", "hot-reachable", "Vos contacts chauds et joignables", None, hot, "chaudes et joignables", dry_run
             )
         )
 
@@ -182,10 +191,10 @@ def suggest(candidates: Iterable[Candidate], *, dry_run: bool) -> list[Suggestio
             _build(
                 "new_leads",
                 "new-leads",
-                "New leads still waiting for a first message",
+                "Nouveaux leads en attente d'un premier message",
                 None,
                 fresh,
-                "are new leads with a known contact",
+                ": nouveaux leads avec un contact connu",
                 dry_run,
             )
         )
