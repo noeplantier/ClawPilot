@@ -128,7 +128,7 @@ test("complete journey: discovery → review → draft → dry-run dispatch → 
   await expect(page.getByTestId("kpi-sent_today-value")).toHaveText("1");
   await expect(page.getByTestId("kpi-replies-value")).toHaveText("1");
   await expect(page.getByTestId("kpi-unsubscribed-value")).toHaveText("1");
-  await expect(page.getByTestId("inbox-item").first()).toContainText("simulated");
+  await expect(page.getByTestId("inbox-item").first()).toContainText("simulée");
   await expect(page.getByTestId("limits-quota")).toHaveText("1 / 20");
 });
 
@@ -139,7 +139,7 @@ test("real sending stays closed by default: test-send and import refuse, and say
   await page.getByTestId("smtp-test-to").fill("founder@plantiers.com");
   await page.getByTestId("smtp-test-send").click();
   // 501 live_not_available, or 409 when this server has no sender identity: either way nothing was sent.
-  await expect(page.getByTestId("smtp-test-error")).toContainText(/not available|not configured|FEATURE_LIVE_SENDING|sender identity/i);
+  await expect(page.getByTestId("smtp-test-error")).toContainText(/n'est pas disponible|non configuré|n'est pas configurée|FEATURE_LIVE_SENDING/i);
   await page.goto("/app/prospects/import");
   await expect(page.getByTestId("import-disabled")).toContainText("FEATURE_PROSPECT_IMPORT");
 });

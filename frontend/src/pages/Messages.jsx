@@ -6,7 +6,7 @@ import { useAsync } from "@/lib/outreach";
 import { LIVE_MS } from "@/lib/live";
 import { toast } from "sonner";
 import { sendErrorText } from "@/lib/campaignLaunch";
-import { describeApiError } from "@/lib/outreachFormat";
+import { MESSAGE_STATUS, describeApiError } from "@/lib/outreachFormat";
 import { Envelope, WhatsappLogo, PaperPlaneTilt, Sparkle, Users } from "@phosphor-icons/react";
 import BatchComposerModal from "@/components/BatchComposerModal";
 import { addressOf, matchLead, sendBlock, suggestLeads } from "@/lib/recipient";
@@ -14,10 +14,6 @@ import { addressOf, matchLead, sendBlock, suggestLeads } from "@/lib/recipient";
 const STATUS_CHIP = {
   sent: "chip-success", delivered: "chip-success", opened: "chip-cyan",
   replied: "chip-purple", failed: "chip-danger", queued: "chip-warn", mock: "chip-danger", // "mock" = legacy rows from before sends were real
-};
-// "sent" is what the provider accepted, never a proof of delivery; "mock" rows were never sent.
-const MESSAGE_STATUS = {
-  sent: "accepté", delivered: "livré", opened: "ouvert", replied: "répondu", failed: "échec", queued: "en file", mock: "non envoyé",
 };
 const REVIEW_WORD = { pending: "à relire", approved: "approuvé", rejected: "rejeté" };
 

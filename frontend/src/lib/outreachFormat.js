@@ -77,34 +77,34 @@ export function formatRetry(retryAt, now = new Date()) {
   if (Number.isNaN(at.getTime())) return null;
   const minutes = Math.max(0, Math.ceil((at.getTime() - now.getTime()) / 60000));
   const when = at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  if (minutes < 1) return `now (${when})`;
-  if (minutes < 120) return `in ${minutes} min (${when})`;
-  return `in ${Math.round(minutes / 60)} h (${when})`;
+  if (minutes < 1) return `maintenant (${when})`;
+  if (minutes < 120) return `dans ${minutes} min (${when})`;
+  return `dans ${Math.round(minutes / 60)} h (${when})`;
 }
 
 // What a refused dispatch means, in words the operator can act on. Codes come from services/outreach_os/dispatch.py.
 const BLOCK_TEXT = {
-  kill_switch: "Sending is halted by the kill switch (SEND_KILL_SWITCH). Someone with deploy access must clear it.",
-  paused: "Sending is paused for this organisation. Resume it on the Sending page.",
-  limit_daily: "The daily limit is reached.",
-  limit_hourly: "The hourly limit is reached.",
-  limit_delay: "The minimum delay between two messages has not elapsed yet.",
-  draft_not_approved: "A human must approve the draft first.",
-  prospect_not_approved: "The prospect is no longer approved.",
-  suppressed: "This prospect is on the suppression list (opted out, bounced or erased).",
-  opted_out: "This prospect opted out of e-mail.",
-  no_email: "This prospect has no e-mail address.",
-  sender_not_configured: "The sender identity is not configured on the server (OUTREACH_SENDER_*).",
-  not_compliant: "The draft is missing a mandatory element (sender, data origin or unsubscribe link).",
-  live_not_available: "Real sending is not available: live sending is off, or the SMTP settings are incomplete. Nothing was sent.",
-  sandbox_recipient: "Sandbox is on: this recipient is not on the allowlist (OUTREACH_LIVE_ALLOWLIST for e-mail, OUTREACH_LIVE_PHONES for WhatsApp). Nothing was sent.",
-  provider_not_configured: "No provider is configured for this channel, so nothing was sent. Set it up in Settings > Integrations.",
-  invalid_number: "The number cannot be read: use the international format, e.g. +33612345678.",
-  ai_not_configured: "The AI composer is off (no key or package). Write the message yourself, or set it up in Settings > Integrations.",
-  demo_disabled: "The demo directory is off: find real businesses on the map or import a list.",
-  not_simulated: "Only dry-run messages can be simulated.",
-  already_bounced: "This message already bounced.",
-  not_delivered: "This message was never sent.",
+  kill_switch: "Les envois sont arrêtés par l'arrêt d'urgence (SEND_KILL_SWITCH). Une personne qui a accès au déploiement doit le lever.",
+  paused: "Les envois sont en pause pour cette organisation. Reprenez-les sur la page Canaux.",
+  limit_daily: "La limite du jour est atteinte.",
+  limit_hourly: "La limite de l'heure est atteinte.",
+  limit_delay: "Le délai minimum entre deux messages n'est pas encore écoulé.",
+  draft_not_approved: "Une personne doit d'abord approuver le brouillon.",
+  prospect_not_approved: "Le prospect n'est plus approuvé.",
+  suppressed: "Ce prospect est sur la liste d'opposition (désinscrit, rebond ou effacé).",
+  opted_out: "Ce prospect s'est désinscrit des e-mails.",
+  no_email: "Ce prospect n'a pas d'adresse e-mail.",
+  sender_not_configured: "L'identité de l'expéditeur n'est pas configurée sur le serveur (OUTREACH_SENDER_*).",
+  not_compliant: "Il manque au brouillon un élément obligatoire (expéditeur, origine des données ou lien de désinscription).",
+  live_not_available: "L'envoi réel n'est pas disponible : il est désactivé, ou les réglages SMTP sont incomplets. Rien n'est parti.",
+  sandbox_recipient: "Le bac à sable est actif : ce destinataire n'est pas sur la liste autorisée (OUTREACH_LIVE_ALLOWLIST pour l'e-mail, OUTREACH_LIVE_PHONES pour WhatsApp). Rien n'est parti.",
+  provider_not_configured: "Aucun fournisseur n'est configuré pour ce canal : rien n'est parti. Configurez-le dans Pilotage › Intégrations.",
+  invalid_number: "Le numéro est illisible : utilisez le format international, par exemple +33612345678.",
+  ai_not_configured: "Le composer IA est désactivé (pas de clé ou de paquet). Écrivez le message vous-même, ou configurez-le dans Pilotage › Intégrations.",
+  demo_disabled: "L'annuaire de démonstration est désactivé : trouvez de vraies entreprises sur la carte ou importez une liste.",
+  not_simulated: "Seuls les messages d'essai peuvent être simulés.",
+  already_bounced: "Ce message a déjà fait l'objet d'un rebond.",
+  not_delivered: "Ce message n'a jamais été envoyé.",
 };
 
 // The channel that carried a test e-mail, from the server's answer (adapter: resend, brevo or smtp).
@@ -150,6 +150,12 @@ export function describeInboxSync(r) {
   return `Boîte lue : ${plural(r.fetched, "nouveau message", "nouveaux messages")}. ${parts.length ? parts.join(", ") : "Rien à enregistrer."}`;
 }
 
+// What happened to a message, in the words a person reads. "sent" is what the provider accepted, never a proof of delivery;
+// "mock" rows come from before sends were real and were never sent. An unknown status is shown as it is.
+export const MESSAGE_STATUS = {
+  sent: "accepté", delivered: "livré", opened: "ouvert", replied: "répondu", failed: "échec", bounced: "rebond", queued: "en file", mock: "non envoyé",
+};
+
 export function blockText(code) {
   return BLOCK_TEXT[code] || null;
 }
@@ -158,18 +164,18 @@ export function blockText(code) {
 // FastAPI validation arrays and network failures.
 export function describeApiError(err, now = new Date()) {
   const response = err && err.response;
-  if (!response) return "Cannot reach the server. Check your connection and try again.";
+  if (!response) return "Le serveur est injoignable. Vérifiez votre connexion et réessayez.";
   const detail = response.data && response.data.detail;
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail)) {
-    return detail.map((d) => (d && d.msg ? `${(d.loc || []).slice(1).join(".") || "input"}: ${d.msg}` : String(d))).join("; ");
+    return detail.map((d) => (d && d.msg ? `${(d.loc || []).slice(1).join(".") || "saisie"} : ${d.msg}` : String(d))).join("; ");
   }
   if (detail && typeof detail === "object") {
-    const base = blockText(detail.code) || detail.message || `Request refused (${detail.code || response.status})`;
+    const base = blockText(detail.code) || detail.message || `Demande refusée (${detail.code || response.status})`;
     const retry = formatRetry(detail.retry_at, now);
-    return retry ? `${base} You can try again ${retry}.` : base;
+    return retry ? `${base} Vous pourrez réessayer ${retry}.` : base;
   }
-  return `Request failed (${response.status}).`;
+  return `La demande a échoué (${response.status}).`;
 }
 
 const AUDIT_LABEL = {

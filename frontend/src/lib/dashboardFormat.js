@@ -45,10 +45,10 @@ export function quotaShare(l) {
 export const seriesHasData = (series) => (series || []).some((p) => p.sent > 0 || p.replied > 0 || p.acquired > 0);
 
 export function seriesSummary(series) {
-  if (!series || !series.length) return "No series data available";
+  if (!series || !series.length) return "Aucune donnée sur la période";
   const sent = series.reduce((a, p) => a + (p.sent || 0), 0);
   const replied = series.reduce((a, p) => a + (p.replied || 0), 0);
-  return `${sent} message${sent === 1 ? "" : "s"} sent and ${replied} repl${replied === 1 ? "y" : "ies"} over the last ${series.length} days (UTC)`;
+  return `${sent} message${sent > 1 ? "s" : ""} envoyé${sent > 1 ? "s" : ""} et ${replied} réponse${replied > 1 ? "s" : ""} ${series.length > 1 ? `sur les ${series.length} derniers jours` : "sur le dernier jour"} (UTC)`;
 }
 
 export function shortDay(iso) {
@@ -62,10 +62,10 @@ export function shortDay(iso) {
 export function ago(iso, now = new Date()) {
   if (!iso) return DASH;
   const s = Math.max(0, Math.round((now - new Date(iso)) / 1000));
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  return `${Math.floor(s / 86400)} d ago`;
+  if (s < 60) return "à l'instant";
+  if (s < 3600) return `il y a ${Math.floor(s / 60)} min`;
+  if (s < 86400) return `il y a ${Math.floor(s / 3600)} h`;
+  return `il y a ${Math.floor(s / 86400)} j`;
 }
 
 // Geometry of SVG activity & acquisition charts, pure and testable

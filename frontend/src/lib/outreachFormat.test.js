@@ -43,9 +43,9 @@ describe("small formatters", () => {
   it("formatRetry words the wait relative to now", () => {
     expect(formatRetry(null, NOW)).toBeNull();
     expect(formatRetry("garbage", NOW)).toBeNull();
-    expect(formatRetry("2026-06-01T14:30:00Z", NOW)).toMatch(/^in 30 min/);
-    expect(formatRetry("2026-06-01T20:00:00Z", NOW)).toMatch(/^in 6 h/);
-    expect(formatRetry("2026-06-01T13:00:00Z", NOW)).toMatch(/^now/);
+    expect(formatRetry("2026-06-01T14:30:00Z", NOW)).toMatch(/^dans 30 min/);
+    expect(formatRetry("2026-06-01T20:00:00Z", NOW)).toMatch(/^dans 6 h/);
+    expect(formatRetry("2026-06-01T13:00:00Z", NOW)).toMatch(/^maintenant/);
   });
   it("detailSummary keeps scalars only", () => {
     expect(detailSummary({ from: "pending", to: "approved", nested: { a: 1 }, empty: "", none: null })).toBe("from: pending · to: approved");
@@ -55,7 +55,7 @@ describe("small formatters", () => {
 
 describe("describeApiError", () => {
   it("reports an unreachable server", () => {
-    expect(describeApiError(new Error("Network Error"), NOW)).toMatch(/Cannot reach the server/);
+    expect(describeApiError(new Error("Network Error"), NOW)).toMatch(/Le serveur est injoignable/);
   });
   it("passes string details through", () => {
     expect(describeApiError(axiosError(409, "Prospect must be approved before a draft is prepared"), NOW)).toBe(
@@ -64,15 +64,15 @@ describe("describeApiError", () => {
   });
   it("explains a coded refusal and when to retry", () => {
     const msg = describeApiError(axiosError(429, { code: "limit_delay", message: "m", retry_at: "2026-06-01T14:10:00Z" }), NOW);
-    expect(msg).toMatch(/minimum delay/i);
-    expect(msg).toMatch(/try again in 10 min/);
+    expect(msg).toMatch(/délai minimum/i);
+    expect(msg).toMatch(/réessayer dans 10 min/);
   });
   it("falls back to the server message for an unknown code", () => {
     expect(describeApiError(axiosError(409, { code: "brand_new", message: "Something specific" }), NOW)).toBe("Something specific");
   });
   it("joins FastAPI validation errors", () => {
     const msg = describeApiError(axiosError(422, [{ loc: ["body", "max_per_day"], msg: "must be >= 0" }]), NOW);
-    expect(msg).toBe("max_per_day: must be >= 0");
+    expect(msg).toBe("max_per_day : must be >= 0");
   });
   it("has a message for every refusal code the backend can return", () => {
     ["kill_switch", "paused", "limit_daily", "limit_hourly", "limit_delay", "suppressed", "opted_out", "draft_not_approved",
@@ -184,7 +184,7 @@ describe("describeWhatsappTest", () => {
 describe("refusals that replace the old pretend sends", () => {
   const refused = (code, message = "server text") => ({ response: { status: 409, data: { detail: { code, message, retry_at: null } } } });
   test("no provider configured is explained, with where to fix it", () => {
-    expect(describeApiError(refused("provider_not_configured"))).toContain("Settings > Integrations");
+    expect(describeApiError(refused("provider_not_configured"))).toContain("Pilotage › Intégrations");
   });
   test("a sandbox refusal names both allowlists", () => {
     const text = describeApiError(refused("sandbox_recipient"));
@@ -192,7 +192,7 @@ describe("refusals that replace the old pretend sends", () => {
     expect(text).toContain("OUTREACH_LIVE_PHONES");
   });
   test("the AI composer being off is a refusal, not a canned text", () => {
-    expect(describeApiError(refused("ai_not_configured"))).toContain("AI composer is off");
+    expect(describeApiError(refused("ai_not_configured"))).toContain("Le composer IA est désactivé");
   });
 });
 

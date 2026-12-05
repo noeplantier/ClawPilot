@@ -355,7 +355,7 @@ describe("Sending", () => {
     expect(byId("whatsapp-test-result").textContent).toContain("Accepté par Twilio");
     api.post.mockRejectedValue({ response: { status: 409, data: { detail: { code: "provider_not_configured", message: "x", retry_at: null } } } });
     await act(async () => byId("whatsapp-test-send").click());
-    expect(byId("whatsapp-test-error").textContent).toContain("Settings > Integrations");
+    expect(byId("whatsapp-test-error").textContent).toContain("Pilotage › Intégrations");
   });
 
   it("hides the WhatsApp test from a member", async () => {

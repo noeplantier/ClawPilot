@@ -69,14 +69,14 @@ test("with data, the widgets show the real figures and link to the prospect", as
   expect(byId("kpi-replies-hint").textContent).toBe("50% de 2 envoyé(s)");
   for (const id of ["dash-pipeline", "dash-discovery", "dash-campaigns", "dash-channels"]) expect(byId(id)).not.toBeNull();
   expect(byId("kpi-strip").querySelectorAll("[data-testid$='-value']")).toHaveLength(5);
-  expect(byId("activity-chart").querySelector("svg").getAttribute("aria-label")).toContain("2 messages sent and 1 reply");
+  expect(byId("activity-chart").querySelector("svg").getAttribute("aria-label")).toContain("2 messages envoyés et 1 réponse");
   expect(byId("latest-signals").textContent).toContain("No own website listed");
   expect(byId("campaign-open-rate").textContent).toBe("—"); // nothing sent: unknown, not 0%
   expect(byId("limits-quota").textContent).toBe("2 / 20");
-  expect(byId("inbox-item").textContent).toContain("simulated");
+  expect(byId("inbox-item").textContent).toContain("simulée");
   expect(byId("top-signals").textContent).toContain("No own website listed");
   expect(byId("geo-countries").textContent).toContain("FR");
-  expect(byId("geo-unknown").textContent).toBe("1 without a country"); // not guessed, not hidden
+  expect(byId("geo-unknown").textContent).toBe("1 sans pays"); // not guessed, not hidden
   expect(byId("geo-open-map").getAttribute("href")).toBe("/app/map");
   expect(byId("inbox-follow-up").getAttribute("href")).toBe("/app/prospects/p1");
 });
