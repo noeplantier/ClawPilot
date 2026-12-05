@@ -104,8 +104,8 @@ def select_adapter(
     if live_sending_enabled:
         if live_adapter is None:
             raise LiveSendingNotAvailable(
-                "FEATURE_LIVE_SENDING est activé mais les réglages SMTP sont incomplets (SMTP_HOST, SMTP_USERNAME, "
-                "SMTP_PASSWORD) : envoi refusé"
+                "Envoi refusé : FEATURE_LIVE_SENDING est activé mais les réglages SMTP sont incomplets "
+                "(SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD)"
             )
         return live_adapter
     return DryRunEmailAdapter()
