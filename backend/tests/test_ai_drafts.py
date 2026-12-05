@@ -254,7 +254,7 @@ def test_an_answer_with_an_invented_claim_is_dropped_and_leaves_no_draft():
     bad = {"subject": "Votre site", "body": GOOD["body"] + " Votre page est lente et mal référencée."}
     prepare(account, provider([], answer=bad))
     (job,) = jobs(account)
-    assert job.status == "failed" and job.error_code == "draft_rejected" and "safety checks" in job.error
+    assert job.status == "failed" and job.error_code == "draft_rejected" and "contrôles de sécurité" in job.error
     assert drafts(account) == []
 
 
@@ -371,7 +371,7 @@ def test_the_endpoints_save_the_offer_and_say_honestly_when_the_ai_is_off():
     job = requests.get(f"{API}/prospects/{lead_id}/draft-job", headers=h).json()
     if not seen["ai_active"]:  # the test server has no AI key: an explicit state, never a fake "AI-generated" message
         assert job["status"] == "unavailable" and job["error_code"] == "ai_not_configured" and job["draft_id"] is None
-        assert "AI composer is off" in job["error"]
+        assert "rédaction par IA est désactivée" in job["error"]
         assert drafts(account) == []
     run = requests.post(f"{API}/prospects/draft-jobs/run", headers=h)
     assert run.status_code == 202

@@ -1,7 +1,7 @@
 // Lead heat as the API reports it: real information + score. Pure helpers, no invented figures.
-export const TIER_LABEL = { hot: "Priority", warm: "Warm", cold: "Cold" };
+export const TIER_LABEL = { hot: "Prioritaire", warm: "Tiède", cold: "Froid" };
 export const FIELD_LABEL = {
-  email: "e-mail", phone: "phone", website: "website", city: "city", company: "company", vertical: "category", country: "country", title: "job title",
+  email: "e-mail", phone: "téléphone", website: "site web", city: "ville", company: "entreprise", vertical: "catégorie", country: "pays", title: "fonction",
 };
 export const TIERS = ["hot", "warm", "cold"];
 export const TOP_FROM = 80; // the server's threshold (services/outreach_os/heat.py): the figure shown is `heat.top`, decided there
@@ -10,20 +10,20 @@ const names = (keys) => keys.map((k) => FIELD_LABEL[k] || k).join(", ");
 
 // The tooltip / screen-reader sentence: what the figure is made of and what is missing.
 export function heatTitle(heat) {
-  if (!heat) return "Heat not available";
-  const top = heat.top ? `TOP priority (heat ${TOP_FROM} or more): work it first. ` : "";
+  if (!heat) return "Chaleur non disponible";
+  const top = heat.top ? `Priorité TOP (chaleur ${TOP_FROM} ou plus) : à traiter d'abord. ` : "";
   const total = heat.known.length + heat.missing.length;
-  const basis = heat.scored
-    ? `score ${heat.score} and ${heat.known.length} of ${total} real fields known`
-    : `not scored: ranked on the ${heat.known.length} of ${total} real fields known alone`;
-  const known = heat.known.length ? ` Known: ${names(heat.known)}.` : "";
-  const missing = heat.missing.length ? ` Missing: ${names(heat.missing)}.` : "";
-  return `${top}${TIER_LABEL[heat.tier]} · heat ${heat.value}/100 (${basis}). Priority is not a confirmed purchase intent.${known}${missing}`;
+  const k = heat.known.length;
+  const fields = `${k} champ${k === 1 ? " réel connu" : "s réels connus"} sur ${total}`;
+  const basis = heat.scored ? `score ${heat.score} et ${fields}` : `non noté : classé sur ${k === 1 ? "son seul" : "ses seuls"} ${fields}`;
+  const known = heat.known.length ? ` Connus : ${names(heat.known)}.` : "";
+  const missing = heat.missing.length ? ` Manquants : ${names(heat.missing)}.` : "";
+  return `${top}${TIER_LABEL[heat.tier]} · chaleur ${heat.value}/100 (${basis}). La priorité n'est pas une intention d'achat confirmée.${known}${missing}`;
 }
 
 // Lanes: every lead, the TOP ones (heat 80+), then one per tier.
 export const LANES = ["all", "top", ...TIERS];
-export const LANE_LABEL = { all: "All", top: "TOP", ...TIER_LABEL };
+export const LANE_LABEL = { all: "Tous", top: "TOP", ...TIER_LABEL };
 
 export function laneCounts(items) {
   const out = { top: 0, hot: 0, warm: 0, cold: 0, total: items.length };
@@ -52,6 +52,7 @@ export function splitEmpty(items, showEmpty) {
   return { shown: showEmpty ? items : items.filter(hasContact), empty };
 }
 
-export const EMPTY_RULE = "no e-mail, phone or website";
+export const EMPTY_RULE = "ni e-mail, ni téléphone, ni site web";
+const s = (n) => (n === 1 ? "" : "s");
 export const emptyNote = (n, showEmpty) =>
-  n === 0 ? null : showEmpty ? `Showing ${n} empty lead${n === 1 ? "" : "s"} (${EMPTY_RULE}).` : `${n} empty lead${n === 1 ? "" : "s"} hidden (${EMPTY_RULE}).`;
+  n === 0 ? null : showEmpty ? `${n} lead${s(n)} vide${s(n)} affiché${s(n)} (${EMPTY_RULE}).` : `${n} lead${s(n)} vide${s(n)} masqué${s(n)} (${EMPTY_RULE}).`;

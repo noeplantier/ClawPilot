@@ -125,7 +125,7 @@ async def put_limits(
     """Change the limits and/or pause sending for this organisation (`sending_paused` is the account kill switch)."""
     changes = payload.model_dump(exclude_none=True)
     if not changes:
-        raise HTTPException(status_code=422, detail="Provide at least one field to change")
+        raise HTTPException(status_code=422, detail="Indiquez au moins un champ à modifier")
     await send_policy_repo.update_limits(session, _account(user), channel, **changes)
     await audit_repo.log(
         session,
@@ -150,7 +150,7 @@ async def dispatch(
     message. A `failed` attempt may be dispatched again; a message left in `sending` (outcome unknown) never is."""
     draft = await draft_repo.get(session, _account(user), payload.draft_id)
     if draft is None:
-        raise HTTPException(status_code=404, detail="Draft not found")
+        raise HTTPException(status_code=404, detail="Brouillon introuvable")
     try:
         message, created = await dispatch_svc.dispatch_draft(
             session,
@@ -204,19 +204,23 @@ async def smtp_test_send(
 
     sender = drafts.SenderIdentity.from_env()
     if sender is None:
-        raise await refuse("sender_not_configured", "Sender identity is not configured (OUTREACH_SENDER_*)")
+        raise await refuse(
+            "sender_not_configured", "L'identité de l'expéditeur n'est pas configurée (OUTREACH_SENDER_*)"
+        )
     if feature_flags.dry_run():
-        raise await refuse("live_not_available", "FEATURE_LIVE_SENDING is off: there is no real connection to test")
+        raise await refuse(
+            "live_not_available", "FEATURE_LIVE_SENDING est désactivé : il n'y a pas de connexion réelle à tester"
+        )
     own = sender.reply_to.strip().lower()
     to = str(payload.to).strip().lower()
     if not sandbox.is_allowed(to, (own, *feature_flags.live_allowlist())):
         raise await refuse(
-            "sandbox_recipient", "A test only goes to the sender's own address or to OUTREACH_LIVE_ALLOWLIST"
+            "sandbox_recipient", "Un test ne part que vers l'adresse de l'expéditeur ou vers OUTREACH_LIVE_ALLOWLIST"
         )
     adapter = smtp_svc.adapter_from_env(extra_allowed=(own,))
     if adapter is None:
         raise await refuse(
-            "live_not_available", "SMTP settings are incomplete (SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD)"
+            "live_not_available", "Les réglages SMTP sont incomplets (SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD)"
         )
     try:
         await send_gate.check(session, account_id, "email")
@@ -286,7 +290,7 @@ async def whatsapp_test_send(
     to = normalize_phone(payload.to)
     if to is None:
         raise await refuse(
-            "invalid_number", "The number cannot be read: use the international format, e.g. +33612345678"
+            "invalid_number", "Numéro illisible : utilisez le format international, par exemple +33612345678"
         )
     if to not in feature_flags.live_phones():
         raise await refuse(
@@ -336,11 +340,13 @@ async def sync_inbox(user: dict = Depends(decider), session: AsyncSession = Depe
     STOP. 501 when IMAP_* is not configured; a connection or login failure is a 502 that names the error class only."""
     mailbox = imap_svc.mailbox_from_env()
     if mailbox is None:
-        raise HTTPException(status_code=501, detail="IMAP is not configured (IMAP_HOST, IMAP_USERNAME, IMAP_PASSWORD)")
+        raise HTTPException(
+            status_code=501, detail="IMAP n'est pas configuré (IMAP_HOST, IMAP_USERNAME, IMAP_PASSWORD)"
+        )
     try:
         result = await inbox_sync.sync(session, mailbox)
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Mailbox unreachable ({type(exc).__name__})")
+        raise HTTPException(status_code=502, detail=f"Boîte de réception injoignable ({type(exc).__name__})")
     return InboxSyncOut(**result.as_dict())
 
 
@@ -363,7 +369,7 @@ async def get_message(
 ):
     message = await outbound_repo.get(session, _account(user), message_id)
     if message is None:
-        raise HTTPException(status_code=404, detail="Message not found")
+        raise HTTPException(status_code=404, detail="Message introuvable")
     events = await outbound_repo.events_of(session, message.id)
     return OutboundMessageDetail(
         **_out(message).model_dump(),
@@ -386,7 +392,7 @@ async def simulate(
     (a STOP-style reply opts the prospect out immediately)."""
     message = await outbound_repo.get(session, _account(user), message_id)
     if message is None:
-        raise HTTPException(status_code=404, detail="Message not found")
+        raise HTTPException(status_code=404, detail="Message introuvable")
     try:
         await dispatch_svc.simulate_event(
             session,

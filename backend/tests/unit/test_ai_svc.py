@@ -80,14 +80,17 @@ GOOD = json.dumps({"subject": "Une idée pour Chez Marcel", "body": "Bonjour,\n\
 @pytest.mark.parametrize(
     "env,reason",
     [
-        ({}, "AI_PROVIDER is not set"),
-        ({"AI_PROVIDER": "groq"}, "AI_API_KEY is not set"),
-        ({"AI_PROVIDER": "skynet", "AI_API_KEY": KEY}, "not one of"),
-        ({"AI_PROVIDER": "custom", "AI_API_KEY": KEY}, "AI_BASE_URL is not set"),
-        ({"AI_PROVIDER": "custom", "AI_API_KEY": KEY, "AI_BASE_URL": "https://llm.example/v1"}, "AI_MODEL is not set"),
+        ({}, "AI_PROVIDER n'est pas défini"),
+        ({"AI_PROVIDER": "groq"}, "AI_API_KEY n'est pas défini"),
+        ({"AI_PROVIDER": "skynet", "AI_API_KEY": KEY}, "ne fait pas partie de"),
+        ({"AI_PROVIDER": "custom", "AI_API_KEY": KEY}, "AI_BASE_URL n'est pas défini"),
+        (
+            {"AI_PROVIDER": "custom", "AI_API_KEY": KEY, "AI_BASE_URL": "https://llm.example/v1"},
+            "AI_MODEL n'est pas défini",
+        ),
         (
             {"AI_PROVIDER": "custom", "AI_API_KEY": KEY, "AI_BASE_URL": "http://llm.example/v1", "AI_MODEL": "m"},
-            "must start with https://",
+            "doit commencer par https://",
         ),
     ],
 )
@@ -130,7 +133,7 @@ def test_the_status_never_exposes_the_key(monkeypatch):
 def test_nothing_is_called_and_nothing_is_invented_when_the_composer_is_off():
     with pytest.raises(ai_svc.AIUnavailable) as refused:
         write()
-    assert refused.value.code == "ai_not_configured" and "AI_PROVIDER is not set" in refused.value.message
+    assert refused.value.code == "ai_not_configured" and "AI_PROVIDER n'est pas défini" in refused.value.message
 
 
 def test_the_request_goes_to_the_provider_with_the_key_and_only_the_fields_of_the_message(monkeypatch):
@@ -210,13 +213,13 @@ def test_a_provider_without_json_mode_is_asked_again_in_plain_mode_once(monkeypa
         (Reply(status=403), "ai_failed", "AI_API_KEY"),
         (Reply(status=404), "ai_failed", "AI_MODEL"),
         (Reply(status=429, headers={"Retry-After": "7"}), "ai_rate_limited", "7 s"),
-        (Reply(status=429), "ai_rate_limited", "in a moment"),
+        (Reply(status=429), "ai_rate_limited", "dans un instant"),
         (Reply(status=500), "ai_failed", "HTTP 500"),
         (Reply(status=400), "ai_failed", "AI_MODEL"),
         (Reply(status=301), "ai_failed", "HTTP 301"),
         (Reply(body=ValueError("not json")), "ai_failed", "format"),
         (Reply(body={"choices": []}), "ai_failed", "format"),
-        (Reply(text_content="   "), "ai_failed", "empty"),
+        (Reply(text_content="   "), "ai_failed", "vide"),
     ],
 )
 def test_every_refusal_says_what_happened_and_never_repeats_the_key(monkeypatch, reply, code, words):
@@ -229,7 +232,7 @@ def test_every_refusal_says_what_happened_and_never_repeats_the_key(monkeypatch,
 
 
 @pytest.mark.parametrize(
-    "error,words", [(requests.Timeout(KEY), "in time"), (requests.ConnectionError(KEY), "could not be reached")]
+    "error,words", [(requests.Timeout(KEY), "à temps"), (requests.ConnectionError(KEY), "injoignable")]
 )
 def test_a_provider_that_is_slow_or_down_is_reported_without_the_error_text(monkeypatch, error, words):
     configure(monkeypatch)
@@ -300,7 +303,7 @@ def test_a_failure_is_retried_only_once_and_logged_without_the_key(monkeypatch, 
     monkeypatch.setattr(requests, "post", post)
     with caplog.at_level("WARNING"), pytest.raises(ai_svc.AIUnavailable) as refused:
         write()
-    assert len(post.calls) == 2 and "even after one retry" in refused.value.message
+    assert len(post.calls) == 2 and "même après un nouvel essai" in refused.value.message
     assert "answered HTTP 502" in caplog.text and KEY not in caplog.text
 
 

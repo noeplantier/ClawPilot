@@ -12,16 +12,16 @@ import { EmptyBlock, ErrorBlock, LoadingBlock } from "@/components/outreach/Stat
 
 const PAGE_SIZE = 25;
 const TABS = [
-  { key: "", label: "All" },
-  { key: "pending", label: "Pending review" },
-  { key: "approved", label: "Approved" },
-  { key: "rejected", label: "Rejected" },
+  { key: "", label: "Tous" },
+  { key: "pending", label: "À relire" },
+  { key: "approved", label: "Approuvés" },
+  { key: "rejected", label: "Rejetés" },
 ];
 const MIN_SCORES = [
-  { value: "", label: "Any score" },
-  { value: "30", label: "30 and above" },
-  { value: "50", label: "50 and above" },
-  { value: "70", label: "70 and above" },
+  { value: "", label: "Tous les scores" },
+  { value: "30", label: "30 et plus" },
+  { value: "50", label: "50 et plus" },
+  { value: "70", label: "70 et plus" },
 ];
 
 export default function Prospects() {
@@ -74,31 +74,31 @@ export default function Prospects() {
     <div className="p-6 md:p-10 space-y-6" data-testid="prospects-page">
       <div className="flex items-start justify-between flex-wrap gap-4">
         <div>
-          <div className="eyebrow">outreach.discovery</div>
+          <div className="eyebrow">Leads › Prospects</div>
           <h1 className="mt-3 text-4xl font-bold tracking-tight leading-[1.15]">Prospects</h1>
           <p className="text-soft mt-1 max-w-2xl">
-            Businesses found in authorised sources, scored from verifiable signals. Nothing is contacted until a person approves it.
+            Établissements trouvés dans des sources autorisées, notés à partir de signaux vérifiables. Personne n&apos;est contacté tant qu&apos;une personne ne l&apos;a pas approuvé.
           </p>
         </div>
         <div className="flex gap-2 items-center flex-wrap">
           <Link to="/app/prospects/import" className="btn-ghost" data-testid="open-import">
-            IMPORT A LIST
+            IMPORTER UNE LISTE
           </Link>
           <Link to="/app/prospects/to-enrich" className="btn-ghost" data-testid="open-to-enrich">
-            TO ENRICH
+            À TRAITER
           </Link>
           <Link to="/app/prospects/review" className="btn-ghost" data-testid="open-review-queue">
-            <ListChecks size={14} /> REVIEW QUEUE{counts.data ? ` (${counts.data.pending})` : ""}
+            <ListChecks size={14} /> FILE DE RELECTURE{counts.data ? ` (${counts.data.pending})` : ""}
           </Link>
           <Link to="/app/map" className="btn-primary" data-testid="open-map-search">
-            <MapTrifold size={14} weight="bold" /> FIND ON THE MAP
+            <MapTrifold size={14} weight="bold" /> TROUVER SUR LA CARTE
           </Link>
         </div>
       </div>
 
 
       <div className="flex flex-wrap items-center gap-2 justify-between">
-        <div className="flex gap-1 flex-wrap" role="tablist">
+        <div className="flex gap-1 flex-wrap" role="tablist" aria-label="Relecture">
           {TABS.map((t) => (
             <button
               key={t.key || "all"}
@@ -117,7 +117,7 @@ export default function Prospects() {
         </div>
         <EmptyToggle empty={emptyCount} showEmpty={showEmpty} onToggle={toggleEmpty} testId="prospects-empty-toggle" />
         <label className="flex items-center gap-2 text-sm text-soft">
-          <span className="mono-accent">min score</span>
+          <span className="mono-accent">score minimum</span>
           <select className="neo-input !w-auto" value={minScore} onChange={(e) => setParam("min", e.target.value)} data-testid="min-score">
             {MIN_SCORES.map((m) => (
               <option key={m.value} value={m.value}>
@@ -128,33 +128,33 @@ export default function Prospects() {
         </label>
       </div>
 
-      {list.loading && !list.data && <LoadingBlock label="Loading prospects…" />}
+      {list.loading && !list.data && <LoadingBlock label="Chargement des prospects…" />}
       {list.error && <ErrorBlock message={list.error} onRetry={list.reload} />}
 
       {list.data && items.length === 0 && !filtered && counts.data && emptyCount > 0 && !showEmpty && (
-        <EmptyBlock title="Every prospect is empty" testId="empty-all-hidden">
-          <p>{emptyCount} prospect{emptyCount === 1 ? " has" : "s have"} no e-mail, phone or website, so {emptyCount === 1 ? "it is" : "they are"} hidden. Show them to complete them, or find better ones on the map.</p>
-          <button className="btn-ghost" onClick={toggleEmpty} data-testid="empty-show-all">SHOW THEM</button>
+        <EmptyBlock title="Tous les prospects sont vides" testId="empty-all-hidden">
+          <p>{emptyCount} prospect{emptyCount === 1 ? " n'a" : "s n'ont"} ni e-mail, ni téléphone, ni site web : {emptyCount === 1 ? "il est masqué" : "ils sont masqués"}. Affichez-les pour les compléter, ou trouvez-en de meilleurs sur la carte.</p>
+          <button className="btn-ghost" onClick={toggleEmpty} data-testid="empty-show-all">LES AFFICHER</button>
         </EmptyBlock>
       )}
       {list.data && items.length === 0 && !filtered && counts.data && !(emptyCount > 0 && !showEmpty) && (
-        <EmptyBlock title="No prospect yet" testId="empty-no-prospects">
+        <EmptyBlock title="Aucun prospect pour l'instant" testId="empty-no-prospects">
           <p>
-            Find real businesses on the map: search an area, click a place and add it to your CRM in one click. You can also import
-            a list you own. Nothing is contacted until a person approves it.
+            Trouvez de vrais établissements sur la carte : cherchez une zone, cliquez sur un lieu et ajoutez-le à votre CRM en un clic. Vous pouvez aussi
+            importer une liste qui vous appartient. Personne n&apos;est contacté tant qu&apos;une personne ne l&apos;a pas approuvé.
           </p>
           <div className="flex gap-2 justify-center flex-wrap">
             <Link to="/app/map" className="btn-primary" data-testid="empty-open-map">
-              <MapTrifold size={14} weight="bold" /> FIND ON THE MAP
+              <MapTrifold size={14} weight="bold" /> TROUVER SUR LA CARTE
             </Link>
-            <Link to="/app/prospects/import" className="btn-ghost">IMPORT A LIST</Link>
+            <Link to="/app/prospects/import" className="btn-ghost">IMPORTER UNE LISTE</Link>
           </div>
         </EmptyBlock>
       )}
       {list.data && items.length === 0 && filtered && (
-        <EmptyBlock title="No prospect matches this filter" testId="empty-filtered">
+        <EmptyBlock title="Aucun prospect ne correspond à ce filtre" testId="empty-filtered">
           <button className="btn-ghost" onClick={() => setParams({}, { replace: true })}>
-            CLEAR FILTERS
+            EFFACER LES FILTRES
           </button>
         </EmptyBlock>
       )}
@@ -164,12 +164,12 @@ export default function Prospects() {
           <table className="w-full text-sm" data-testid="prospects-table">
             <thead className="bg-white/[0.04] border-b border-border">
               <tr className="text-left mono-accent">
-                <th className="p-3">business</th>
-                <th className="p-3">heat</th>
+                <th className="p-3">établissement</th>
+                <th className="p-3">chaleur</th>
                 <th className="p-3">score</th>
-                <th className="p-3">review</th>
-                <th className="p-3 hidden md:table-cell">website</th>
-                <th className="p-3 hidden md:table-cell">city</th>
+                <th className="p-3">relecture</th>
+                <th className="p-3 hidden md:table-cell">site web</th>
+                <th className="p-3 hidden md:table-cell">ville</th>
               </tr>
             </thead>
             <tbody>
@@ -187,7 +187,7 @@ export default function Prospects() {
                   <td className="p-3">
                     <span className={`chip ${REVIEW_META[p.review_status].chip}`}>{REVIEW_META[p.review_status].label}</span>
                   </td>
-                  <td className="p-3 hidden md:table-cell font-mono text-xs">{domainOf(p.website) || <span className="text-faint">none listed</span>}</td>
+                  <td className="p-3 hidden md:table-cell font-mono text-xs">{domainOf(p.website) || <span className="text-faint">aucun indiqué</span>}</td>
                   <td className="p-3 hidden md:table-cell text-soft">{p.city || "—"}</td>
                 </tr>
               ))}
@@ -196,13 +196,13 @@ export default function Prospects() {
           <div className="flex items-center justify-between p-3 border-t border-border text-sm text-soft">
             <span data-testid="prospects-total">{total} prospect{total === 1 ? "" : "s"}</span>
             <span className="flex items-center gap-2">
-              <button className="btn-ghost" disabled={page === 0} onClick={() => setParam("page", String(page - 1))} aria-label="Previous page">
+              <button className="btn-ghost" disabled={page === 0} onClick={() => setParam("page", String(page - 1))} aria-label="Page précédente">
                 <CaretLeft size={14} />
               </button>
               <span className="font-mono">
                 {page + 1} / {pages}
               </span>
-              <button className="btn-ghost" disabled={page + 1 >= pages} onClick={() => setParam("page", String(page + 1))} aria-label="Next page">
+              <button className="btn-ghost" disabled={page + 1 >= pages} onClick={() => setParam("page", String(page + 1))} aria-label="Page suivante">
                 <CaretRight size={14} />
               </button>
             </span>

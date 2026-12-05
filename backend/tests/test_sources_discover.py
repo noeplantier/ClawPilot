@@ -191,7 +191,7 @@ def test_openstreetmap_runs_on_a_fixture_and_asks_for_a_country(monkeypatch, org
     monkeypatch.setattr(sources.overpass_svc, "default_fetcher", lambda q: OSM)
     with pytest.raises(HTTPException) as no_country:
         _discover(me, provider="openstreetmap", lat=45.764, lon=4.8357, radius_m=3000)
-    assert no_country.value.status_code == 422 and "country" in no_country.value.detail["message"]
+    assert no_country.value.status_code == 422 and "pays" in no_country.value.detail["message"]
     out = _discover(me, provider="openstreetmap", **LYON)
     assert out.total >= 1 and "ODbL" in out.license_note
     unknown = next(s for s in out.places[0].signals if s.key == "no_website")

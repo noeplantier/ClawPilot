@@ -22,10 +22,10 @@ export default function Login() {
     setErrorMsg("");
     try {
       await login(email, password);
-      toast.success("Welcome back, operator.");
+      toast.success("Bon retour.");
       navigate("/app/dashboard");
     } catch (err) {
-      const msg = err?.response?.data?.detail || "Login failed. Check your credentials.";
+      const msg = err?.response?.data?.detail || "Connexion impossible. Vérifiez vos identifiants.";
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
@@ -37,16 +37,16 @@ export default function Login() {
     <AuthShell testId="login-page">
       <div className="mb-4 flex items-center gap-1.5">
         <span className="mono-accent flex items-center gap-1.5 text-[11px] text-brand-lilac">
-          <LockSimple size={13} weight="bold" aria-hidden="true" /> // SECURE · AUTHENTICATION
+          <LockSimple size={13} weight="bold" aria-hidden="true" /> // CONNEXION SÉCURISÉE
         </span>
       </div>
 
       <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl">
-        Qualify. Review.<br />
-        Then <span className="gradient-word">send.</span>
+        Qualifiez. Relisez.<br />
+        Puis <span className="gradient-word">envoyez.</span>
       </h1>
       <p className="mt-2.5 text-xs leading-relaxed text-soft sm:text-sm">
-        Sign in to the OutreachOS command center: discover candidates, qualify them on what is known, then prepare outreach for a person to approve.
+        Connectez-vous à OutreachOS : trouvez des prospects, qualifiez-les sur ce qui est connu, puis préparez des messages qu&apos;une personne approuve.
       </p>
 
       {errorMsg && (
@@ -58,7 +58,7 @@ export default function Login() {
 
       <form onSubmit={submit} className="mt-6 space-y-4" data-testid="login-form">
         <div>
-          <label className="mono-accent mb-1.5 block text-xs text-soft" htmlFor="email-input">email</label>
+          <label className="mono-accent mb-1.5 block text-xs text-soft" htmlFor="email-input">e-mail</label>
           <input
             id="email-input"
             name="username"
@@ -67,7 +67,7 @@ export default function Login() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="neo-input w-full font-mono"
-            placeholder="you@company.com"
+            placeholder="vous@entreprise.fr"
             data-testid="login-email-input"
             autoComplete="username"
             autoCapitalize="none"
@@ -76,7 +76,7 @@ export default function Login() {
           />
         </div>
         <div>
-          <label className="mono-accent mb-1.5 block text-xs text-soft" htmlFor="password-input">password</label>
+          <label className="mono-accent mb-1.5 block text-xs text-soft" htmlFor="password-input">mot de passe</label>
           <input
             id="password-input"
             name="password"
@@ -94,26 +94,26 @@ export default function Login() {
         <button type="submit" disabled={loading} className="btn-primary mt-6 w-full justify-center" data-testid="login-submit-button">
           {loading ? (
             <>
-              <CircleNotch size={16} weight="bold" className="animate-spin" /> AUTHENTICATING...
+              <CircleNotch size={16} weight="bold" className="animate-spin" /> CONNEXION…
             </>
           ) : (
             <>
-              ENTER COMMAND CENTER <ArrowRight size={16} weight="bold" />
+              SE CONNECTER <ArrowRight size={16} weight="bold" />
             </>
           )}
         </button>
       </form>
 
       <div className="mt-6 flex items-center justify-between border-t border-white/5 pt-5 text-xs text-soft">
-        <span>No credentials yet?</span>
+        <span>Pas encore de compte ?</span>
         <Link to="/register" className="inline-flex items-center gap-1 rounded font-medium text-brand-lilac hover:underline" data-testid="goto-register-link">
-          Request access →
+          Créer un compte →
         </Link>
       </div>
 
       <div className="mt-4 flex items-center justify-center gap-1.5 font-mono text-[11px] text-faint">
         <ShieldCheck size={13} weight="bold" className="text-brand-lilac/70" aria-hidden="true" />
-        <span>Nothing is sent without a person&apos;s approval</span>
+        <span>Rien ne part sans l&apos;accord d&apos;une personne</span>
       </div>
     </AuthShell>
   );

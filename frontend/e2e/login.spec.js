@@ -38,7 +38,7 @@ test("login: a short screen or a phone keyboard scrolls the page, nothing is cli
 test("register shares the frame of login and labels every field", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/register");
-  for (const [label, auto] of [["operator.name", "name"], ["organization", "organization"], ["email", "username"], ["password", "new-password"]]) {
+  for (const [label, auto] of [["nom", "name"], ["organisation", "organization"], ["e-mail", "username"], ["mot de passe", "new-password"]]) {
     const field = page.getByLabel(label, { exact: true });
     await expect(field).toBeVisible();
     await expect(field).toHaveAttribute("autocomplete", auto);

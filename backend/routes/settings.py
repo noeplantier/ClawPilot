@@ -169,19 +169,21 @@ async def test_integration(
     item_id: str, user: dict = Depends(decider), session: AsyncSession = Depends(get_db_session)
 ):
     if item_id in integrations_status.BROWSER_TESTS:
-        raise HTTPException(status_code=400, detail="This service is called from your browser: it is tested there")
+        raise HTTPException(status_code=400, detail="Ce service est appelé depuis votre navigateur : il se teste là")
     if item_id not in integrations_status.TESTABLE:
-        raise HTTPException(status_code=404, detail="No live test for this integration")
+        raise HTTPException(status_code=404, detail="Pas de test réel pour cette intégration")
     key = str(uuid.UUID(user["org_id"]))
     wait = _test_limiter.retry_after(key)
     if wait:
         raise HTTPException(
-            status_code=429, detail="Test limit reached: wait a minute", headers={"Retry-After": str(wait)}
+            status_code=429, detail="Limite de tests atteinte : attendez une minute", headers={"Retry-After": str(wait)}
         )
     _test_limiter.record(key)
     if item_id == "database":
         ok, latency = await _ping(session)
-        result = integration_checks.database(latency, None if ok else "The database did not answer a query.")
+        result = integration_checks.database(
+            latency, None if ok else "La base de données n'a pas répondu à une requête."
+        )
     else:
         result = await asyncio.to_thread(_checks()[item_id])  # blocking sockets: never on the event loop
     return IntegrationTestOut(id=item_id, checked_at=datetime.now(timezone.utc), **result)
@@ -214,13 +216,13 @@ async def email_diagnostics(user: dict = Depends(decider), session: AsyncSession
     wait = _test_limiter.retry_after(key)
     if wait:
         raise HTTPException(
-            status_code=429, detail="Test limit reached: wait a minute", headers={"Retry-After": str(wait)}
+            status_code=429, detail="Limite de tests atteinte : attendez une minute", headers={"Retry-After": str(wait)}
         )
     _test_limiter.record(key)
     try:
         result = await asyncio.wait_for(asyncio.to_thread(lambda: mail_diagnostics.run(**_diagnostics_inputs())), 90)
     except asyncio.TimeoutError:
-        raise HTTPException(status_code=504, detail="The diagnosis took too long: a server does not answer")
+        raise HTTPException(status_code=504, detail="Le diagnostic a pris trop de temps : un serveur ne répond pas")
     await audit_repo.log(
         session,
         uuid.UUID(user["org_id"]),
@@ -245,7 +247,7 @@ async def put_offer(payload: OfferIn, user: dict = Depends(decider), session: As
     account_id = uuid.UUID(user["org_id"])
     offer = ai_draft.valid_offer(payload.model_dump())
     if offer is None:
-        raise HTTPException(status_code=422, detail="The offer is incomplete")
+        raise HTTPException(status_code=422, detail="L'offre est incomplète")
     stored = ai_draft.valid_offers(await draft_job_repo.offer_of(session, account_id))
     if stored and stored["default"] != ai_draft.SINGLE:
         # three offers are kept: this older screen edits the default one only, never erases the others

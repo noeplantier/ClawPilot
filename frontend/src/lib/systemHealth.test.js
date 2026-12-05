@@ -16,7 +16,7 @@ test("a healthy report is all green and says where the data lives", () => {
   const rows = checks(REPORT());
   expect(rows.every((r) => r.ok)).toBe(true);
   expect(rows[0].detail).toContain("Supabase (session pooler)");
-  expect(rows[2].detail).toBe("1 live entry");
+  expect(rows[2].detail).toBe("1 entrée valide");
   expect(rows.find((r) => r.key === "workers").ok).toBe(true);
   expect(rows.find((r) => r.key === "beat").ok).toBe(true);
   expect(rows.find((r) => r.key === "imap").ok).toBe(true);
@@ -33,29 +33,30 @@ test("a database that cannot work from this host is reported as a problem with t
 test("pending migrations show both versions", () => {
   const row = checks(REPORT({ migrations: { ok: false, current: "old", head: "new" } }))[1];
   expect(row.ok).toBe(false);
-  expect(row.detail).toBe("database at old, code expects new");
+  expect(row.detail).toBe("base à old, le code attend new");
   expect(checks(null)).toEqual([]);
 });
 
 test("job counts and probe results are read as they are", () => {
-  expect(jobsLine({})).toBe("No map search in the last 24 hours.");
-  expect(jobsLine({ succeeded: 2, failed: 1 })).toBe("3 searches in 24 h: 2 succeeded, 1 failed.");
-  expect(jobRunsLine({})).toBe("No persisted job runs in the last 24 hours.");
-  expect(jobRunsLine({ succeeded: 2, failed: 1 })).toBe("3 persisted job run(s) in 24 h: 2 succeeded, 1 failed.");
-  expect(probeLine({ host: "a.example", ok: true, status: 200, ms: 40 })).toBe("a.example: reachable (HTTP 200, 40 ms)");
-  expect(probeLine({ host: "b.example", ok: false, status: 429, ms: 9 })).toBe("b.example: answered HTTP 429 (9 ms)");
-  expect(probeLine({ host: "c.example", ok: false, error: "OSError: Network is unreachable", ms: 3 })).toBe("c.example: OSError: Network is unreachable (3 ms)");
+  expect(jobsLine({})).toBe("Aucune recherche sur la carte ces dernières 24 heures.");
+  expect(jobsLine({ succeeded: 2, failed: 1 })).toBe("3 recherches sur 24 h : 2 réussie(s), 1 en échec.");
+  expect(jobRunsLine({})).toBe("Aucune exécution enregistrée ces dernières 24 heures.");
+  expect(jobRunsLine({ succeeded: 2, failed: 1 })).toBe("3 exécution(s) enregistrée(s) sur 24 h : 2 réussie(s), 1 en échec.");
+  expect(jobRunsLine({ odd: 1 })).toBe("1 exécution(s) enregistrée(s) sur 24 h : 1 odd."); // an unknown status is shown as it is
+  expect(probeLine({ host: "a.example", ok: true, status: 200, ms: 40 })).toBe("a.example : joignable (HTTP 200, 40 ms)");
+  expect(probeLine({ host: "b.example", ok: false, status: 429, ms: 9 })).toBe("b.example : a répondu HTTP 429 (9 ms)");
+  expect(probeLine({ host: "c.example", ok: false, error: "OSError: Network is unreachable", ms: 3 })).toBe("c.example : OSError: Network is unreachable (3 ms)");
 });
 
 test("servers that failed recently are named, and nothing is said when all is well", () => {
   expect(coolingLine([])).toBe("");
   expect(coolingLine(undefined)).toBe("");
-  expect(coolingLine(["a.example", "b.example"])).toBe("Failed recently, now tried last: a.example, b.example.");
+  expect(coolingLine(["a.example", "b.example"])).toBe("En échec récemment, essayés en dernier : a.example, b.example.");
 });
 
 test("health reports expose actual configuration state without treating it as a live mail or AI probe", () => {
   const rows = checks(REPORT({ integrations: { smtp: { status: "configured" }, imap: { status: "configured" }, groq: { status: "configured" } } }));
-  expect(rows.filter((row) => ["smtp", "imap", "groq"].includes(row.key)).every((row) => row.detail.includes("not probed"))).toBe(true);
+  expect(rows.filter((row) => ["smtp", "imap", "groq"].includes(row.key)).every((row) => row.detail.includes("non testée"))).toBe(true);
 });
 
 describe("the business overview: one line per service, five honest words", () => {

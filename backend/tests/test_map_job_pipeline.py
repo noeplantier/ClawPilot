@@ -184,7 +184,7 @@ def test_an_area_too_large_for_one_answer_has_no_browser_fallback():
     job = _create(user)
     _run(job.id, _failing("overpass_too_large", ()))
     failed = _status(user, job.id)
-    assert failed.error_code == "overpass_too_large" and failed.fallback is None and "zoom in" in failed.error
+    assert failed.error_code == "overpass_too_large" and failed.fallback is None and "zoomez" in failed.error
 
 
 def test_an_invalid_answer_and_an_unexpected_crash_both_end_the_job():

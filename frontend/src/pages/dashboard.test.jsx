@@ -69,14 +69,15 @@ test("with data, the widgets show the real figures and link to the prospect", as
   expect(byId("kpi-replies-hint").textContent).toBe("50% de 2 envoyé(s)");
   for (const id of ["dash-pipeline", "dash-discovery", "dash-campaigns", "dash-channels"]) expect(byId(id)).not.toBeNull();
   expect(byId("kpi-strip").querySelectorAll("[data-testid$='-value']")).toHaveLength(5);
-  expect(byId("activity-chart").querySelector("svg").getAttribute("aria-label")).toContain("2 messages sent and 1 reply");
+  expect(byId("activity-chart").querySelector("svg").getAttribute("aria-label")).toContain("2 messages envoyés et 1 réponse");
   expect(byId("latest-signals").textContent).toContain("No own website listed");
+  expect(byId("latest-signals").textContent).toContain("Aucun site web indiqué dans fixture_directory"); // older English evidence
   expect(byId("campaign-open-rate").textContent).toBe("—"); // nothing sent: unknown, not 0%
   expect(byId("limits-quota").textContent).toBe("2 / 20");
-  expect(byId("inbox-item").textContent).toContain("simulated");
+  expect(byId("inbox-item").textContent).toContain("simulée");
   expect(byId("top-signals").textContent).toContain("No own website listed");
   expect(byId("geo-countries").textContent).toContain("FR");
-  expect(byId("geo-unknown").textContent).toBe("1 without a country"); // not guessed, not hidden
+  expect(byId("geo-unknown").textContent).toBe("1 sans pays"); // not guessed, not hidden
   expect(byId("geo-open-map").getAttribute("href")).toBe("/app/map");
   expect(byId("inbox-follow-up").getAttribute("href")).toBe("/app/prospects/p1");
 });
@@ -105,7 +106,7 @@ test("the dashboard suggests where to prospect and who to contact first, from th
   await show(FULL, "owner", FOCUS);
   const zone = byId("focus-zone");
   expect(zone.textContent).toContain("Lyon");
-  expect(zone.textContent).toContain("4 qualified prospects with e-mail, phone and address, 3 with a website");
+  expect(zone.textContent).toContain("4 prospects qualifiés avec e-mail, téléphone et adresse, 3 avec un site web");
   expect(zone.getAttribute("href")).toBe("/app/map?city=Lyon");
   const lead = byId("focus-lead");
   expect(lead.textContent).toContain("Chez Marcel");
@@ -116,7 +117,7 @@ test("the dashboard suggests where to prospect and who to contact first, from th
 
 test("with nothing qualifying, the focus panel says why instead of inventing a suggestion", async () => {
   await show(FULL);
-  expect(byId("focus-empty").textContent).toContain("an e-mail, a phone and an address");
+  expect(byId("focus-empty").textContent).toContain("un e-mail, un téléphone et une adresse");
   expect(byId("focus-zone")).toBeNull();
   expect(byId("focus-lead")).toBeNull();
 });

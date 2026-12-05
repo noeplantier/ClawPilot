@@ -93,7 +93,7 @@ def compute_score(results: list[SignalResult], config: ScoreConfig) -> ScoreResu
     lines: list[ScoreLine] = []
     for key in sig.ALL_SIGNALS:
         weight = config.weights.get(key, 0)
-        result = by_key.get(key) or SignalResult(key, SignalState.UNKNOWN, "Signal was not evaluated")
+        result = by_key.get(key) or SignalResult(key, SignalState.UNKNOWN, "Signal non évalué")
         points = weight if result.state is SignalState.DETECTED else 0
         lines.append(ScoreLine(key, sig.SIGNAL_LABELS[key], result.state, weight, points, result.evidence))
     total = sum(ln.points for ln in lines)

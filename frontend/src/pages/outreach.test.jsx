@@ -83,7 +83,7 @@ describe("Prospects list", () => {
     answer({ "/prospects": { items: [], total: 0 }, "/prospects/queues": QUEUES0 });
     await show(<Prospects />);
     expect(byId("empty-no-prospects")).toBeTruthy();
-    expect(text()).toContain("No prospect yet");
+    expect(text()).toContain("Aucun prospect pour l'instant");
     expect(byId("prospects-table")).toBeNull();
     expect(byId("empty-open-map")).toBeTruthy(); // the way to real prospects, not a demo
     expect(byId("empty-run-discovery")).toBeNull(); // the demo directory is off unless the server enables it
@@ -103,9 +103,9 @@ describe("Prospects list", () => {
     await show(<Prospects />);
     expect(container.querySelectorAll('[data-testid="prospect-row"]').length).toBe(2);
     expect(text()).toContain("Le Petit Bouchon");
-    expect(text()).toContain("none listed");
+    expect(text()).toContain("aucun indiqué");
     expect(text()).toContain("il-forno.example");
-    expect(text()).toContain("not scored"); // never scored is not "0"
+    expect(text()).toContain("non noté"); // never scored is not "0"
     expect(byId("prospects-total").textContent).toBe("2 prospects");
   });
 
@@ -117,19 +117,19 @@ describe("Prospects list", () => {
     await show(<Prospects />);
     expect(callsOf("/prospects")[0]).toMatchObject({ hide_empty: true });
     expect(callsOf("/prospects/queues")[0]).toMatchObject({ review_status: "pending", hide_empty: true });
-    expect(byId("prospects-empty-toggle-note").textContent).toBe("6 empty leads hidden (no e-mail, phone or website).");
+    expect(byId("prospects-empty-toggle-note").textContent).toBe("6 leads vides masqués (ni e-mail, ni téléphone, ni site web).");
     await act(async () => { byId("prospects-empty-toggle").click(); });
     await act(async () => {});
     const after = callsOf("/prospects").pop();
     expect(after.hide_empty).toBeUndefined(); // asked again without the filter
-    expect(byId("prospects-empty-toggle-note").textContent).toBe("Showing 6 empty leads (no e-mail, phone or website).");
+    expect(byId("prospects-empty-toggle-note").textContent).toBe("6 leads vides affichés (ni e-mail, ni téléphone, ni site web).");
     expect(window.localStorage.getItem("pos.ui.prospects.showEmpty")).toBe("true"); // remembered
   });
 
   it("says that every prospect is empty instead of claiming there is none", async () => {
     answer({ "/prospects": { items: [], total: 0 }, "/prospects/queues": { ...QUEUES0, empty: 3 } });
     await show(<Prospects />);
-    expect(byId("empty-all-hidden").textContent).toContain("9 prospects have no e-mail, phone or website");
+    expect(byId("empty-all-hidden").textContent).toContain("9 prospects n'ont ni e-mail, ni téléphone, ni site web");
     expect(byId("empty-no-prospects")).toBeNull();
     await act(async () => { byId("empty-show-all").click(); });
     expect(callsOf("/prospects").pop().hide_empty).toBeUndefined();
@@ -160,12 +160,12 @@ describe("Prospect detail", () => {
     await show(<ProspectDetail />, "/app/prospects/p1");
     expect(byId("detail-name").textContent).toBe("Le Petit Bouchon");
     expect(byId("breakdown-no_website").textContent).toContain("30");
-    expect(byId("breakdown-website_unreachable").textContent).toContain("Unknown");
+    expect(byId("breakdown-website_unreachable").textContent).toContain("Inconnu");
     expect(byId("breakdown-website_unreachable").textContent).not.toContain("detected 25");
     expect(byId("score-total").textContent).toBe("40");
-    expect(text()).toContain("2 of 3 weighted signals could be observed");
-    expect(text()).toContain("never subtract");
-    expect(byId("source-list").textContent).toContain("Licence note: Fictional data");
+    expect(text()).toContain("2 signaux pondérés observables sur 3");
+    expect(text()).toContain("ne retirent jamais rien");
+    expect(byId("source-list").textContent).toContain("Licence : Fictional data");
     expect(byId("history-empty")).toBeTruthy();
   });
 
@@ -174,7 +174,7 @@ describe("Prospect detail", () => {
     await show(<ProspectDetail />, "/app/prospects/p1");
     expect(byId("drafts-empty")).toBeTruthy();
     expect(byId("create-draft").disabled).toBe(true);
-    expect(byId("create-hint").textContent).toContain("Approve the prospect first");
+    expect(byId("create-hint").textContent).toContain("Approuvez d'abord le prospect");
     expect(byId("dry-run-note")).toBeTruthy();
   });
 
@@ -240,7 +240,7 @@ describe("Prospect detail", () => {
     await show(<ProspectDetail />, "/app/prospects/p1");
     expect(byId("detail-approve").disabled).toBe(true);
     expect(byId("erase-open").disabled).toBe(true);
-    expect(text()).toContain("requires owner or admin");
+    expect(text()).toContain("propriétaire ou administrateur");
   });
 });
 
@@ -248,7 +248,7 @@ describe("Review queue", () => {
   it("shows an explicit empty queue", async () => {
     answer({ "/prospects": { items: [], total: 0 } });
     await show(<ReviewQueue />);
-    expect(byId("queue-empty").textContent).toContain("The review queue is empty");
+    expect(byId("queue-empty").textContent).toContain("La file de relecture est vide");
   });
 
   it("counts the TOP lane on the server, leaves out the empty prospects and says how many", async () => {
@@ -260,8 +260,8 @@ describe("Review queue", () => {
     expect(callsOf("/prospects")[0]).toMatchObject({ review_status: "pending", hide_empty: true });
     expect(callsOf("/prospects/queues")[0]).toMatchObject({ hide_empty: true });
     expect(byId("queue-lane-top").textContent).toBe("TOP 1");
-    expect(byId("queue-lane-all").textContent).toBe("All 2");
-    expect(byId("queue-empty-toggle-note").textContent).toBe("4 empty leads hidden (no e-mail, phone or website).");
+    expect(byId("queue-lane-all").textContent).toBe("Tous 2");
+    expect(byId("queue-empty-toggle-note").textContent).toBe("4 leads vides masqués (ni e-mail, ni téléphone, ni site web).");
     expect(container.querySelector('[data-testid="heat-top"]').textContent).toBe("TOP");
     await act(async () => { byId("queue-lane-top").click(); });
     expect(byId("queue-name").textContent).toBe("Le Petit Bouchon"); // only the TOP prospect is in this lane
@@ -270,8 +270,8 @@ describe("Review queue", () => {
   it("explains an empty queue whose prospects are all hidden as empty, and shows them on request", async () => {
     answer({ "/prospects": { items: [], total: 0 }, "/prospects/queues": { ...QUEUES0, empty: 1 } });
     await show(<ReviewQueue />);
-    expect(byId("queue-empty").textContent).toContain("Every prospect waiting is empty");
-    expect(byId("queue-empty").textContent).toContain("1 prospect waiting has no e-mail, phone or website");
+    expect(byId("queue-empty").textContent).toContain("Tous les prospects en attente sont vides");
+    expect(byId("queue-empty").textContent).toContain("1 prospect en attente n'a ni e-mail, ni téléphone, ni site web");
     await act(async () => { byId("queue-empty-toggle").click(); });
     await act(async () => {});
     expect(callsOf("/prospects").pop().hide_empty).toBeUndefined();
@@ -283,8 +283,10 @@ describe("Review queue", () => {
     await show(<ReviewQueue />);
     expect(byId("queue-name").textContent).toBe("Le Petit Bouchon");
     expect(byId("score-breakdown")).toBeTruthy();
+    expect(byId("score-breakdown").textContent).toContain("Aucun site web indiqué dans annuaire"); // older English evidence, shown in French
+    expect(byId("score-breakdown").textContent).not.toContain("No website listed");
     expect(byId("queue-approve").disabled).toBe(false);
-    expect(byId("queue-position").textContent).toContain("1 of 1 pending prospect");
+    expect(byId("queue-position").textContent).toContain("1 sur 1 prospect en attente");
   });
 });
 
@@ -355,7 +357,7 @@ describe("Sending", () => {
     expect(byId("whatsapp-test-result").textContent).toContain("Accepté par Twilio");
     api.post.mockRejectedValue({ response: { status: 409, data: { detail: { code: "provider_not_configured", message: "x", retry_at: null } } } });
     await act(async () => byId("whatsapp-test-send").click());
-    expect(byId("whatsapp-test-error").textContent).toContain("Settings > Integrations");
+    expect(byId("whatsapp-test-error").textContent).toContain("Pilotage › Intégrations");
   });
 
   it("hides the WhatsApp test from a member", async () => {

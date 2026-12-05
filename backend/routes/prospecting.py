@@ -34,7 +34,9 @@ router = APIRouter(prefix="/prospecting", tags=["prospecting"])
 def _need_external_sources() -> None:
     """Overpass and the businesses' own sites are network sources: off unless FEATURE_EXTERNAL_SOURCES is set."""
     if not feature_flags.is_enabled("external_sources"):
-        raise HTTPException(status_code=409, detail="Map discovery needs FEATURE_EXTERNAL_SOURCES (off by default)")
+        raise HTTPException(
+            status_code=409, detail="La découverte sur la carte demande FEATURE_EXTERNAL_SOURCES (désactivé par défaut)"
+        )
 
 
 Category = Literal["restaurant", "cafe", "hotel", "shop", "office", "beauty", "dentist", "company"]
@@ -106,7 +108,7 @@ async def search(
         job.status = "failed"
         job.error_code = "queue_unavailable"
         await session.commit()
-        raise HTTPException(status_code=503, detail="Discovery queue unavailable")
+        raise HTTPException(status_code=503, detail="File de découverte indisponible")
     return {"job_id": str(job.id), "status": "queued", "cached": False}
 
 
@@ -125,7 +127,7 @@ async def get_job(
         )
     )
     if not job:
-        raise HTTPException(status_code=404, detail="Discovery job not found")
+        raise HTTPException(status_code=404, detail="Tâche de découverte introuvable")
     result = await session.execute(
         select(DiscoveredPlace)
         .where(
@@ -175,7 +177,7 @@ async def convert(
         .with_for_update()
     )
     if not place:
-        raise HTTPException(status_code=404, detail="Place not found")
+        raise HTTPException(status_code=404, detail="Lieu introuvable")
     if place.lead_id:
         return {"lead_id": str(place.lead_id), "created": False}
     source = await session.scalar(
@@ -275,7 +277,7 @@ async def enqueue_enrichment(
         )
     )
     if not lead:
-        raise HTTPException(status_code=404, detail="Lead not found")
+        raise HTTPException(status_code=404, detail="Lead introuvable")
     active = EnrichmentJob.status.in_(["queued", "running"])
     existing = await session.scalar(
         select(EnrichmentJob).where(
@@ -312,5 +314,5 @@ async def enqueue_enrichment(
     except Exception:
         job.status = "failed"
         await session.commit()
-        raise HTTPException(status_code=503, detail="Enrichment queue unavailable")
+        raise HTTPException(status_code=503, detail="File d'enrichissement indisponible")
     return {"job_id": str(created_id), "status": "queued", "cached": False}

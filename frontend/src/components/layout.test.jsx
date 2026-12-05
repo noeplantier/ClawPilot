@@ -31,7 +31,7 @@ const flush = () => act(async () => { await new Promise((resolve) => setTimeout(
 test("the sidebar has exactly six entries, and the account is a footer, not a seventh entry", async () => {
   await render();
   const entries = byId("sidebar").querySelectorAll('nav > ul > li > a[data-testid^="nav-"]');
-  expect([...entries].map((a) => a.textContent)).toEqual(["Vue d’ensemble", "Carte", "Leads", "Batches", "Outreach", "Pilotage"]);
+  expect([...entries].map((a) => a.textContent)).toEqual(["Vue d’ensemble", "Carte", "Leads", "Lots", "Outreach", "Pilotage"]);
   expect(byId("account").textContent).toContain("Acme");
   expect(byId("account").textContent).toContain("me@example.test");
   expect(byId("account").closest("nav")).toBeNull();

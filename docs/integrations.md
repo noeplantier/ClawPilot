@@ -71,7 +71,7 @@ Sans clé. Source réseau : demande `FEATURE_EXTERNAL_SOURCES=true` (voir `docs/
 
 <a id="sending_mode"></a>
 ### Mode d'envoi
-`FEATURE_LIVE_SENDING`, `SEND_KILL_SWITCH`, `OUTREACH_SANDBOX`, `OUTREACH_LIVE_ALLOWLIST`, `OUTREACH_LIVE_PHONES`. Dry-run par défaut ; `LIVE · SANDBOX` n'atteint que la liste
+`FEATURE_LIVE_SENDING`, `SEND_KILL_SWITCH`, `OUTREACH_SANDBOX`, `OUTREACH_LIVE_ALLOWLIST`, `OUTREACH_LIVE_PHONES`. Dry-run par défaut ; `RÉEL · BAC À SABLE` n'atteint que la liste
 autorisée ; le kill switch arrête tout. Procédure : `docs/go-live-email.md`.
 
 <a id="smtp"></a>
@@ -137,7 +137,7 @@ Les deux signatures sont `off` (« NOT NEEDED YET ») tant que leur fournisseur 
 `AI_PROVIDER` (`groq`, `gemini`, `mistral` ou `custom`, sans valeur par défaut) et `AI_API_KEY` ; `AI_MODEL` remplace le modèle par défaut ;
 `AI_BASE_URL` (https) ne sert qu'avec `custom` (Ollama local en `http://localhost`, OpenRouter, une instance à vous…). Aucun paquet à installer :
 l'appel est une requête HTTPS au format OpenAI. Tant que le fournisseur et la clé ne sont pas valides, le compositeur **refuse** (HTTP 503,
-aucun texte tout fait qui ferait semblant d'être un message) et la page affiche `OFF · NOTHING IS GENERATED` avec la raison.
+aucun texte tout fait qui ferait semblant d'être un message) et la page affiche `DÉSACTIVÉ · RIEN N'EST GÉNÉRÉ` avec la raison.
 
 - **Ce qui part chez le fournisseur** : le nom du destinataire, sa société, l'offre, l'objectif, le ton, la langue. Jamais l'adresse e-mail ni le
   téléphone. Le prompt interdit d'inventer un fait sur le destinataire. Le fournisseur est donc un sous-traitant de ces données : lisez ses

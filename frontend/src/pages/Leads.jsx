@@ -21,14 +21,16 @@ import { useAsync } from "@/lib/outreach";
 import { readPref, writePref } from "@/lib/uiPrefs";
 
 // Where a prospect from discovery (map, sources, import) stands in the human review; a CRM lead has none.
-const REVIEW_LABEL = { pending: "to review", approved: "approved", rejected: "rejected" };
+const REVIEW_LABEL = { pending: "à relire", approved: "approuvé", rejected: "rejeté" };
+const PRIORITY_LABEL = { high: "Haute", medium: "Moyenne", low: "Basse" };
+const SCORING_STATUS = { queued: "en attente", running: "en cours", succeeded: "terminé", partial: "partiel", failed: "en échec" };
 const REVIEW_CHIP = { pending: "chip-warn", approved: "chip-success", rejected: "chip-danger" };
 // The views of the CRM, drawn like the review tabs of Prospects: the list, the sales pipeline (an old « ?view=kanban » link
 // opens it too) and the one map.
 const VIEWS = [
   { key: "table", label: "CRM", Icon: Table },
   { key: "pipeline", label: "Pipeline", Icon: Kanban },
-  { key: "map", label: "Map", Icon: MapTrifold },
+  { key: "map", label: "Carte", Icon: MapTrifold },
 ];
 
 export default function Leads() {
@@ -165,15 +167,15 @@ export default function Leads() {
   };
 
   const remove = async (id) => {
-    if (!window.confirm("Delete lead?")) return;
+    if (!window.confirm("Supprimer ce lead ?")) return;
     await api.delete(`/leads/${id}`);
-    toast.success("Lead removed");
+    toast.success("Lead supprimé");
     load();
   };
 
   const enrich = async () => {
     const { data } = await api.post("/leads/enrich");
-    toast.success(`Enriched ${data.enriched} leads`);
+    toast.success(`${data.enriched} lead${data.enriched === 1 ? "" : "s"} enrichi${data.enriched === 1 ? "" : "s"}`);
     load();
   };
 
@@ -188,29 +190,29 @@ export default function Leads() {
     <div className="p-6 md:p-10 space-y-6">
       <div className="flex items-start justify-between flex-wrap gap-4">
         <div>
-          <div className="eyebrow">crm</div>
+          <div className="eyebrow">Leads › CRM</div>
           <h1 className="mt-3 text-4xl font-bold tracking-tight leading-[1.15]">Leads</h1>
           <p className="text-soft mt-1">
-            {leads.length}{lane !== "all" ? ` ${LANE_LABEL[lane].toLowerCase()}` : ""} contact{leads.length === 1 ? "" : "s"} in the CRM, hottest first.
+            {leads.length} contact{leads.length === 1 ? "" : "s"}{lane !== "all" ? ` « ${LANE_LABEL[lane]} »` : ""} dans le CRM, les plus chauds d&apos;abord.
           </p>
           <p className="text-xs mt-1 inline-flex items-center gap-2 text-brand-lilac" role="status" aria-live="polite" data-testid="leads-live">
             <span className="pos-live-dot" aria-hidden="true" />
-            {live.stale ? "Refresh failed: showing the last data. " : ""}
-            {live.updatedAt ? `Live · updated ${live.updatedAt.toLocaleTimeString()} · every ${LIVE_MS / 1000} s` : "Loading…"}
+            {live.stale ? "Actualisation impossible : dernières données affichées. " : ""}
+            {live.updatedAt ? `En direct · mis à jour à ${live.updatedAt.toLocaleTimeString("fr-FR")} · toutes les ${LIVE_MS / 1000} s` : "Chargement…"}
           </p>
         </div>
         <div className="flex gap-2 items-center flex-wrap">
-          <button onClick={() => setShowBulk(true)} className="btn-ghost" data-testid="open-bulk-import"><UploadSimple size={14} /> IMPORT A LIST</button>
-          {view !== "map" && <button onClick={enrich} className="btn-ghost" data-testid="enrich-leads-button"><Sparkle size={14} /> ENRICH</button>}
-          {view !== "map" && <button onClick={() => setShowBatch(true)} className="btn-ghost" data-testid="open-batch-send"><PaperPlaneTilt size={14} /> BATCH SEND</button>}
-          <Link to="/app/map" className="btn-ghost" data-testid="open-map-search"><MapTrifold size={14} /> FIND ON THE MAP</Link>
-          <button onClick={() => setShowCreate(true)} className="btn-primary" data-testid="add-lead-button"><Plus size={14} weight="bold" /> ADD LEAD</button>
+          <button onClick={() => setShowBulk(true)} className="btn-ghost" data-testid="open-bulk-import"><UploadSimple size={14} /> IMPORTER UNE LISTE</button>
+          {view !== "map" && <button onClick={enrich} className="btn-ghost" data-testid="enrich-leads-button"><Sparkle size={14} /> ENRICHIR</button>}
+          {view !== "map" && <button onClick={() => setShowBatch(true)} className="btn-ghost" data-testid="open-batch-send"><PaperPlaneTilt size={14} /> ENVOI GROUPÉ</button>}
+          <Link to="/app/map" className="btn-ghost" data-testid="open-map-search"><MapTrifold size={14} /> TROUVER SUR LA CARTE</Link>
+          <button onClick={() => setShowCreate(true)} className="btn-primary" data-testid="add-lead-button"><Plus size={14} weight="bold" /> AJOUTER UN LEAD</button>
         </div>
       </div>
 
       {/* The same tab bar as Prospects: one row of views, the search on the right. */}
       <div className="flex flex-wrap items-center gap-2 justify-between">
-        <div className="flex gap-1 flex-wrap" role="tablist" aria-label="Views" data-testid="leads-views">
+        <div className="flex gap-1 flex-wrap" role="tablist" aria-label="Vues" data-testid="leads-views">
           {VIEWS.map((v) => (
             <button
               key={v.key}
@@ -236,7 +238,7 @@ export default function Leads() {
         </div>
         <div className="flex items-center gap-2 px-3 py-1.5 border border-border rounded-md bg-card">
           <MagnifyingGlass size={14} className="text-faint" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, company" className="bg-transparent outline-none text-sm w-40 sm:w-56 font-mono" data-testid="leads-search" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nom, e-mail, entreprise" className="bg-transparent outline-none text-sm w-40 sm:w-56 font-mono" data-testid="leads-search" />
         </div>
       </div>
 
@@ -246,37 +248,37 @@ export default function Leads() {
           {review ? "" : " ou filtrez « Approuvés »"} pour les retrouver.
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by heat" data-testid="leads-lanes">
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrer par chaleur" data-testid="leads-lanes">
         {LANES.map((k) => [k, `${LANE_LABEL[k]} ${k === "all" ? counts.total : counts[k]}`]).map(([key, label]) => (
           <button key={key} onClick={() => setLane(key)} aria-pressed={lane === key} data-testid={`lane-${key}`}
             className={`px-3 py-1 rounded-full text-xs border transition-colors ${lane === key ? "bg-brand-violet text-white border-brand-violet" : "bg-card border-border hover:bg-white/[0.04]"}`}>
             {label}
           </button>
         ))}
-        <span className="text-xs text-soft">Heat = real information known + score; TOP = 80 or more. Hover a badge to see what is missing.</span>
+        <span className="text-xs text-soft">Chaleur = informations réelles connues + score ; TOP = 80 ou plus. Survolez un badge pour voir ce qui manque.</span>
         <EmptyToggle empty={empty} showEmpty={showEmpty} onToggle={toggleEmpty} testId="leads-empty-toggle" />
       </div>
 
       <div className="flex flex-wrap items-center gap-3" data-testid="qualification-controls">
-        <label className="text-xs flex items-center gap-2">Priority
+        <label className="text-xs flex items-center gap-2">Priorité
           <select value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value)} data-testid="priority-filter" className="border rounded px-2 py-1">
-            <option value="all">All</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+            <option value="all">Toutes</option><option value="high">Haute</option><option value="medium">Moyenne</option><option value="low">Basse</option>
           </select>
         </label>
         <button type="button" onClick={() => setFitSort((value) => !value)} aria-pressed={fitSort} data-testid="fit-sort" className="btn-ghost !py-1 !px-2">
-          {fitSort ? "FIT SCORE ↓" : "SORT BY FIT SCORE"}
+          {fitSort ? "ADÉQUATION ↓" : "TRIER PAR ADÉQUATION"}
         </button>
         <button type="button" onClick={startScoring} disabled={!selected.size || selected.size > 200 || scoringActive} className="btn-primary !py-1 !px-3" data-testid="score-selected">
-          {scoringActive ? "SCORING…" : `SCORER LA SÉLECTION${selected.size ? ` (${selected.size})` : ""}`}
+          {scoringActive ? "SCORING EN COURS…" : `SCORER LA SÉLECTION${selected.size ? ` (${selected.size})` : ""}`}
         </button>
-        {selected.size > 200 && <span className="text-xs text-red-300" role="alert">Select at most 200 leads.</span>}
+        {selected.size > 200 && <span className="text-xs text-red-300" role="alert">Sélectionnez au plus 200 leads.</span>}
       </div>
 
       {scoringError && <div role="alert" className="text-sm text-red-300" data-testid="scoring-error">{scoringError}</div>}
       {scoringJob && <section className="surface p-4 space-y-2" role="status" aria-live="polite" data-testid="scoring-job">
-        <div className="flex justify-between text-sm"><strong>{scoringJob.status === "running" ? "Scoring en cours" : scoringJob.status === "queued" ? "Scoring en attente" : `Scoring ${scoringJob.status}`}</strong>
-          <span>{scoringJob.processed_items || 0} / {scoringJob.total_items} · {scoringJob.failed_items || 0} failed</span></div>
-        <progress className="w-full" max={scoringJob.total_items || 1} value={(scoringJob.processed_items || 0) + (scoringJob.failed_items || 0)} aria-label="Scoring progress" />
+        <div className="flex justify-between text-sm"><strong>{`Scoring ${SCORING_STATUS[scoringJob.status] || scoringJob.status}`}</strong>
+          <span>{scoringJob.processed_items || 0} / {scoringJob.total_items} · {scoringJob.failed_items || 0} en échec</span></div>
+        <progress className="w-full" max={scoringJob.total_items || 1} value={(scoringJob.processed_items || 0) + (scoringJob.failed_items || 0)} aria-label="Progression du scoring" />
         {scoringJob.error && <p className="text-sm text-red-300">{scoringJob.error}</p>}
       </section>}
 
@@ -304,16 +306,16 @@ export default function Leads() {
                     checked={selected.size > 0 && selected.size === allVisible.length}
                     onChange={toggleAll}
                     className="accent-brand-violet"
-                    aria-label="Select all visible leads"
+                    aria-label="Sélectionner tous les leads visibles"
                     data-testid="leads-select-all"
                   />
                 </th>
-                <th className="p-3">Name</th>
-                <th className="p-3">Company</th>
+                <th className="p-3">Nom</th>
+                <th className="p-3">Entreprise</th>
                 <th className="p-3">Contact</th>
-                <th className="p-3">Country</th>
-                <th className="p-3">Stage</th>
-                <th className="p-3">Heat</th>
+                <th className="p-3">Pays</th>
+                <th className="p-3">Étape</th>
+                <th className="p-3">Chaleur</th>
                 <th className="p-3">Score</th>
                 <th className="p-3">Qualification</th>
                 <th className="p-3 text-right">Actions</th>
@@ -345,9 +347,9 @@ export default function Leads() {
                       <div>
                         <div className="font-medium">
                           {l.full_name}
-                          {live.fresh.has(l.id) && <span className="chip chip-cyan ml-2" data-testid="lead-new">new</span>}
+                          {live.fresh.has(l.id) && <span className="chip chip-cyan ml-2" data-testid="lead-new">nouveau</span>}
                           {l.review_status && (
-                            <Link to={`/app/prospects/${l.id}`} className={`chip ml-2 ${REVIEW_CHIP[l.review_status]}`} data-testid={`lead-review-${l.id}`} title="Open the prospect: its sources, signals and review">
+                            <Link to={`/app/prospects/${l.id}`} className={`chip ml-2 ${REVIEW_CHIP[l.review_status]}`} data-testid={`lead-review-${l.id}`} title="Ouvrir le prospect : ses sources, ses signaux et sa relecture">
                               {REVIEW_LABEL[l.review_status]}
                             </Link>
                           )}
@@ -358,8 +360,8 @@ export default function Leads() {
                   </td>
                   <td className="p-3 text-soft">{l.company}</td>
                   <td className="p-3 font-mono text-xs text-soft">
-                    <div>{l.email || <span className="text-faint">e-mail not known</span>}</div>
-                    <div>{l.phone || <span className="text-faint">phone not known</span>}</div>
+                    <div>{l.email || <span className="text-faint">e-mail inconnu</span>}</div>
+                    <div>{l.phone || <span className="text-faint">téléphone inconnu</span>}</div>
                   </td>
                   <td className="p-3 font-mono text-xs">{l.country}</td>
                   <td className="p-3" onClick={(e) => e.stopPropagation()}>
@@ -376,7 +378,7 @@ export default function Leads() {
                   <td className="p-3"><HeatBadge heat={l.heat} /></td>
                   <td className="p-3">
                     {l.heat && !l.heat.scored ? (
-                      <span className="text-xs text-faint" data-testid="lead-not-scored">not scored</span>
+                      <span className="text-xs text-faint" data-testid="lead-not-scored">non noté</span>
                     ) : (
                       <div className="flex items-center gap-2">
                         <div className="w-16 h-1 bg-white/[0.04] rounded overflow-hidden">
@@ -389,24 +391,24 @@ export default function Leads() {
                   <td className="p-3 min-w-48" data-testid={`qualification-${l.id}`}>
                     {l.enrichment_status !== "completed" ? <span className="text-xs text-amber-300">Enrichissement requis</span> : l.fit_score == null ? <span className="text-xs text-faint">Scoring requis</span> : (
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2"><span className={`chip ${l.priority === "high" ? "chip-purple" : l.priority === "medium" ? "chip-warn" : "chip-ink"}`}>{l.priority ? (l.priority === "high" ? "Priority" : l.priority[0].toUpperCase() + l.priority.slice(1)) : "Unknown"}</span><span className="font-mono text-xs">Fit {l.fit_score}</span></div>
-                        <div className="text-[10px] text-soft">Website {l.website_quality ?? "Unknown"} · Digital {l.digital_maturity ?? "Unknown"}</div>
+                        <div className="flex items-center gap-2"><span className={`chip ${l.priority === "high" ? "chip-purple" : l.priority === "medium" ? "chip-warn" : "chip-ink"}`}>{l.priority ? PRIORITY_LABEL[l.priority] || l.priority : "Inconnue"}</span><span className="font-mono text-xs">Adéquation {l.fit_score}</span></div>
+                        <div className="text-[10px] text-soft">Site {l.website_quality ?? "inconnu"} · Maturité numérique {l.digital_maturity ?? "inconnue"}</div>
                       </div>
                     )}
                   </td>
                   <td className="p-3" onClick={(e) => e.stopPropagation()}>
                     <div className="flex justify-end gap-1">
-                      <button onClick={() => writeFor(l)} className="btn-ghost !py-1 !px-2" title="AI write" aria-label={`Write to ${l.full_name} with AI`} data-testid={`ai-${l.id}`}><Sparkle size={12} /></button>
+                      <button onClick={() => writeFor(l)} className="btn-ghost !py-1 !px-2" title="Écrire avec l'IA" aria-label={`Écrire à ${l.full_name} avec l'IA`} data-testid={`ai-${l.id}`}><Sparkle size={12} /></button>
                       {l.email && <a href={`mailto:${l.email}`} className="btn-ghost !py-1 !px-2" aria-label={`E-mail ${l.full_name}`}><Envelope size={12} /></a>}
-                      {l.phone && <a href={`tel:${l.phone}`} className="btn-ghost !py-1 !px-2" aria-label={`Call ${l.full_name}`}><Phone size={12} /></a>}
-                      <button onClick={() => remove(l.id)} className="btn-danger !py-1 !px-2" aria-label={`Delete ${l.full_name}`} data-testid={`delete-lead-${l.id}`}><Trash size={12} /></button>
+                      {l.phone && <a href={`tel:${l.phone}`} className="btn-ghost !py-1 !px-2" aria-label={`Appeler ${l.full_name}`}><Phone size={12} /></a>}
+                      <button onClick={() => remove(l.id)} className="btn-danger !py-1 !px-2" aria-label={`Supprimer ${l.full_name}`} data-testid={`delete-lead-${l.id}`}><Trash size={12} /></button>
                     </div>
                   </td>
                 </tr>
               ))}
               {leads.length === 0 && (
                 <tr><td colSpan="10" className="p-10 text-center text-soft" data-testid="leads-none">
-                  {everyLead.length === 0 ? "No leads. Add your first or import." : reachable.length === 0 ? "Every lead is empty (no e-mail, phone or website): they are hidden. Show them above, or add contact details." : "No lead in this heat tier."}
+                  {everyLead.length === 0 ? "Aucun lead. Ajoutez le premier ou importez une liste." : reachable.length === 0 ? "Tous les leads sont vides (ni e-mail, ni téléphone, ni site web) : ils sont masqués. Affichez-les ci-dessus ou ajoutez des coordonnées." : "Aucun lead dans ce niveau de chaleur."}
                 </td></tr>
               )}
             </tbody>
@@ -434,7 +436,7 @@ function CreateLead({ onClose, onSaved }) {
   const u = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   const save = async () => {
-    if (!f.full_name) { toast.error("Name required"); return; }
+    if (!f.full_name) { toast.error("Le nom est obligatoire"); return; }
     setSaving(true);
     try {
       const payload = { ...f };
@@ -442,10 +444,10 @@ function CreateLead({ onClose, onSaved }) {
         payload[key] = f[key].trim() || null;
       });
       await api.post("/leads", payload);
-      toast.success("Lead added");
+      toast.success("Lead ajouté");
       onSaved();
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "Failed");
+      toast.error(e?.response?.data?.detail || "Échec de l'ajout");
     } finally { setSaving(false); }
   };
 
@@ -453,17 +455,17 @@ function CreateLead({ onClose, onSaved }) {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
       <motion.div initial={{ y: 10 }} animate={{ y: 0 }} className="surface w-full max-w-xl p-8 relative" onClick={(e) => e.stopPropagation()}>
         <button onClick={onClose} className="absolute top-4 right-4 text-soft hover:text-foreground" data-testid="close-create-lead"><X size={20} /></button>
-        <div className="mono-accent">/// new.lead</div>
-        <h2 className="text-2xl font-black tracking-tighter mt-1">Add Lead</h2>
+        <div className="mono-accent">nouveau lead</div>
+        <h2 className="text-2xl font-black tracking-tighter mt-1">Ajouter un lead</h2>
 
         <div className="grid md:grid-cols-2 gap-3 mt-6">
           {[
-            ["full_name", "Full Name", "Priya Shah"],
-            ["email", "Email", "priya@acme.io"],
-            ["phone", "Phone", "+14155550123"],
-            ["company", "Company", "Acme Labs"],
-            ["title", "Title", "VP Growth"],
-            ["country", "Country", "IN"],
+            ["full_name", "Nom complet", "Camille Martin"],
+            ["email", "E-mail", "camille@exemple.fr"],
+            ["phone", "Téléphone", "+33 6 00 00 00 00"],
+            ["company", "Entreprise", "Atelier Exemple"],
+            ["title", "Fonction", "Gérante"],
+            ["country", "Pays", "FR"],
           ].map(([k, l, p]) => (
             <div key={k} className={k === "full_name" ? "md:col-span-2" : ""}>
               <label className="mono-accent block mb-1.5">{l}</label>
@@ -473,9 +475,9 @@ function CreateLead({ onClose, onSaved }) {
         </div>
         <div className="flex gap-3 mt-6">
           <button onClick={save} disabled={saving} className="btn-primary" data-testid="save-lead-button">
-            {saving ? "SAVING..." : "ADD LEAD"}
+            {saving ? "ENREGISTREMENT…" : "AJOUTER LE LEAD"}
           </button>
-          <button onClick={onClose} className="btn-ghost">CANCEL</button>
+          <button onClick={onClose} className="btn-ghost">ANNULER</button>
         </div>
       </motion.div>
     </motion.div>

@@ -47,11 +47,11 @@ export default function CampaignDetailDrawer({ open, campaignId, onClose, onUpda
       const { data } = await api.post(`/campaigns/${campaignId}/run-step/${idx}`);
       setStepResult({ idx, ...data });
       const { level, text } = describeLaunch(data);
-      toast[level](`Step ${idx + 1}: ${text}`);
+      toast[level](`Étape ${idx + 1} : ${text}`);
       load();
       onUpdate?.();
     } catch (e) {
-      toast.error(sendErrorText(e, "Run failed"));
+      toast.error(sendErrorText(e, "L'exécution a échoué"));
     } finally {
       setRunningStep(null);
     }
@@ -103,11 +103,11 @@ export default function CampaignDetailDrawer({ open, campaignId, onClose, onUpda
             <div className="surface p-5">
               <div className="flex items-center justify-between mb-3">
                 <div>
-                  <div className="mono-accent">/// assigned.leads</div>
-                  <div className="font-display font-bold text-lg flex items-center gap-1.5"><Users size={16} /> {leads.length} assigned</div>
+                  <div className="mono-accent">/// leads de la campagne</div>
+                  <div className="font-display font-bold text-lg flex items-center gap-1.5"><Users size={16} /> {leads.length} assigné{leads.length > 1 ? "s" : ""}</div>
                 </div>
                 <button onClick={() => setShowAssign(true)} className="btn-primary !py-1.5 !px-3" data-testid="assign-leads-button">
-                  <Plus size={12} weight="bold" /> ASSIGN LEADS
+                  <Plus size={12} weight="bold" /> AJOUTER DES LEADS
                 </button>
               </div>
               {leads.length === 0 ? (
@@ -128,7 +128,7 @@ export default function CampaignDetailDrawer({ open, campaignId, onClose, onUpda
 
             {/* Steps */}
             <div>
-              <div className="mono-accent mb-2">/// automation.steps</div>
+              <div className="mono-accent mb-2">/// étapes</div>
               <div className="space-y-2">
                 {(c.steps || []).map((s, i) => (
                   <div
@@ -138,7 +138,7 @@ export default function CampaignDetailDrawer({ open, campaignId, onClose, onUpda
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="chip chip-red font-mono">step {i + 1}</span>
+                        <span className="chip chip-red font-mono">étape {i + 1}</span>
                         <span className="chip">{CHIP[s.channel]} {s.channel}</span>
                         <span className="chip font-mono">+{s.delay_hours}h</span>
                         <span className="chip font-mono">{s.language}</span>
@@ -149,7 +149,7 @@ export default function CampaignDetailDrawer({ open, campaignId, onClose, onUpda
                         className="btn-ink !py-1.5 !px-3"
                         data-testid={`run-step-${i}`}
                       >
-                        {runningStep === i ? <><CircleNotch size={12} className="spin-slow" /> RUNNING</> : <><Play size={12} weight="fill" /> RUN STEP</>}
+                        {runningStep === i ? <><CircleNotch size={12} className="spin-slow" /> EXÉCUTION…</> : <><Play size={12} weight="fill" /> EXÉCUTER L&apos;ÉTAPE</>}
                       </button>
                     </div>
                     {s.subject && <div className="mt-3 text-sm font-semibold text-foreground">{s.subject}</div>}
@@ -162,12 +162,12 @@ export default function CampaignDetailDrawer({ open, campaignId, onClose, onUpda
                       >
                         <ChartBar size={16} className="text-emerald-400 mt-0.5" />
                         <div className="text-xs font-mono flex-1">
-                          <div className="font-display font-bold text-sm text-foreground mb-1">Step executed</div>
+                          <div className="font-display font-bold text-sm text-foreground mb-1">Étape exécutée</div>
                           <div className="grid grid-cols-4 gap-2">
-                            <Mini label="sent" value={stepResult.sent} color="#10B981" />
-                            <Mini label="failed" value={stepResult.failed} color="#DC2626" />
-                            <Mini label="skipped" value={stepResult.skipped} color="#9CA3AF" />
-                            <Mini label="not attempted" value={stepResult.not_attempted || 0} color="#F59E0B" />
+                            <Mini label="acceptés" value={stepResult.sent} color="#10B981" />
+                            <Mini label="en échec" value={stepResult.failed} color="#DC2626" />
+                            <Mini label="écartés" value={stepResult.skipped} color="#9CA3AF" />
+                            <Mini label="non tentés" value={stepResult.not_attempted || 0} color="#F59E0B" />
                           </div>
                           {stepResult.blocked && <div className="mt-2 text-[11px] text-amber-300" role="alert" data-testid="step-blocked">{blockText(stepResult.blocked.code) || stepResult.blocked.message}</div>}
                         </div>
@@ -223,10 +223,10 @@ function AssignLeadsSheet({ campaign, allLeads, onClose, onSaved }) {
     setSaving(true);
     try {
       await api.post(`/campaigns/${campaign.id}/assign-leads`, { lead_ids: Array.from(selected) });
-      toast.success(`Assigned ${selected.size} leads to ${campaign.name}`);
+      toast.success(`${selected.size} lead(s) ajouté(s) à ${campaign.name}`);
       onSaved();
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "Assign failed");
+      toast.error(e?.response?.data?.detail || "L'ajout a échoué");
     } finally {
       setSaving(false);
     }
@@ -245,11 +245,11 @@ function AssignLeadsSheet({ campaign, allLeads, onClose, onSaved }) {
         data-testid="assign-leads-modal"
       >
         <button onClick={onClose} className="absolute top-3 right-3 text-soft hover:text-brand-lilac"><X size={20} /></button>
-        <div className="mono-accent">/// assign.leads</div>
-        <h3 className="text-xl font-black tracking-tighter mt-1">Add leads to campaign</h3>
+        <div className="mono-accent">/// ajouter des leads</div>
+        <h3 className="text-xl font-black tracking-tighter mt-1">Ajouter des leads à la campagne</h3>
         <input
           className="neo-input mt-4"
-          placeholder="Search..."
+          placeholder="Rechercher…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           data-testid="assign-search-input"
@@ -274,14 +274,14 @@ function AssignLeadsSheet({ campaign, allLeads, onClose, onSaved }) {
             );
           })}
           {candidates.length === 0 && (
-            <div className="py-6 text-center text-faint italic text-sm">All leads already assigned or no matches.</div>
+            <div className="py-6 text-center text-faint italic text-sm">Tous les leads sont déjà dans la campagne, ou aucun ne correspond.</div>
           )}
         </div>
         <div className="flex gap-3 mt-5">
           <button onClick={save} disabled={saving || selected.size === 0} className="btn-primary" data-testid="save-assign-button">
-            {saving ? "SAVING..." : <><Check size={14} weight="bold" /> ASSIGN {selected.size}</>}
+            {saving ? "ENREGISTREMENT…" : <><Check size={14} weight="bold" /> AJOUTER {selected.size}</>}
           </button>
-          <button onClick={onClose} className="btn-ghost">CANCEL</button>
+          <button onClick={onClose} className="btn-ghost">ANNULER</button>
         </div>
       </motion.div>
     </motion.div>

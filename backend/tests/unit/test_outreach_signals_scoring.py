@@ -73,9 +73,9 @@ def test_booking_and_mobile_detection():
     assert good[sig.NOT_MOBILE_FRIENDLY].state is SignalState.NOT_DETECTED
     bare = run(site, snapshot(html="<html><body>Bienvenue</body></html>"))
     assert bare[sig.BOOKING_PAGE_MISSING].state is SignalState.DETECTED
-    assert "homepage" in bare[sig.BOOKING_PAGE_MISSING].evidence  # states the limit of the check
+    assert "page d'accueil" in bare[sig.BOOKING_PAGE_MISSING].evidence  # states the limit of the check
     assert bare[sig.NOT_MOBILE_FRIENDLY].state is SignalState.DETECTED
-    assert "heuristic" in bare[sig.NOT_MOBILE_FRIENDLY].evidence
+    assert "heuristique" in bare[sig.NOT_MOBILE_FRIENDLY].evidence
     fixed = run(site, snapshot(html='<meta name="viewport" content="width=1024">'))
     assert fixed[sig.NOT_MOBILE_FRIENDLY].state is SignalState.DETECTED  # viewport present but not responsive
 
@@ -112,7 +112,7 @@ def test_incomplete_listing_threshold():
     assert run(one_missing)[sig.INCOMPLETE_LISTING].state is SignalState.NOT_DETECTED
     two_missing = listing(phone="1", address="a", website="https://t.example")
     assert run(two_missing)[sig.INCOMPLETE_LISTING].state is SignalState.DETECTED
-    assert "absent from this source only" in run(two_missing)[sig.INCOMPLETE_LISTING].evidence
+    assert "absent de cette source seulement" in run(two_missing)[sig.INCOMPLETE_LISTING].evidence
 
 
 # ---- score ----------------------------------------------------------------------------------------------

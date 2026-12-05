@@ -13,15 +13,15 @@ test("a network source needs a position and a country, and says so", () => {
   const out = validateDiscover(OSM, base);
   expect(out.ok).toBe(false);
   expect(out.errors.lat).toMatch(/town|position/);
-  expect(out.errors.country).toMatch(/required/);
+  expect(out.errors.country).toMatch(/obligatoire/);
 });
 
 test("rules mirror the API: coordinates together, ranges, radius cap, vertical coverage", () => {
-  expect(validateDiscover(OSM, { ...base, lat: "45", country: "fr" }).errors.lat).toMatch(/together/);
+  expect(validateDiscover(OSM, { ...base, lat: "45", country: "fr" }).errors.lat).toMatch(/vont ensemble/);
   expect(validateDiscover(OSM, { ...base, lat: "95", lon: "4", country: "FR" }).ok).toBe(false);
-  expect(validateDiscover(OSM, { ...base, lat: "45", lon: "4", country: "FR", radius_m: 20000 }).errors.radius_m).toMatch(/At most 10000/);
-  expect(validateDiscover(OSM, { ...base, vertical: "hotels", lat: "45", lon: "4", country: "FR" }).errors.vertical).toMatch(/does not cover/);
-  expect(validateDiscover(WORLD, { ...base, limit: 500 }).errors.limit).toMatch(/At most 100/);
+  expect(validateDiscover(OSM, { ...base, lat: "45", lon: "4", country: "FR", radius_m: 20000 }).errors.radius_m).toMatch(/Au plus 10000/);
+  expect(validateDiscover(OSM, { ...base, vertical: "hotels", lat: "45", lon: "4", country: "FR" }).errors.vertical).toMatch(/ne couvre pas/);
+  expect(validateDiscover(WORLD, { ...base, limit: 500 }).errors.limit).toMatch(/Au plus 100/);
 });
 
 test("a valid network request is normalised (upper-case country, numbers)", () => {
@@ -30,9 +30,9 @@ test("a valid network request is normalised (upper-case country, numbers)", () =
 });
 
 test("the summary is exact and a zero is said plainly", () => {
-  expect(resultSummary({ total: 0 })).toBe("No place found for these parameters.");
-  expect(resultSummary({ total: 1, duplicates_merged: 0, truncated: false })).toBe("1 place.");
-  expect(resultSummary({ total: 12, duplicates_merged: 2, truncated: true })).toContain("12 places, 2 duplicates merged.");
+  expect(resultSummary({ total: 0 })).toBe("Aucun lieu trouvé pour ces paramètres.");
+  expect(resultSummary({ total: 1, duplicates_merged: 0, truncated: false })).toBe("1 lieu.");
+  expect(resultSummary({ total: 12, duplicates_merged: 2, truncated: true })).toContain("12 lieux, 2 doublons fusionnés.");
 });
 
 test("only detected signals are findings; unknown stays unknown", () => {

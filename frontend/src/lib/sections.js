@@ -44,7 +44,7 @@ export const SECTIONS = [
   },
   {
     id: "batches",
-    label: "Batches",
+    label: "Lots",
     to: "/app/batches",
     icon: "Stack",
     blurb: "Lancements, progression et historique des recherches, imports et brouillons.",

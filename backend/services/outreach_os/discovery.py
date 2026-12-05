@@ -89,17 +89,17 @@ def bbox_around(lat: float, lon: float, radius_m: int) -> tuple[float, float, fl
 
 def check_params(adapter: DiscoveryAdapter, params: SourceParams) -> None:
     if params.vertical not in VERTICALS:
-        raise BadParams(f"Unknown vertical: {params.vertical}")
+        raise BadParams(f"Activité inconnue : {params.vertical}")
     if params.vertical not in adapter.verticals:
-        raise BadParams(f"{adapter.label} does not cover the vertical '{params.vertical}'")
+        raise BadParams(f"{adapter.label} ne couvre pas l'activité « {params.vertical} »")
     if not 1 <= params.limit <= MAX_LIMIT:
-        raise BadParams(f"limit must be between 1 and {MAX_LIMIT}")
+        raise BadParams(f"la limite doit être comprise entre 1 et {MAX_LIMIT}")
     if (params.lat is None) != (params.lon is None):
-        raise BadParams("lat and lon go together")
+        raise BadParams("lat et lon vont ensemble")
     if params.has_centre and not 100 <= params.radius_m <= adapter.max_radius_m:
-        raise BadParams(f"radius must be between 100 and {adapter.max_radius_m} metres for {adapter.label}")
+        raise BadParams(f"le rayon doit être compris entre 100 et {adapter.max_radius_m} mètres pour {adapter.label}")
     if adapter.kind == "network" and not params.has_centre:
-        raise BadParams(f"{adapter.label} needs a position (lat, lon) and a radius: pick a town first")
+        raise BadParams(f"{adapter.label} demande une position (lat, lon) et un rayon : choisissez d'abord une ville")
 
 
 def raw_digest(records: list[Any]) -> tuple[str, int]:

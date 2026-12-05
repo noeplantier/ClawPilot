@@ -17,7 +17,7 @@ def _ai_off(response) -> bool:
     """The AI composer is off on this server (no key or package): it refuses with 503, it never fabricates a message."""
     if response.status_code == 503:
         detail = response.json()["detail"]
-        assert detail["code"] == "ai_not_configured" and "AI composer is off" in detail["message"]
+        assert detail["code"] == "ai_not_configured" and "rédaction par IA est désactivée" in detail["message"]
         return True
     return False
 
@@ -271,7 +271,7 @@ class TestBatchEmail:
             json={"lead_ids": ["fake-id"], "body": "Test body"},
         )
         assert response.status_code == 400
-        assert "subject" in response.json()["detail"].lower()
+        assert "objet" in response.json()["detail"].lower()
         print("✓ Batch email correctly requires subject")
 
 
@@ -449,7 +449,7 @@ class TestCampaignAssignLeads:
             json={"lead_ids": ["fake-lead-id-1", "fake-lead-id-2"]},
         )
         assert response.status_code == 400
-        assert "do not belong" in response.json()["detail"].lower()
+        assert "n'appartiennent pas" in response.json()["detail"].lower()
 
         print("✓ Assign leads validates org ownership")
 
@@ -535,7 +535,7 @@ class TestCampaignRunStep:
         # Try to run step
         response = requests.post(f"{BASE_URL}/api/campaigns/{campaign_id}/run-step/0", headers=auth_headers)
         assert response.status_code == 400
-        assert "no leads" in response.json()["detail"].lower()
+        assert "aucun lead" in response.json()["detail"].lower()
 
         print("✓ Run step correctly fails when no leads assigned")
 
@@ -566,7 +566,7 @@ class TestCampaignRunStep:
         # Try to run step 5 (out of range)
         response = requests.post(f"{BASE_URL}/api/campaigns/{campaign_id}/run-step/5", headers=auth_headers)
         assert response.status_code == 400
-        assert "out of range" in response.json()["detail"].lower()
+        assert "hors limites" in response.json()["detail"].lower()
 
         print("✓ Run step correctly fails with invalid index")
 

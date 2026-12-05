@@ -32,12 +32,12 @@ def fetch_page(params: dict[str, Any]) -> dict[str, Any]:
         with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # noqa: S310 (https, fixed host)
             raw = response.read(MAX_BYTES + 1)
         if len(raw) > MAX_BYTES:
-            raise Unavailable("the registry answer is too large: narrow the area")
+            raise Unavailable("la réponse du registre est trop grande : réduisez la zone")
         data = json.loads(raw)
         if not isinstance(data, dict):
-            raise Unavailable("unexpected registry answer")
+            raise Unavailable("réponse inattendue du registre")
         return data
     except urllib.error.HTTPError as exc:
-        raise Unavailable(f"the company registry answered HTTP {exc.code}; try again in a minute")
+        raise Unavailable(f"le registre des entreprises a répondu HTTP {exc.code} ; réessayez dans une minute")
     except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
-        raise Unavailable(f"the company registry is unreachable ({type(exc).__name__})")
+        raise Unavailable(f"le registre des entreprises est injoignable ({type(exc).__name__})")

@@ -96,7 +96,7 @@ test("complete journey: discovery → review → draft → dry-run dispatch → 
 
   // 4. Human review, then an evidence-only draft, approved by a human.
   await page.getByTestId("detail-approve").click();
-  await expect(page.getByTestId("detail-status")).toContainText(/approved/i);
+  await expect(page.getByTestId("detail-status")).toContainText(/approuvé/i);
   await page.getByTestId("create-draft").click();
   await expect(page.getByTestId("draft-item")).toBeVisible();
   await expect(page.getByTestId("draft-body")).toContainText("ne plus recevoir"); // the unsubscribe notice is in the draft
@@ -128,7 +128,7 @@ test("complete journey: discovery → review → draft → dry-run dispatch → 
   await expect(page.getByTestId("kpi-sent_today-value")).toHaveText("1");
   await expect(page.getByTestId("kpi-replies-value")).toHaveText("1");
   await expect(page.getByTestId("kpi-unsubscribed-value")).toHaveText("1");
-  await expect(page.getByTestId("inbox-item").first()).toContainText("simulated");
+  await expect(page.getByTestId("inbox-item").first()).toContainText("simulée");
   await expect(page.getByTestId("limits-quota")).toHaveText("1 / 20");
 });
 
@@ -139,7 +139,7 @@ test("real sending stays closed by default: test-send and import refuse, and say
   await page.getByTestId("smtp-test-to").fill("founder@plantiers.com");
   await page.getByTestId("smtp-test-send").click();
   // 501 live_not_available, or 409 when this server has no sender identity: either way nothing was sent.
-  await expect(page.getByTestId("smtp-test-error")).toContainText(/not available|not configured|FEATURE_LIVE_SENDING|sender identity/i);
+  await expect(page.getByTestId("smtp-test-error")).toContainText(/n'est pas disponible|non configuré|n'est pas configurée|FEATURE_LIVE_SENDING/i);
   await page.goto("/app/prospects/import");
   await expect(page.getByTestId("import-disabled")).toContainText("FEATURE_PROSPECT_IMPORT");
 });
@@ -176,10 +176,10 @@ test("manual scoring selection creates and tracks a real account-scoped job", as
   const leadRow = page.locator('[data-testid^="lead-row-"]').filter({ hasText: leadName });
   await leadRow.getByRole("checkbox", { name: `Select ${leadName}` }).check();
   await page.getByTestId("score-selected").click();
-  await expect(page.getByTestId("scoring-job")).toContainText("Scoring failed");
+  await expect(page.getByTestId("scoring-job")).toContainText("Scoring en échec");
   await expect(leadRow.locator('[data-testid^="qualification-"]')).toContainText("Enrichissement requis");
   await expect(page.getByTestId("scoring-job")).toContainText("0 / 1");
-  await expect(page.getByTestId("scoring-job")).toContainText("1 failed");
+  await expect(page.getByTestId("scoring-job")).toContainText("1 en échec");
 });
 
 test("system health uses live service state and does not expose provider credentials", async ({ page }) => {
@@ -263,7 +263,7 @@ test("sources: only real sources are offered, never the demo directory, and live
   await page.getByTestId("tab-sources").click();
   await expect(page.getByTestId("sources-page")).toBeVisible();
   // The test server enables FEATURE_DEMO_DATA, yet the fictional directory is not offered: only real providers are listed.
-  await expect(page.getByText("local demo")).toHaveCount(0);
+  await expect(page.getByText("démo locale")).toHaveCount(0);
   await expect(page.getByTestId("source-world_fixture")).toHaveCount(0);
   // The server runs with the flags off: live providers are shown but disabled, with the reason.
   await expect(page.getByTestId("source-openstreetmap-off")).toContainText("FEATURE_EXTERNAL_SOURCES");
@@ -390,7 +390,7 @@ test("when the server cannot reach OpenStreetMap the failed search is explained 
     route.fulfill(route.request().method() === "POST" ? { status: 202, json: JOB("queued") } : { json: [] }));
   await page.route("**/api/map/search/j9", (route) =>
     route.fulfill({ json: ingested ? JOB("succeeded", { source: "overpass_browser", result_count: 1 }) : JOB("failed", {
-      error_code: "overpass_timeout", error: "The public OpenStreetMap servers did not answer in time. (overpass-api.de: TimeoutError)",
+      error_code: "overpass_timeout", error: "Les serveurs publics OpenStreetMap n'ont pas répondu à temps. (overpass-api.de: TimeoutError)",
       fallback: { query: "[out:json];", endpoints: ["https://overpass.test/api/interpreter"] },
     }) }));
   await page.route("https://overpass.test/**", (route) =>
@@ -400,7 +400,7 @@ test("when the server cannot reach OpenStreetMap the failed search is explained 
 
   await page.goto("/app/map");
   await page.getByTestId("map-search").click();
-  await expect(page.getByTestId("map-job-failed")).toContainText("did not answer in time");
+  await expect(page.getByTestId("map-job-failed")).toContainText("n'ont pas répondu à temps");
   await expect(page.getByTestId("map-job-failed")).toContainText("overpass_timeout"); // the cause is visible, not a blank 502
   await page.getByTestId("map-retry-browser").click();
   await expect(page.getByTestId("map-job")).toContainText("1 lieu enregistré via votre navigateur");
@@ -437,10 +437,10 @@ test("the system page reports the real database and migrations, and probes OpenS
   await page.getByTestId("health-details").locator("summary").click();
   await expect(page.getByTestId("health-database")).toHaveAttribute("data-ok", "true");
   await expect(page.getByTestId("health-migrations")).toHaveAttribute("data-ok", "true");
-  await expect(page.getByTestId("health-jobs")).toContainText("No map search in the last 24 hours");
+  await expect(page.getByTestId("health-jobs")).toContainText("Aucune recherche sur la carte ces dernières 24 heures");
   await page.getByTestId("probe-run").click();
-  await expect(page.getByTestId("probe-result")).toContainText("overpass-api.de: OSError: Network is unreachable");
-  await expect(page.getByTestId("probe-result")).toContainText("None answered");
+  await expect(page.getByTestId("probe-result")).toContainText("overpass-api.de : OSError: Network is unreachable");
+  await expect(page.getByTestId("probe-result")).toContainText("Aucun n'a répondu");
 });
 
 test("the sidebar folds and remembers it; the map has one real basemap and every panel can be closed or minimised", async ({ page }) => {
@@ -535,14 +535,14 @@ test("leads come hottest first with the real information behind the heat, and a 
   const rows = page.locator('[data-testid^="lead-row-"]');
   // "A Name Only" has no e-mail, phone or website: it is empty, so it is left out and counted; one click brings it back
   await expect(rows).toHaveCount(1);
-  await expect(page.getByTestId("leads-empty-toggle-note")).toHaveText("1 empty lead hidden (no e-mail, phone or website).");
+  await expect(page.getByTestId("leads-empty-toggle-note")).toHaveText("1 lead vide masqué (ni e-mail, ni téléphone, ni site web).");
   await expect(rows.first()).toContainText("B Rich Lead"); // the lead with the most real information is first
-  await expect(rows.first().getByTestId("heat-badge")).toHaveAttribute("title", /5 of 8 real fields known/);
-  await expect(rows.first().getByTestId("heat-badge")).toHaveAttribute("title", /Missing: website, city, category/);
-  await expect(page.getByTestId("leads-live")).toContainText("Live · updated");
+  await expect(rows.first().getByTestId("heat-badge")).toHaveAttribute("title", /5 champs réels connus sur 8/);
+  await expect(rows.first().getByTestId("heat-badge")).toHaveAttribute("title", /Manquants : site web, ville, catégorie/);
+  await expect(page.getByTestId("leads-live")).toContainText("En direct · mis à jour");
   await page.getByTestId("leads-empty-toggle").click();
   await expect(rows).toHaveCount(2);
-  await expect(rows.last()).toContainText("e-mail not known"); // an unknown is shown as unknown
+  await expect(rows.last()).toContainText("e-mail inconnu"); // an unknown is shown as unknown
 
   // filter by tier
   const cold = page.getByTestId("lane-cold");
@@ -556,7 +556,7 @@ test("leads come hottest first with the real information behind the heat, and a 
   await apiPost(page, "/leads", { full_name: "C New Arrival", email: "c@arrival.example", phone: "+33 4 78 00 00 02", company: "Arrival SAS", title: "CTO", country: "FR" });
   await page.clock.fastForward(16000);
   await expect(page.getByTestId("lead-new")).toHaveCount(1);
-  await expect(page.locator('[data-testid^="lead-row-"]', { hasText: "C New Arrival" })).toContainText("new");
+  await expect(page.locator('[data-testid^="lead-row-"]', { hasText: "C New Arrival" })).toContainText("nouveau");
   await expect(rows).toHaveCount(3);
 });
 
@@ -571,8 +571,8 @@ test("the review queue is split into heat lanes counted by the server, hottest f
   expect(all).toBeGreaterThan(2);
   await expect(page.getByTestId("queue-lane-top")).toHaveText(/^TOP \d+$/); // the TOP lane (heat 80+) is counted by the server too
   await expect(page.getByTestId("queue-empty-toggle")).toHaveCount(0); // nothing is empty here: no control without a reason
-  await expect(page.getByTestId("queue-live")).toContainText("Live · updated");
-  await expect(page.getByTestId("queue-known")).toContainText("Known:");
+  await expect(page.getByTestId("queue-live")).toContainText("En direct · mis à jour");
+  await expect(page.getByTestId("queue-known")).toContainText("Connu :");
   // the first card is the hottest one
   const hottest = await page.getByTestId("queue-name").innerText();
   const firstTier = await page.getByTestId("queue-card").getByTestId("heat-badge").getAttribute("data-tier");
@@ -607,7 +607,7 @@ test("campaign suggestions come from the real data, update on their own, and cre
   await apiPost(page, "/leads", { full_name: "Bob New", phone: "+33 4 78 00 00 03", company: "Bob SAS" });
   await page.clock.fastForward(16000); // the next refresh
   const card = page.getByTestId("suggestion").first();
-  await expect(card).toContainText("New leads still waiting for a first message");
+  await expect(card).toContainText("Nouveaux leads en attente d'un premier message");
   await expect(card.getByTestId("suggestion-new")).toBeVisible();
   await expect(card.getByTestId("suggestion-ready")).toHaveText("2 sur 2 peuvent rejoindre une campagne aujourd'hui");
   await expect(page.getByTestId("suggestions-basis")).toContainText("Calculé à partir de 0 prospects et 2 leads du CRM");
@@ -626,7 +626,7 @@ test("campaign suggestions come from the real data, update on their own, and cre
   await expect(page.getByTestId("builder-note")).toContainText("3 destinataires assignés");
   await page.getByTestId("close-campaign-builder").click();
   const draft = page.getByTestId("campaigns-group-draft").locator('[data-testid^="campaign-card-"]').first();
-  await expect(draft).toContainText("New leads still waiting for a first message");
+  await expect(draft).toContainText("Nouveaux leads en attente d'un premier message");
   await expect(draft.getByTestId("campaign-status")).toHaveText("Brouillon");
   await expect(draft.locator('[data-testid^="next-"]')).toHaveAttribute("data-action", "edit");
 });
@@ -637,7 +637,7 @@ test("suggestions for discovery prospects say why no campaign can start yet inst
   await page.goto("/app/campaigns");
   const first = page.getByTestId("suggestion").first();
   await expect(first).toBeVisible();
-  await expect(first.getByTestId("suggestion-ready")).toContainText("dry-run");
+  await expect(first.getByTestId("suggestion-ready")).toContainText("simulation");
   await expect(first.getByTestId("suggestion-create")).toBeDisabled();
   await expect(first.getByTestId("suggestion-create")).toContainText("PAS ENCORE PRÊT");
 });
@@ -646,25 +646,25 @@ test("settings lists every integration from the server, tests the database live 
   await register(page);
   await page.goto("/app/settings");
   await expect(page.getByTestId("int-database")).toHaveAttribute("data-status", "ready");
-  await expect(page.getByTestId("int-database-facts")).toContainText("latency");
+  await expect(page.getByTestId("int-database-facts")).toContainText("latence");
   // Nothing is configured on the test server: each of these says so and names the variables to set, with no field to type a secret.
-  await expect(page.getByTestId("int-ai-status")).toHaveText("OFF · NOTHING IS GENERATED");
+  await expect(page.getByTestId("int-ai-status")).toHaveText("DÉSACTIVÉ · RIEN N'EST GÉNÉRÉ");
   await expect(page.getByTestId("int-ai-needs")).toContainText("AI_API_KEY");
   await expect(page.getByTestId("int-smtp-needs")).toContainText("SMTP_PASSWORD");
-  await expect(page.getByTestId("int-sendgrid-status")).toContainText("NOTHING IS SENT");
-  await expect(page.getByTestId("int-twilio-status")).toContainText("NOTHING IS SENT");
+  await expect(page.getByTestId("int-sendgrid-status")).toContainText("RIEN NE PART");
+  await expect(page.getByTestId("int-twilio-status")).toContainText("RIEN NE PART");
   // The CI server records sends in-process (OUTREACH_TEST_SINK) and says so; a real server is in dry-run or live.
-  await expect(page.getByTestId("int-sending_mode-status")).toContainText(/DRY-RUN|TEST SINK/);
+  await expect(page.getByTestId("int-sending_mode-status")).toContainText(/SIMULATION|COLLECTEUR DE TEST/);
   await expect(page.locator("input")).toHaveCount(0);
 
   // A live test of the database: real round trip, measured.
   await page.getByTestId("int-database-test").click();
-  await expect(page.getByTestId("int-database-status")).toContainText("VERIFIED");
-  await expect(page.getByTestId("int-database-result")).toContainText("A query ran against the database.");
+  await expect(page.getByTestId("int-database-status")).toContainText("VÉRIFIÉ");
+  await expect(page.getByTestId("int-database-result")).toContainText("Une requête a été exécutée sur la base de données.");
 
   // A service that is not configured is skipped with the reason, and keeps its real status.
   await page.getByTestId("int-smtp-test").click();
-  await expect(page.getByTestId("int-smtp-result")).toContainText("are not all set");
+  await expect(page.getByTestId("int-smtp-result")).toContainText("ne sont pas tous définis");
   await expect(page.getByTestId("int-smtp")).toHaveAttribute("data-status", "missing");
 
   // The town search is called from the browser, so it is tested from the browser (stubbed here: no real network in tests).
@@ -672,7 +672,7 @@ test("settings lists every integration from the server, tests the database live 
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ nom: "Lyon" }]) }),
   );
   await page.getByTestId("int-geocoder-test").click();
-  await expect(page.getByTestId("int-geocoder-status")).toContainText("VERIFIED");
+  await expect(page.getByTestId("int-geocoder-status")).toContainText("VÉRIFIÉ");
 });
 
 test("one click on a map point adds the business to the CRM, with the attestation and exactly what the map published", async ({ page }) => {
@@ -799,7 +799,7 @@ test("the dashboard suggests the best zones and leads to contact, and a zone ope
     return route.fulfill({ json: [{ nom: "Lyon", code: "69123", centre: { type: "Point", coordinates: [4.8357, 45.764] }, population: 522000, codesPostaux: ["69001"], departement: { code: "69", nom: "Rhône" } }] });
   });
   await page.goto("/app/dashboard");
-  await expect(page.getByTestId("focus-zone")).toContainText("4 qualified prospects with e-mail, phone and address, 3 with a website");
+  await expect(page.getByTestId("focus-zone")).toContainText("4 prospects qualifiés avec e-mail, téléphone et adresse, 3 avec un site web");
   await expect(page.getByTestId("focus-lead")).toContainText("resa@marcel.example");
   await expect(page.getByTestId("focus-lead")).toHaveAttribute("href", "/app/prospects/p9");
   await page.getByTestId("focus-zone").click();
@@ -824,13 +824,13 @@ test("the TOP leads are marked and have their own lane; empty leads are hidden, 
   await page.goto("/app/leads");
   const rows = page.locator('[data-testid^="lead-row-"]');
   await expect(rows).toHaveCount(2); // the two empty leads are not listed
-  await expect(page.getByTestId("lane-all")).toHaveText("All 2");
+  await expect(page.getByTestId("lane-all")).toHaveText("Tous 2");
   await expect(page.getByTestId("lane-top")).toHaveText("TOP 1");
-  await expect(page.getByTestId("lane-hot")).toHaveText("Priority 2"); // a TOP priority also belongs to this lane
+  await expect(page.getByTestId("lane-hot")).toHaveText("Prioritaire 2"); // a TOP priority also belongs to this lane
   await expect(rows.first().getByTestId("heat-top")).toHaveText("TOP");
-  await expect(rows.first().getByTestId("heat-badge")).toHaveAttribute("title", /TOP priority \(heat 80 or more\)/);
+  await expect(rows.first().getByTestId("heat-badge")).toHaveAttribute("title", /Priorité TOP \(chaleur 80 ou plus\)/);
   await expect(rows.last().getByTestId("heat-top")).toHaveCount(0);
-  await expect(page.getByTestId("leads-empty-toggle-note")).toHaveText("2 empty leads hidden (no e-mail, phone or website).");
+  await expect(page.getByTestId("leads-empty-toggle-note")).toHaveText("2 leads vides masqués (ni e-mail, ni téléphone, ni site web).");
 
   await page.getByTestId("lane-top").click();
   await expect(rows).toHaveCount(1);
@@ -839,8 +839,8 @@ test("the TOP leads are marked and have their own lane; empty leads are hidden, 
 
   await page.getByTestId("leads-empty-toggle").click(); // show them: they come last, and say they are not scored
   await expect(rows).toHaveCount(4);
-  await expect(rows.last()).toContainText("not scored");
-  await expect(page.getByTestId("leads-empty-toggle-note")).toHaveText("Showing 2 empty leads (no e-mail, phone or website).");
+  await expect(rows.last()).toContainText("non noté");
+  await expect(page.getByTestId("leads-empty-toggle-note")).toHaveText("2 leads vides affichés (ni e-mail, ni téléphone, ni site web).");
   await page.reload(); // the choice is remembered in this browser
   await expect(rows).toHaveCount(4);
   await page.getByTestId("leads-empty-toggle").click();
@@ -857,7 +857,7 @@ test("a one-off e-mail is linked to a lead: an unknown address is explained, a l
   // not a lead: said plainly, with the way out, and nothing can be dispatched
   await page.getByTestId("compose-to").fill("stranger@elsewhere.example");
   await page.getByTestId("compose-body").fill("Hello");
-  await expect(page.getByTestId("compose-no-lead")).toContainText("not one of your leads");
+  await expect(page.getByTestId("compose-no-lead")).toContainText("n'est pas celle d'un de vos leads");
   await expect(page.getByTestId("compose-no-lead").getByRole("link")).toHaveAttribute("href", "/app/leads");
   await expect(page.getByTestId("send-message-button")).toBeDisabled();
 
@@ -865,7 +865,7 @@ test("a one-off e-mail is linked to a lead: an unknown address is explained, a l
   await page.getByTestId("compose-to").fill("marcel");
   await page.getByTestId("compose-suggest-0").click();
   await expect(page.getByTestId("compose-to")).toHaveValue("contact@chez-marcel.example");
-  await expect(page.getByTestId("compose-lead")).toContainText("Linked to Chez Marcel");
+  await expect(page.getByTestId("compose-lead")).toContainText("Lié à Chez Marcel");
   await page.getByTestId("compose-subject").fill("Bonjour");
   let sent = null;
   await page.route("**/api/messages/email", (route) => { sent = route.request().postDataJSON(); return route.continue(); });

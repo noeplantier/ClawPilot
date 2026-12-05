@@ -73,10 +73,10 @@ async def update_task(
 ):
     upd = {k: v for k, v in payload.model_dump().items() if v is not None}
     if not upd:
-        raise HTTPException(status_code=400, detail="No fields")
+        raise HTTPException(status_code=400, detail="Aucun champ à modifier")
     task = await tasks_repo.update_task(session, uuid.UUID(user["org_id"]), task_id, upd)
     if not task:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail="Introuvable")
     return _to_schema(task)
 
 
@@ -88,5 +88,5 @@ async def delete_task(
 ):
     ok = await tasks_repo.delete_task(session, uuid.UUID(user["org_id"]), task_id)
     if not ok:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail="Introuvable")
     return {"ok": True}

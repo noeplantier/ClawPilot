@@ -54,7 +54,7 @@ def test_discovery_prospects_make_counted_suggestions_that_say_what_blocks_a_cam
         assert i["eligible"] == 0 and i["blocked_reason"]  # dry-run: discovery prospects cannot join a campaign yet
     first = body["items"][0]
     refused = requests.post(f"{API}/campaigns/suggestions/{first['id']}/create", headers=h)
-    assert refused.status_code == 409 and "dry-run" in refused.json()["detail"]  # nothing to put in a campaign
+    assert refused.status_code == 409 and "simulation" in refused.json()["detail"]  # nothing to put in a campaign
     assert requests.get(f"{API}/campaigns", headers=h).json() == []  # and no empty campaign was left behind
 
 
@@ -71,7 +71,7 @@ def test_new_crm_leads_with_a_contact_become_a_suggestion_that_creates_a_draft_a
     done = requests.post(f"{API}/campaigns/suggestions/{group['id']}/create", headers=h)
     assert done.status_code == 200, done.text
     out = done.json()
-    assert out["assigned"] == 2 and out["left_out"] == 0 and "nothing is sent" in out["note"]
+    assert out["assigned"] == 2 and out["left_out"] == 0 and "rien n'est envoyé" in out["note"]
     campaign = requests.get(f"{API}/campaigns/{out['campaign_id']}", headers=h).json()
     assert campaign["status"] == "draft" and campaign["steps"] == [] and campaign["sent"] == 0
     assert set(campaign["lead_ids"]) == {a["id"], b["id"]}

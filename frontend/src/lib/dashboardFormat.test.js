@@ -54,16 +54,16 @@ test("series helpers", () => {
   expect(seriesHasData(empty)).toBe(false);
   const some = [{ date: "2026-10-01", sent: 2, replied: 1 }, { date: "2026-10-02", sent: 0, replied: 0 }];
   expect(seriesHasData(some)).toBe(true);
-  expect(seriesSummary(some)).toBe("2 messages sent and 1 reply over the last 2 days (UTC)");
+  expect(seriesSummary(some)).toBe("2 messages envoyés et 1 réponse sur les 2 derniers jours (UTC)");
   expect(shortDay("2026-10-03")).toBe("03/10");
 });
 
 test("relative time", () => {
   const now = new Date("2026-10-03T12:00:00Z");
-  expect(ago("2026-10-03T11:59:40Z", now)).toBe("just now");
-  expect(ago("2026-10-03T11:30:00Z", now)).toBe("30 min ago");
-  expect(ago("2026-10-03T09:00:00Z", now)).toBe("3 h ago");
-  expect(ago("2026-10-01T12:00:00Z", now)).toBe("2 d ago");
+  expect(ago("2026-10-03T11:59:40Z", now)).toBe("à l'instant");
+  expect(ago("2026-10-03T11:30:00Z", now)).toBe("il y a 30 min");
+  expect(ago("2026-10-03T09:00:00Z", now)).toBe("il y a 3 h");
+  expect(ago("2026-10-01T12:00:00Z", now)).toBe("il y a 2 j");
 });
 
 describe("chartGeometry", () => {

@@ -3,7 +3,7 @@ import { formatDateTime } from "@/lib/outreachFormat";
 // Provenance: where every piece of data came from, when, and under what licence note.
 export default function SourceList({ sources }) {
   if (!sources || sources.length === 0) {
-    return <p className="text-sm text-soft">No source is recorded (this can happen after an erasure).</p>;
+    return <p className="text-sm text-soft">Aucune source enregistrée (cela arrive après un effacement).</p>;
   }
   return (
     <ul className="space-y-3" data-testid="source-list">
@@ -13,14 +13,14 @@ export default function SourceList({ sources }) {
           <li key={s.id} className="border border-border rounded-md p-3 bg-card" data-testid="source-item">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span className="font-display font-semibold text-sm">{s.source_name}</span>
-              <span className="mono-accent">listing {s.external_id}</span>
-              <span className="mono-accent text-faint">fetched {formatDateTime(s.fetched_at)}</span>
+              <span className="mono-accent">fiche {s.external_id}</span>
+              <span className="mono-accent text-faint">lue le {formatDateTime(s.fetched_at)}</span>
             </div>
             <p className="font-mono text-xs text-soft mt-1 break-all">{s.source_url}</p>
-            <p className="text-xs text-soft mt-1">Licence note: {s.license_note}</p>
+            <p className="text-xs text-soft mt-1">Licence : {s.license_note}</p>
             {fields.length > 0 && (
               <details className="mt-2">
-                <summary className="mono-accent cursor-pointer">data as published ({fields.length} fields)</summary>
+                <summary className="mono-accent cursor-pointer">données telles que publiées ({fields.length} champ{fields.length === 1 ? "" : "s"})</summary>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 mt-2 text-xs">
                   {fields.map(([k, v]) => (
                     <div key={k} className="contents">

@@ -18,7 +18,7 @@ export default function DraftJobStatus({ prospectId }) {
       </div>
       {j.error && <p className="text-soft">{j.error}</p>}
       {j.status === "offer_required" && (
-        <p><Link to="/app/settings/offer" className="underline text-brand-lilac">Describe your offer</Link> to get this draft.</p>
+        <p><Link to="/app/settings/offer" className="underline text-brand-lilac">Décrivez votre offre</Link> pour obtenir ce brouillon.</p>
       )}
     </div>
   );

@@ -95,10 +95,10 @@ def _rows_from_csv(content: str) -> tuple[list[dict[str, object]], list[str]]:
     delimiter = ";" if sample.count(";") > sample.count(",") else ","
     reader = csv.DictReader(io.StringIO(content), delimiter=delimiter)
     if not reader.fieldnames:
-        raise ImportRejected("the file has no header row")
+        raise ImportRejected("le fichier n'a pas de ligne d'en-tête")
     mapping = {name: ALIASES.get(_fold(name)) for name in reader.fieldnames if name is not None}
     if "name" not in mapping.values():
-        raise ImportRejected("no name column (accepted: name, nom, company, entreprise, raison_sociale)")
+        raise ImportRejected("aucune colonne de nom (acceptées : name, nom, company, entreprise, raison_sociale)")
     ignored = [name for name, target in mapping.items() if target is None]
     rows = []
     for raw in reader:
@@ -110,11 +110,11 @@ def _rows_from_json(content: str) -> tuple[list[dict[str, object]], list[str]]:
     try:
         data = json.loads(content)
     except json.JSONDecodeError as exc:
-        raise ImportRejected(f"invalid JSON: {exc.msg} (line {exc.lineno})") from exc
+        raise ImportRejected(f"JSON invalide : {exc.msg} (ligne {exc.lineno})") from exc
     if isinstance(data, dict):
         data = data.get("items") or data.get("prospects") or data.get("rows")
     if not isinstance(data, list) or not all(isinstance(item, dict) for item in data):
-        raise ImportRejected("expected a JSON array of objects (or an object with an `items` array)")
+        raise ImportRejected("un tableau JSON d'objets est attendu (ou un objet avec un tableau `items`)")
     ignored: list[str] = []
     rows = []
     for item in data:
@@ -134,11 +134,11 @@ def _website(value: str | None) -> tuple[str | None, str | None]:
     if not value:
         return None, None
     if _SCHEME.match(value) and urlparse(value).scheme not in ("http", "https"):
-        return None, "website must start with http:// or https://"
+        return None, "le site web doit commencer par http:// ou https://"
     return (
         (value, None)
         if normalize_domain(value) and "." in (normalize_domain(value) or "")
-        else (None, "unreadable website")
+        else (None, "site web illisible")
     )
 
 
@@ -150,14 +150,14 @@ def _stable_id(row: dict[str, object]) -> str:
 def parse_import(content: str, fmt: str, *, source_name: str, default_source_url: str) -> ParsedImport:
     """Parse and validate. Raises `ImportRejected` for a file that cannot be used at all; bad rows become `errors`."""
     if fmt not in FORMATS:
-        raise ImportRejected(f"unknown format '{fmt}' (csv or json)")
+        raise ImportRejected(f"format inconnu « {fmt} » (csv ou json)")
     raw_bytes = content.encode("utf-8")
     if len(raw_bytes) > MAX_BYTES:
-        raise ImportRejected(f"file too large ({len(raw_bytes)} bytes, maximum {MAX_BYTES})")
+        raise ImportRejected(f"fichier trop volumineux ({len(raw_bytes)} octets, maximum {MAX_BYTES})")
     content = content.lstrip("﻿")
     rows, ignored = _rows_from_csv(content) if fmt == "csv" else _rows_from_json(content)
     if len(rows) > MAX_ROWS:
-        raise ImportRejected(f"too many rows ({len(rows)}, maximum {MAX_ROWS} per import)")
+        raise ImportRejected(f"trop de lignes ({len(rows)}, maximum {MAX_ROWS} par import)")
 
     out = ParsedImport(
         ignored_columns=ignored, rows_total=len(rows), content_sha256=hashlib.sha256(raw_bytes).hexdigest()
@@ -166,15 +166,15 @@ def parse_import(content: str, fmt: str, *, source_name: str, default_source_url
         fields = {k: _clean(v, MAX_LONG_FIELD if k in LONG_FIELDS else MAX_FIELD) for k, v in row.items()}
         name = fields.get("name")
         if not name:
-            out.errors.append(RowError(number, "missing name"))
+            out.errors.append(RowError(number, "nom manquant"))
             continue
         problem = None
         email = fields.get("email")
         if email and normalize_email(email) is None:
-            problem = "invalid e-mail address"
+            problem = "adresse e-mail invalide"
         phone = fields.get("phone")
         if phone and normalize_phone(phone) is None:
-            problem = problem or "unreadable phone number (use +CC… or a French 0X… number)"
+            problem = problem or "numéro de téléphone illisible (utilisez +CC… ou un numéro français 0X…)"
         website, website_error = _website(fields.get("website"))
         problem = problem or website_error
         updated: date | None = None
@@ -182,7 +182,7 @@ def parse_import(content: str, fmt: str, *, source_name: str, default_source_url
             try:
                 updated = date.fromisoformat(str(fields["last_updated"]))
             except ValueError:
-                problem = problem or "last_updated must be YYYY-MM-DD"
+                problem = problem or "last_updated doit être au format AAAA-MM-JJ"
         lat, lon, geo_error = _position(fields.get("lat"), fields.get("lon"))
         problem = problem or geo_error
         if problem:

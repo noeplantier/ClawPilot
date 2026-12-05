@@ -43,9 +43,9 @@ describe("small formatters", () => {
   it("formatRetry words the wait relative to now", () => {
     expect(formatRetry(null, NOW)).toBeNull();
     expect(formatRetry("garbage", NOW)).toBeNull();
-    expect(formatRetry("2026-06-01T14:30:00Z", NOW)).toMatch(/^in 30 min/);
-    expect(formatRetry("2026-06-01T20:00:00Z", NOW)).toMatch(/^in 6 h/);
-    expect(formatRetry("2026-06-01T13:00:00Z", NOW)).toMatch(/^now/);
+    expect(formatRetry("2026-06-01T14:30:00Z", NOW)).toMatch(/^dans 30 min/);
+    expect(formatRetry("2026-06-01T20:00:00Z", NOW)).toMatch(/^dans 6 h/);
+    expect(formatRetry("2026-06-01T13:00:00Z", NOW)).toMatch(/^maintenant/);
   });
   it("detailSummary keeps scalars only", () => {
     expect(detailSummary({ from: "pending", to: "approved", nested: { a: 1 }, empty: "", none: null })).toBe("from: pending · to: approved");
@@ -55,7 +55,7 @@ describe("small formatters", () => {
 
 describe("describeApiError", () => {
   it("reports an unreachable server", () => {
-    expect(describeApiError(new Error("Network Error"), NOW)).toMatch(/Cannot reach the server/);
+    expect(describeApiError(new Error("Network Error"), NOW)).toMatch(/Le serveur est injoignable/);
   });
   it("passes string details through", () => {
     expect(describeApiError(axiosError(409, "Prospect must be approved before a draft is prepared"), NOW)).toBe(
@@ -64,15 +64,15 @@ describe("describeApiError", () => {
   });
   it("explains a coded refusal and when to retry", () => {
     const msg = describeApiError(axiosError(429, { code: "limit_delay", message: "m", retry_at: "2026-06-01T14:10:00Z" }), NOW);
-    expect(msg).toMatch(/minimum delay/i);
-    expect(msg).toMatch(/try again in 10 min/);
+    expect(msg).toMatch(/délai minimum/i);
+    expect(msg).toMatch(/réessayer dans 10 min/);
   });
   it("falls back to the server message for an unknown code", () => {
     expect(describeApiError(axiosError(409, { code: "brand_new", message: "Something specific" }), NOW)).toBe("Something specific");
   });
   it("joins FastAPI validation errors", () => {
     const msg = describeApiError(axiosError(422, [{ loc: ["body", "max_per_day"], msg: "must be >= 0" }]), NOW);
-    expect(msg).toBe("max_per_day: must be >= 0");
+    expect(msg).toBe("max_per_day : must be >= 0");
   });
   it("has a message for every refusal code the backend can return", () => {
     ["kill_switch", "paused", "limit_daily", "limit_hourly", "limit_delay", "suppressed", "opted_out", "draft_not_approved",
@@ -82,8 +82,8 @@ describe("describeApiError", () => {
 
 describe("timeline", () => {
   it("labels audit actions and falls back to the raw action", () => {
-    expect(auditLabel("prospect.approved")).toBe("Approved by a reviewer");
-    expect(auditLabel("dispatch.blocked", { code: "paused" })).toBe("Dispatch refused: paused");
+    expect(auditLabel("prospect.approved")).toBe("Approuvé à la relecture");
+    expect(auditLabel("dispatch.blocked", { code: "paused" })).toBe("Envoi refusé : paused");
     expect(auditLabel("something.new")).toBe("something.new");
   });
   it("merges audit and message events newest first and names the actor without exposing ids", () => {
@@ -95,9 +95,22 @@ describe("timeline", () => {
     const messages = [{ events: [{ id: "e1", event_type: "replied", detail: { excerpt: "hi" }, created_at: "2026-06-01T11:00:00Z" }] }];
     const items = mergeTimeline(audit, messages, "u1");
     expect(items.map((i) => i.key)).toEqual(["a-2", "m-e1", "a-1", "a-3"]);
-    expect(items[2].actor).toBe("you");
-    expect(items[3].actor).toBe("another user");
-    expect(items[0].actor).toBe("system");
+    expect(items[2].actor).toBe("vous");
+    expect(items[3].actor).toBe("un autre utilisateur");
+    expect(items[0].actor).toBe("système");
+  });
+  it("says whether a send was a test or real, from the server's dry_run, and never calls a real send simulated", () => {
+    expect(auditLabel("message.dispatched", { dry_run: true })).toBe("Envoi d'essai (aucun message réel)");
+    expect(auditLabel("message.dispatched", { dry_run: false })).toBe("Message envoyé (accepté par le fournisseur)");
+    expect(auditLabel("message.dispatched", {})).toBe("Message envoyé"); // not said: nothing assumed
+    const at = "2026-06-01T10:00:00Z";
+    const real = mergeTimeline([], [{ dry_run: false, events: [{ id: "r", event_type: "sent", detail: {}, created_at: at }] }], "u1")[0];
+    expect(real.label).toBe("Accepté par le fournisseur (pas une preuve de réception)");
+    expect(real.actor).toBe("fournisseur d'envoi");
+    expect(real.label + real.actor).not.toMatch(/simul|essai|livr/);
+    const test = mergeTimeline([], [{ dry_run: true, events: [{ id: "t", event_type: "replied", detail: {}, created_at: at }] }], "u1")[0];
+    expect(test.label).toBe("Réponse reçue");
+    expect(test.actor).toBe("essai (simulé)");
   });
   it("copes with missing inputs", () => {
     expect(mergeTimeline(undefined, undefined, "u1")).toEqual([]);
@@ -133,9 +146,9 @@ describe("describeTestSend", () => {
   it("tells a failure from an unknown outcome", () => {
     expect(describeTestSend({ status: "failed", error: "authentication failed (535)", adapter: "smtp" })).toEqual({
       tone: "danger",
-      text: "Non envoyé : authentication failed (535)",
+      text: "Non envoyé : Le fournisseur d'envoi a refusé la clé ou l'expéditeur : vérifiez la clé d'API sur le serveur et le domaine de l'expéditeur. (authentication failed (535))",
     });
-    expect(describeTestSend({ status: "failed", adapter: "resend" }).text).toBe("Non envoyé : Resend a refusé le message");
+    expect(describeTestSend({ status: "failed", adapter: "resend" }).text).toBe("Non envoyé : Resend a refusé le message.");
     const unknown = describeTestSend({ status: "unknown", error: "connection lost while sending" });
     expect(unknown.tone).toBe("warn");
     expect(unknown.text).toMatch(/rien n'est renvoyé automatiquement/);
@@ -171,7 +184,7 @@ describe("describeWhatsappTest", () => {
 describe("refusals that replace the old pretend sends", () => {
   const refused = (code, message = "server text") => ({ response: { status: 409, data: { detail: { code, message, retry_at: null } } } });
   test("no provider configured is explained, with where to fix it", () => {
-    expect(describeApiError(refused("provider_not_configured"))).toContain("Settings > Integrations");
+    expect(describeApiError(refused("provider_not_configured"))).toContain("Pilotage › Intégrations");
   });
   test("a sandbox refusal names both allowlists", () => {
     const text = describeApiError(refused("sandbox_recipient"));
@@ -179,7 +192,7 @@ describe("refusals that replace the old pretend sends", () => {
     expect(text).toContain("OUTREACH_LIVE_PHONES");
   });
   test("the AI composer being off is a refusal, not a canned text", () => {
-    expect(describeApiError(refused("ai_not_configured"))).toContain("AI composer is off");
+    expect(describeApiError(refused("ai_not_configured"))).toContain("Le composer IA est désactivé");
   });
 });
 
@@ -209,5 +222,27 @@ describe("why a message was refused, in plain French", () => {
     expect(failureText("Resend could not be reached")).toMatch(/rien n'est parti/);
     expect(failureText("something new")).toMatch(/détail technique/);
     expect(failureText(null)).toBeNull();
+  });
+  test("a sandbox refusal names the sandbox, not the recipient's address", () => {
+    expect(failureText("recipient is not on the sandbox allowlist")).toMatch(/^Le bac à sable est actif/);
+  });
+  test("an unknown outcome is never called a refusal, and says nothing is re-sent", () => {
+    for (const error of [
+      "connection lost while sending (SMTPServerDisconnected): outcome unknown",
+      "the connection to Resend was lost while sending",
+      "Brevo did not answer in time after the message was sent",
+    ]) {
+      expect(failureText(error)).toMatch(/^Issue inconnue : le message a pu partir/);
+    }
+  });
+  test("the kill switch, the sender, the plan, a provider outage, TLS and a missing channel each get their own words", () => {
+    expect(failureText("sending halted by the kill switch")).toMatch(/arrêt d'urgence est actif/);
+    expect(failureText("the sender address (OUTREACH_SENDER_*) is not valid")).toMatch(/adresse de l'expéditeur/);
+    expect(failureText("the server refused the sender (553): no")).toMatch(/adresse de l'expéditeur/);
+    expect(failureText("Brevo refused the message (HTTP 402): the plan or its daily quota does not allow it")).toMatch(/quota quotidien/);
+    expect(failureText("Resend is failing on its side (HTTP 503): nothing was resent")).toMatch(/en panne de son côté/);
+    expect(failureText("TLS error: certificate not trusted or host name mismatch")).toMatch(/^Erreur TLS/);
+    expect(failureText("No e-mail provider is configured: set RESEND_API_KEY …")).toMatch(/Aucun canal d'envoi/);
+    expect(failureText("Aucun fournisseur d'e-mail n'est configuré : …")).toMatch(/Aucun canal d'envoi/);
   });
 });
