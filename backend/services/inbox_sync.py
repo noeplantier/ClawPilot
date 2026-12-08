@@ -153,7 +153,7 @@ async def _apply(session: AsyncSession, item: InboundItem, message: OutboundMess
         result.bounces += 1
         action = "message.bounced"
     else:
-        if message.status == "sent":
+        if message.status in ("sent", "delivered"):
             message.status = "replied"
         same_sender = item.sender is not None and item.sender == (message.to_email or "").lower()
         await outbound_repo.add_event(

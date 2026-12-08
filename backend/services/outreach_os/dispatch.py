@@ -86,6 +86,7 @@ async def dispatch_draft(
     user_id: Optional[uuid.UUID],
     idempotency_key: Optional[str] = None,
     live_adapter: Optional[channels.ChannelAdapter] = None,
+    dry_run_outcome: Optional[str] = None,
 ) -> tuple[OutboundMessage, bool]:
     """Returns (message, newly_created). Raises `DispatchBlocked` when the attempt must not go through.
 
@@ -120,7 +121,10 @@ async def dispatch_draft(
 
     try:
         adapter = channels.select_adapter(
-            CHANNEL, live_sending_enabled=not feature_flags.dry_run(), live_adapter=live_adapter
+            CHANNEL,
+            live_sending_enabled=not feature_flags.dry_run(),
+            live_adapter=live_adapter,
+            dry_run_outcome=dry_run_outcome,
         )
     except channels.LiveSendingNotAvailable as exc:
         raise DispatchBlocked("live_not_available", str(exc))
@@ -169,7 +173,14 @@ async def dispatch_draft(
         logger.error("adapter %s raised %s", adapter.name, type(exc).__name__)
         result = channels.SendResult("unknown", None, f"adapter error ({type(exc).__name__}): outcome unknown", False)
 
-    detail = {"adapter": adapter.name, "dry_run": adapter.dry_run, "list_unsubscribe": True, "error": result.error}
+    detail = {
+        "adapter": adapter.name,
+        "dry_run": adapter.dry_run,
+        "simulated": adapter.dry_run,
+        "simulated_outcome": getattr(adapter, "outcome", None),
+        "list_unsubscribe": True,
+        "error": result.error,
+    }
     if result.status == "unknown":  # keep `sending`: no retry, a human checks the mailbox
         message.error = result.error
         await audit_repo.log(
@@ -216,7 +227,7 @@ async def simulate_event(
     text: Optional[str],
     user_id: Optional[uuid.UUID],
 ) -> OutboundMessage:
-    """Dry-run stand-in for the provider webhook: a hard bounce or a reply. Same effects a real one would have."""
+    """Dry-run stand-in for provider webhooks. Events are persisted as simulated and never enter real-delivery KPIs."""
     if not message.dry_run:
         raise DispatchBlocked("not_simulated", "Only dry-run messages can be simulated")
     if message.status == "bounced":
@@ -224,12 +235,33 @@ async def simulate_event(
     if message.status in ("failed", "sending"):
         raise DispatchBlocked("not_delivered", "Ce message n'a jamais été envoyé")
 
-    if event == "bounced":
+    if event == "delivered":
+        if message.status == "delivered":
+            return message  # delivery callbacks are idempotent
+        if message.status != "sent":
+            raise DispatchBlocked("invalid_transition", f"Cannot mark a '{message.status}' message delivered")
+        message.status = "delivered"
+        await outbound_repo.add_event(session, account_id, message.id, "delivered", {"simulated": True})
+    elif event == "delivery_delayed":
+        if message.status != "sent":
+            raise DispatchBlocked("invalid_transition", f"Cannot delay a '{message.status}' message")
+        await outbound_repo.add_event(session, account_id, message.id, "delivery_delayed", {"simulated": True})
+    elif event == "failed":
+        if message.status != "sent":
+            raise DispatchBlocked("invalid_transition", f"Cannot fail a '{message.status}' message")
+        message.status = "failed"
+        message.error = "simulated provider delivery failure"
+        await outbound_repo.add_event(session, account_id, message.id, "failed", {"simulated": True})
+    elif event == "bounced":
+        if message.status not in ("sent", "delivered"):
+            raise DispatchBlocked("invalid_transition", f"Cannot bounce a '{message.status}' message")
         message.status = "bounced"
         await outbound_repo.add_event(session, account_id, message.id, "bounced", {"kind": "hard", "simulated": True})
         if message.to_email:  # a hard bounce means the address is dead: never write to it again
             await suppression_repo.add(session, account_id, "email", message.to_email, reason="bounce")
-    else:
+    elif event == "replied":
+        if message.status not in ("sent", "delivered", "replied"):
+            raise DispatchBlocked("invalid_transition", f"Cannot reply to a '{message.status}' message")
         message.status = "replied"
         excerpt = (text or "")[:REPLY_EXCERPT_CHARS]
         await outbound_repo.add_event(

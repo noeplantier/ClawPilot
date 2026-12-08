@@ -1,19 +1,20 @@
-// The six main sections of the application, and the screens each one holds. Pure: no React, no network.
+// The five primary sections of the application, and the screens each one holds. Pure: no React, no network.
 //
-// The sidebar shows exactly these six entries. The one you are in lists its screens right under it (there is no top bar any
+// The sidebar shows exactly these five entries. The one you are in lists its screens right under it (there is no top bar any
 // more): navigation inside a section, not a seventh, eighth… entry. The go-to palette (Ctrl+K) lists every screen of every
 // section too. Every screen that exists belongs to one section; the tests check that none is left out, and every old path
 // keeps working.
 export const SECTIONS = [
   {
     id: "overview",
-    label: "Vue d’ensemble",
+    label: "Command Center",
     to: "/app/dashboard",
     icon: "SquaresFour",
-    blurb: "Chiffres utiles, opportunités, alertes et activité récente.",
+    blurb: "KPI en temps réel, alertes, activité et santé du système.",
     tabs: [
-      { to: "/app/dashboard", label: "Résumé", testId: "tab-dashboard" },
+      { to: "/app/dashboard", label: "Vue d'ensemble", testId: "tab-dashboard" },
       { to: "/app/analytics", label: "Analytics", testId: "tab-analytics" },
+      { to: "/app/system", label: "Opérations", testId: "tab-system" },
     ],
   },
   {
@@ -25,21 +26,10 @@ export const SECTIONS = [
     blurb: "Prospection : carte (recherche, filtres, aperçus reliés au CRM), sources et import.",
     tabs: [
       { to: "/app/map", label: "Carte", testId: "tab-map" },
-      { to: "/app/sources", label: "Sources", testId: "tab-sources" },
-      { to: "/app/prospects/import", label: "Importer une liste", testId: "tab-import" },
-    ],
-  },
-  {
-    id: "leads",
-    label: "Leads",
-    to: "/app/leads",
-    icon: "Users",
-    blurb: "CRM (avec l'étape de chaque lead), prospects, et la file « À traiter » (à vérifier, à enrichir).",
-    tabs: [
-      { to: "/app/leads", label: "CRM", testId: "tab-crm" },
       { to: "/app/prospects", label: "Prospects", testId: "tab-prospects" },
-      // « À vérifier » et « À enrichir » sont une seule page (deux onglets) : une seule entrée, les deux chemins y mènent.
+      { to: "/app/leads", label: "CRM", testId: "tab-crm" },
       { to: "/app/prospects/review", label: "À traiter", testId: "tab-review", also: [{ to: "/app/prospects/to-enrich", label: "À enrichir" }] },
+      { to: "/app/sources", label: "Sources", testId: "tab-sources", also: [{ to: "/app/prospects/import", label: "Importer une liste" }] },
     ],
   },
   {
@@ -52,30 +42,37 @@ export const SECTIONS = [
   },
   {
     id: "outreach",
-    label: "Outreach",
+    label: "AI Outreach",
     to: "/app/drafts",
     icon: "PaperPlaneTilt",
-    blurb: "Brouillons IA, campagnes (par zone, individuelle, séquences), boîte de réception et offres, canaux.",
+    blurb: "Brouillons IA, campagnes, envois e-mail/WhatsApp et réponses.",
     tabs: [
       { to: "/app/drafts", label: "Brouillons IA", testId: "tab-drafts" },
-      // Zone, individuelle, séquences : une seule page « Campagnes » (trois onglets et les graphiques en direct).
       { to: "/app/campaigns", label: "Campagnes", testId: "tab-campaigns", also: [{ to: "/app/journey", label: "Campagne par zone" }, { to: "/app/launch", label: "Campagne individuelle" }] },
-      // The offers are step 1 of the batch dispatch, opened from the inbox: their page is part of it.
       { to: "/app/messages", label: "Boîte de réception", testId: "tab-messages", also: [{ to: "/app/settings/offer", label: "Offres" }], keywords: ["offre", "envoi par lots"] },
       { to: "/app/sending", label: "Canaux", testId: "tab-sending" },
+      { to: "/app/batches", label: "Historique", testId: "tab-batches" },
+    ],
+  },
+  {
+    id: "automation",
+    label: "Automations",
+    to: "/app/automation-max",
+    icon: "Lightning",
+    blurb: "Mandat autonome, agents et exécution contrôlée.",
+    tabs: [
+      { to: "/app/automation-max", label: "Automatisation max", testId: "tab-automation-max", keywords: ["Automatisation max"] },
+      { to: "/app/agents", label: "Agents", testId: "tab-agents" },
     ],
   },
   {
     id: "control",
-    label: "Pilotage",
+    label: "Settings",
     to: "/app/settings",
     icon: "Gear",
-    blurb: "Intégrations, automatisations (agents et mandat), santé et réglages.",
+    blurb: "Intégrations, identité d'envoi, conformité et réglages.",
     tabs: [
-      { to: "/app/settings", label: "Intégrations et réglages", testId: "tab-settings" },
-      // Agents et mandat « Automatisation max » : une seule page « Automatisations ».
-      { to: "/app/automation-max", label: "Automatisations", testId: "tab-automation-max", also: [{ to: "/app/agents", label: "Agents" }], keywords: ["Automatisation max", "mandat"] },
-      { to: "/app/system", label: "Santé", testId: "tab-system" },
+      { to: "/app/settings", label: "Intégrations & réglages", testId: "tab-settings" },
     ],
   },
 ];

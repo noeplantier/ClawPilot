@@ -30,6 +30,7 @@ from services.outreach_os import ai_draft, credits
 from services.outreach_os import drafts as drafts_svc
 from services.outreach_os import email_footer
 from services.outreach_os import heat as heat_rules
+from services.outreach_os import topic_scoring
 from services.outreach_os.types import SignalState
 from services.outreach_os.unsubscribe import make_token
 

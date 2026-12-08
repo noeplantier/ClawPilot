@@ -30,6 +30,7 @@ TESTABLE = (
     "smtp",
     "imap",
     "sendgrid",
+    "whatsapp_cloud",
     "twilio",
     "ai",
 )  # run on the server
@@ -76,6 +77,12 @@ TRACKED_ENV = (
     "TWILIO_AUTH_TOKEN",
     "TWILIO_WHATSAPP_FROM",
     "TWILIO_WEBHOOK_URL",
+    "WHATSAPP_ACCESS_TOKEN",
+    "WHATSAPP_PHONE_NUMBER_ID",
+    "WHATSAPP_BUSINESS_ACCOUNT_ID",
+    "WHATSAPP_APP_SECRET",
+    "WHATSAPP_VERIFY_TOKEN",
+    "WHATSAPP_TEMPLATE_NAME",
     "AI_PROVIDER",
     "AI_API_KEY",
     "AI_MODEL",
@@ -127,6 +134,8 @@ class Facts:
     twilio_from: Optional[str] = None
     twilio_sid_is_account: bool = True  # an API key (SK…) cannot send; only an account SID (AC…) can
     twilio_signature_ready: bool = False
+    whatsapp_cloud_configured: bool = False
+    whatsapp_cloud_webhook_ready: bool = False
     sendgrid_signature_ready: bool = False
     ai: dict[str, Any] = field(default_factory=dict)
 
@@ -833,6 +842,79 @@ def _ai(f: Facts) -> dict[str, Any]:
     )
 
 
+def _whatsapp_cloud(f: Facts) -> dict[str, Any]:
+    names = (
+        "WHATSAPP_ACCESS_TOKEN",
+        "WHATSAPP_PHONE_NUMBER_ID",
+        "WHATSAPP_BUSINESS_ACCOUNT_ID",
+        "WHATSAPP_TEMPLATE_NAME",
+    )
+    summary = "Official Meta WhatsApp Business Cloud API (approved templates & opt-in only)."
+    if f.whatsapp_cloud_configured:
+        return _item(
+            "whatsapp_cloud",
+            "WhatsApp Cloud API (Meta)",
+            "sending",
+            "unchecked",
+            "CONFIGURED · NOT TESTED",
+            summary,
+            env=names,
+            test="server",
+            hint="The test reads the phone number profile from Meta Graph API; nothing is sent.",
+        )
+    if any(n in f.env_set for n in ("WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID")):
+        return _item(
+            "whatsapp_cloud",
+            "WhatsApp Cloud API (Meta)",
+            "sending",
+            "partial",
+            "INCOMPLETE",
+            summary,
+            env=names,
+            needs=_missing(f, ("WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID")),
+            test="server",
+        )
+    return _item(
+        "whatsapp_cloud",
+        "WhatsApp Cloud API (Meta)",
+        "sending",
+        "off" if f.twilio_configured else "missing",
+        "STANDBY (TWILIO ACTIVE)" if f.twilio_configured else "NOT CONFIGURED",
+        summary,
+        env=names,
+        needs=_missing(f, ("WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID")),
+        test="server",
+    )
+
+
+def _whatsapp_webhook(f: Facts) -> dict[str, Any]:
+    names = ("WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN")
+    summary = "Meta Cloud API delivery, read and STOP reply webhook (/api/webhooks/whatsapp)."
+    if not f.whatsapp_cloud_configured and not f.whatsapp_cloud_webhook_ready:
+        return _item(
+            "whatsapp_webhook",
+            "WhatsApp Cloud webhook",
+            "inbound",
+            "off",
+            "NOT NEEDED YET",
+            summary + " Needed once WhatsApp Cloud API is configured.",
+            env=names,
+        )
+    needs = _missing(f, names)
+    if needs:
+        return _item(
+            "whatsapp_webhook",
+            "WhatsApp Cloud webhook",
+            "inbound",
+            "partial",
+            "INCOMPLETE",
+            summary,
+            env=names,
+            needs=needs,
+        )
+    return _item("whatsapp_webhook", "WhatsApp Cloud webhook", "inbound", "ready", "VERIFIED", summary, env=names)
+
+
 def build(f: Facts) -> dict[str, Any]:
     items = [
         _database(f),
@@ -847,6 +929,8 @@ def build(f: Facts) -> dict[str, Any]:
         _smtp(f),
         _imap(f),
         _sendgrid(f),
+        _whatsapp_cloud(f),
+        _whatsapp_webhook(f),
         _twilio(f),
         _twilio_webhook(f),
         _sendgrid_webhook(f),

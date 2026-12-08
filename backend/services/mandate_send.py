@@ -41,11 +41,12 @@ STOP_TO_STATUS = {
 MESSAGE_STATE = {
     "sending": "processing",  # outcome unknown: a person reconciles from the mailbox, never a blind retry
     "sent": "accepted",  # the adapter accepted it — NOT a delivery confirmation
+    "delivered": "delivered",
     "failed": "failed",
     "bounced": "bounced",
     "replied": "reply",
 }
-QUEUE_STATES = ("planned", "processing", "accepted", "failed", "bounced", "reply")
+QUEUE_STATES = ("planned", "processing", "accepted", "delivered", "failed", "bounced", "reply")
 
 Dispatcher = Callable[..., Awaitable[tuple[OutboundMessage, bool]]]
 
@@ -186,7 +187,7 @@ async def stop_reason(session: AsyncSession, mandate: Mandate, now: datetime) ->
         return "ai_budget_reached"
 
     day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    sent = [m for m in messages if m.status in ("sent", "replied", "bounced")]
+    sent = [m for m in messages if m.status in ("sent", "delivered", "replied", "bounced")]
     if len([m for m in sent if m.dispatched_at >= day_start]) >= mandate.daily_volume:
         return "daily_volume_reached"
     if len(sent) >= mandate.total_volume:
@@ -317,7 +318,8 @@ async def daily_report(session: AsyncSession, *, now: datetime) -> dict[str, int
         recent = [m for m in messages if m.dispatched_at >= from_date]
         diff = {
             "date": from_date.date().isoformat(),
-            "accepted": len([m for m in recent if m.status in ("sent", "replied", "bounced")]),
+            "accepted": len([m for m in recent if m.status in ("sent", "delivered", "replied", "bounced")]),
+            "delivered": len([m for m in recent if m.status in ("delivered", "replied")]),
             "failed": len([m for m in recent if m.status == "failed"]),
             "replies": len([m for m in recent if m.status == "replied"]),
             "bounces": len([m for m in recent if m.status == "bounced"]),

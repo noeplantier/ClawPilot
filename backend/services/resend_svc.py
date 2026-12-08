@@ -41,6 +41,7 @@ logger = logging.getLogger(__name__)
 
 API_ROOT = "https://api.resend.com"
 HOST = "api.resend.com"
+USER_AGENT = "Plantiers-OutreachOS/1.0"
 TIMEOUT = (5, 20)  # connect, read (seconds)
 WEBHOOK_TOLERANCE = 300  # seconds: an event signed longer ago (or ahead) than this is refused (replay)
 
@@ -105,7 +106,12 @@ class ResendEmailAdapter:
         try:
             response = self._post(
                 f"{API_ROOT}/emails",
-                headers={"Authorization": f"Bearer {self._config.api_key}", "Content-Type": "application/json"},
+                headers={
+                    "Authorization": f"Bearer {self._config.api_key}",
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "User-Agent": USER_AGENT,
+                },
                 json=payload_for(message, recipient),
                 timeout=TIMEOUT,
                 allow_redirects=False,
@@ -152,6 +158,25 @@ def explain(code: int, reason: Optional[str] = None) -> str:
 
 def _explain(code: int) -> str:
     if code in (401, 403):
+        if error_reason == "domain_unverified":
+            return (
+                f"{AUTH_FAILED} (Resend HTTP {code}): the sender domain in OUTREACH_SENDER_EMAIL is not verified in "
+                "Resend > Domains (check DNS SPF/DKIM records)"
+            )
+        if error_reason == "sandbox_own_email_only":
+            return (
+                f"{AUTH_FAILED} (Resend HTTP {code}): Resend testing mode only permits sending to your own verified "
+                "account email until a sending domain is verified"
+            )
+        if error_reason == "restricted_api_key":
+            return f"{AUTH_FAILED} (Resend HTTP {code}): RESEND_API_KEY lacks sending permission (restricted API key)"
+        if error_reason == "invalid_api_key":
+            return f"{AUTH_FAILED} (Resend HTTP {code}): RESEND_API_KEY was rejected by Resend (invalid API key)"
+        if error_reason == "non_json_response":
+            return (
+                f"{AUTH_FAILED} (Resend HTTP {code}): Resend edge/WAF rejected the request; verify RESEND_API_KEY, "
+                "sender domain verification, and User-Agent"
+            )
         return (
             f"{AUTH_FAILED} (Resend HTTP {code}): Resend rejected the key or the sender: check RESEND_API_KEY and that "
             "the sender's domain is verified in Resend"

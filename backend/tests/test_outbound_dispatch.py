@@ -113,6 +113,73 @@ def test_dispatch_is_a_dry_run_and_idempotent(org):
     assert len(requests.get(f"{API}/outbound", headers=org).json()) == 1
 
 
+def test_pipeline_simulations_persist_delivery_outcomes_without_real_provider_analytics(org):
+    _limits(org, min_delay_seconds=0)
+    pid, did = _draft(org, "La Table d'Alice")
+
+    campaign = requests.post(
+        f"{API}/campaigns",
+        headers=org,
+        json={"name": "Dry-run pipeline", "goal": "Test the persisted prospect pipeline", "lead_ids": [pid]},
+    )
+    assert campaign.status_code == 200, campaign.text
+    assert pid in requests.get(f"{API}/campaigns/{campaign.json()['id']}", headers=org).json()["lead_ids"]
+
+    accepted = requests.post(
+        f"{API}/outbound/dispatch", headers=org, json={"draft_id": did, "dry_run_outcome": "accepted"}
+    )
+    assert accepted.status_code == 200, accepted.text
+    accepted_message = accepted.json()
+    assert accepted_message["status"] == "sent" and accepted_message["dry_run"] is True
+    assert accepted_message["provider_message_id"].startswith("dryrun-")
+    replay = requests.post(
+        f"{API}/outbound/dispatch", headers=org, json={"draft_id": did, "dry_run_outcome": "accepted"}
+    ).json()
+    assert replay["id"] == accepted_message["id"] and replay["created"] is False
+
+    delayed = requests.post(
+        f"{API}/outbound/{accepted_message['id']}/simulate", headers=org, json={"event": "delivery_delayed"}
+    )
+    assert delayed.status_code == 200 and delayed.json()["status"] == "sent"
+    delivered = requests.post(
+        f"{API}/outbound/{accepted_message['id']}/simulate", headers=org, json={"event": "delivered"}
+    )
+    assert delivered.status_code == 200 and delivered.json()["status"] == "delivered"
+    # Delivery callbacks are idempotent: a duplicate cannot append another delivery event.
+    assert (
+        requests.post(
+            f"{API}/outbound/{accepted_message['id']}/simulate", headers=org, json={"event": "delivered"}
+        ).status_code
+        == 200
+    )
+    event_rows = _events(org, accepted_message["id"])["events"]
+    assert [event["event_type"] for event in event_rows] == ["sent", "delivery_delayed", "delivered"]
+    assert all(event["detail"].get("simulated") is True for event in event_rows)
+
+    _, rejected_draft = _draft(org, "Chez Marcel")
+    rejected = requests.post(
+        f"{API}/outbound/dispatch", headers=org, json={"draft_id": rejected_draft, "dry_run_outcome": "rejected"}
+    )
+    assert rejected.status_code == 200 and rejected.json()["status"] == "failed"
+    rejected_event = _events(org, rejected.json()["id"])["events"][0]
+    assert rejected_event["event_type"] == "failed"
+    assert rejected_event["detail"]["simulated"] is True
+    assert rejected_event["detail"]["simulated_outcome"] == "rejected"
+
+    _, failed_draft = _draft(org, "Sushi Kaze")
+    failed = requests.post(
+        f"{API}/outbound/dispatch", headers=org, json={"draft_id": failed_draft, "dry_run_outcome": "failure"}
+    )
+    assert failed.status_code == 200 and failed.json()["status"] == "failed"
+    failed_event = _events(org, failed.json()["id"])["events"][0]
+    assert failed_event["event_type"] == "failed"
+    assert failed_event["detail"]["simulated"] is True
+    assert failed_event["detail"]["simulated_outcome"] == "failure"
+
+    analytics = requests.get(f"{API}/analytics/overview", headers=org).json()
+    assert analytics["email_performance"] == {}  # simulated acceptance and delivery never count as real delivery
+
+
 def test_unapproved_draft_or_prospect_is_refused_and_the_refusal_is_audited(org):
     pid, did = _draft(org, "La Table d'Alice", approve_draft=False)
     refused = _dispatch(org, did)
@@ -242,7 +309,7 @@ def test_simulate_validation(org):
     _limits(org, min_delay_seconds=0)
     _, did = _draft(org, "La Table d'Alice")
     mid = _dispatch(org, did).json()["id"]
-    assert requests.post(f"{API}/outbound/{mid}/simulate", headers=org, json={"event": "delivered"}).status_code == 422
+    assert requests.post(f"{API}/outbound/{mid}/simulate", headers=org, json={"event": "opened"}).status_code == 422
     assert (
         requests.post(f"{API}/outbound/{uuid.uuid4()}/simulate", headers=org, json={"event": "bounced"}).status_code
         == 404

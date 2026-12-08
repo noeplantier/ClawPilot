@@ -2,12 +2,13 @@ name: CI
 
 on:
   pull_request:
+  workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feat/plantiers-autonomous-outreach-os]
 
 env:
   PYTHON_VERSION: "3.12"
-  NODE_VERSION: "20"
+  NODE_VERSION: "22"
 
 permissions:
   contents: read
@@ -62,12 +63,18 @@ jobs:
           package-manager-cache: false
       - run: npm ci --legacy-peer-deps
         working-directory: frontend
+      - name: Audit frontend dependencies (block critical/high)
+        run: npm audit --audit-level=high
+        working-directory: frontend
+      - name: Audit production dependency tree
+        run: npm audit --omit=dev --audit-level=low
+        working-directory: frontend
       - run: npm run lint
         working-directory: frontend
       - name: frontend tests with report
         run: |
           mkdir -p reports
-          npm test -- --watchAll=false --ci --json --outputFile=reports/jest-results.json
+          npm test -- --ci --json --outputFile=reports/jest-results.json
         working-directory: frontend
         env:
           CI: "true"
@@ -133,10 +140,16 @@ jobs:
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 3s --health-retries 5
     env:
+      CI: "true"
       DATABASE_URL: postgresql+asyncpg://clawpilot:ci-password@localhost:5432/clawpilot_ci
+      REDIS_URL: redis://localhost:6379/0
+      CELERY_BROKER_URL: redis://localhost:6379/0
+      CELERY_RESULT_BACKEND: redis://localhost:6379/1
+      APP_ENV: test
       JWT_SECRET: ci-only-secret-not-used-in-prod-32b
       CORS_ORIGINS: "http://localhost:3000"
       PUBLIC_BASE_URL: http://localhost:8000
+      FEATURE_LIVE_SENDING: "false"
       OUTREACH_SENDER_NAME: CI Sender
       OUTREACH_SENDER_COMPANY: CI Company SAS
       OUTREACH_SENDER_ADDRESS: 1 rue Fictive, 69000 Lyon
@@ -169,11 +182,28 @@ jobs:
             sleep 1
           done
           echo "Server failed to become healthy" && cat server.log && exit 1
+      - name: Start isolated Celery worker for pipeline E2E
+        working-directory: backend
+        run: |
+          nohup celery -A celery_app worker --queues=sends,automation,webhooks --loglevel=INFO --pool=solo --concurrency=1 --without-gossip --without-mingle --without-heartbeat > celery-worker.log 2>&1 &
+          for i in $(seq 1 30); do
+            if celery -A celery_app inspect ping --timeout=2 2>/dev/null | grep -q pong; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Celery worker failed to become healthy" && cat celery-worker.log && exit 1
       - name: Run backend test suite with report
         working-directory: backend
         run: |
           mkdir -p reports
           pytest tests/ -v --junitxml=reports/junit.xml
+      - name: Assert persisted pipeline E2E executed and passed
+        working-directory: backend
+        run: python scripts/assert_pipeline_e2e.py reports/junit.xml
+      - name: Verify Celery Beat restart and Redis broker recovery
+        working-directory: backend
+        run: python scripts/check_celery_reliability.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
@@ -227,10 +257,15 @@ jobs:
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 3s --health-retries 5
     env:
+      APP_ENV: test
       DATABASE_URL: postgresql+asyncpg://clawpilot:ci-password@localhost:5432/clawpilot_ci
       JWT_SECRET: ci-only-secret-not-used-in-prod-32b
       CORS_ORIGINS: "http://localhost:3000"
       PUBLIC_BASE_URL: http://localhost:8000
+      REDIS_URL: redis://localhost:6379/0
+      CELERY_BROKER_URL: redis://localhost:6379/0
+      CELERY_RESULT_BACKEND: redis://localhost:6379/1
+      FEATURE_LIVE_SENDING: "false"
       OUTREACH_SENDER_NAME: CI Sender
       OUTREACH_SENDER_COMPANY: CI Company SAS
       OUTREACH_SENDER_ADDRESS: 1 rue Fictive, 69000 Lyon

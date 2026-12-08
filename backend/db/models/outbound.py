@@ -18,15 +18,25 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from db.base import Base, CreatedAtMixin, TimestampMixin, UUIDPKMixin
 
-OUTBOUND_STATUSES = ("sent", "failed", "bounced", "replied")
-OUTBOUND_EVENT_TYPES = ("sent", "failed", "bounced", "replied", "opted_out")
+OUTBOUND_STATUSES = ("sent", "delivered", "failed", "bounced", "replied")
+OUTBOUND_EVENT_TYPES = (
+    "sent",
+    "delivered",
+    "delivery_delayed",
+    "opened",
+    "clicked",
+    "failed",
+    "bounced",
+    "replied",
+    "opted_out",
+)
 
 
 class OutboundMessage(Base, UUIDPKMixin, TimestampMixin):
     __tablename__ = "outbound_messages"
     __table_args__ = (
         CheckConstraint("channel IN ('email')", name="channel"),
-        CheckConstraint("status IN ('sending','sent','failed','bounced','replied')", name="status"),
+        CheckConstraint("status IN ('sending','sent','delivered','failed','bounced','replied')", name="status"),
         Index("uq_outbound_messages_account_idempotency", "account_id", "idempotency_key", unique=True),
         Index("ix_outbound_messages_account_dispatched", "account_id", text("dispatched_at DESC")),
         Index("ix_outbound_messages_lead", "lead_id"),
@@ -59,7 +69,12 @@ class OutboundMessage(Base, UUIDPKMixin, TimestampMixin):
 class OutboundEvent(Base, UUIDPKMixin, CreatedAtMixin):
     __tablename__ = "outbound_events"
     __table_args__ = (
-        CheckConstraint("event_type IN ('sent','failed','bounced','replied','opted_out')", name="event_type"),
+        CheckConstraint(
+            "event_type IN ("
+            "'sent','delivered','delivery_delayed','opened','clicked','failed','bounced','replied','opted_out'"
+            ")",
+            name="event_type",
+        ),
         Index("ix_outbound_events_message_created", "message_id", "created_at"),
     )
 

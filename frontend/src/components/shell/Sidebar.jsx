@@ -1,12 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
-import { CaretLeft, CaretRight, Command, Gauge, Gear, MapTrifold, PaperPlaneTilt, SignOut, Sparkle, SquaresFour, Stack, Users, X } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight, Command, Gauge, Gear, Lightning, MapTrifold, PaperPlaneTilt, SignOut, Sparkle, SquaresFour, Stack, Users, X } from "@phosphor-icons/react";
 import Logo from "@/components/Logo";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { SECTIONS, activeTab, sectionOf } from "@/lib/sections";
 import { prefetchPath } from "@/lib/routes";
 import { useMedia } from "@/lib/useMedia";
 
-const ICONS = { SquaresFour, MapTrifold, Users, Stack, PaperPlaneTilt, Gear };
+const ICONS = { SquaresFour, MapTrifold, Users, Stack, PaperPlaneTilt, Gear, Lightning };
 export const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400";
 const ROW = `relative flex items-center rounded-xl text-sm transition-colors motion-reduce:transition-none ${FOCUS}`;
 
@@ -21,7 +21,7 @@ function Hint({ label, when, side = "right", children }) {
   );
 }
 
-// Exactly six entries. The one you are in unfolds its screens right under it (the former top tabs): nothing else is shown.
+// Exactly five primary sections. The one you are in unfolds its screens right under it: nothing else is shown.
 // Row heights by density: "roomy" (tall window, and always on a phone: touch targets), "short" (a laptop), "tiny" (low or zoomed).
 const ENTRY = { roomy: "min-h-11", short: "min-h-10", tiny: "min-h-8" };
 const SCREEN = { roomy: "min-h-9", short: "min-h-8", tiny: "min-h-6" };
@@ -123,7 +123,7 @@ export default function Sidebar({ folded, mobile = false, user, org, onToggleFol
         className={`shell-aside ${mobile ? "flex fixed inset-y-0 left-0 z-[1001] w-[min(20rem,86vw)] shadow-2xl" : `hidden md:flex ${narrow ? "w-[4.5rem]" : "w-64"} sticky top-0 h-screen`} shrink-0 flex-col overflow-y-auto bg-sidebar text-white border-r border-white/10 transition-[width] duration-200 motion-reduce:transition-none`}
         data-testid={mobile ? "mobile-drawer" : "sidebar"}
         data-folded={!mobile && folded}
-        aria-label="Navigation Plantiers OutreachOS"
+        aria-label="Navigation Plantier Outreach OS"
       >
         <div className={`relative flex items-center justify-center border-b border-white/10 px-3 ${short ? "min-h-[3rem]" : "min-h-[4.5rem]"}`} data-testid={`${prefix}brand`}>
           <Link to="/app/dashboard" onClick={onNavigate} aria-label="Plantiers OutreachOS, vue d’ensemble" className={`rounded-lg ${FOCUS}`}>

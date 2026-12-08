@@ -312,6 +312,8 @@ def tracking_state(
         return "bounced"
     if message_status == "replied":
         return "replied"
+    if message_status == "delivered":
+        return "delivered"
     if message_status == "failed":
         return "failed"
     if message_status == "sending":

@@ -50,6 +50,31 @@ def test_dry_run_adapter_is_deterministic_and_never_touches_the_network(monkeypa
 
 
 @pytest.mark.parametrize(
+    "outcome,status,error",
+    [
+        ("accepted", "sent", None),
+        ("rejected", "failed", "simulated provider rejection"),
+        ("failure", "failed", "simulated provider failure"),
+    ],
+)
+def test_dry_run_provider_scenarios_are_local_and_have_deterministic_ids(monkeypatch, outcome, status, error):
+    def boom(*a, **k):
+        raise AssertionError("network access attempted")
+
+    monkeypatch.setattr(socket, "socket", boom)
+    monkeypatch.setattr(socket, "create_connection", boom)
+    adapter = DryRunEmailAdapter(outcome=outcome)
+    first, second = adapter.send(msg()), adapter.send(msg())
+    assert first == second and first.status == status and first.provider_id.startswith("dryrun-")
+    assert first.error == error and first.simulated is True
+
+
+def test_dry_run_outcomes_cannot_be_used_when_live_sending_is_on():
+    with pytest.raises(LiveSendingNotAvailable, match="only available while live sending is off"):
+        select_adapter("email", live_sending_enabled=True, dry_run_outcome="rejected")
+
+
+@pytest.mark.parametrize(
     "kw,error",
     [
         ({"to": "not-an-email"}, "invalid recipient"),

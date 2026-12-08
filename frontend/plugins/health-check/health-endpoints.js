@@ -1,73 +1,77 @@
-// health-endpoints.js
-// API endpoints for health checks and monitoring
-
-const os = require('os');
-
-const SERVER_START_TIME = Date.now();
+const os = require("os");
 
 /**
- * Setup health check endpoints on the dev server
- * @param {Object} devServer - Webpack dev server instance
- * @param {Object} healthPlugin - Instance of WebpackHealthPlugin
+ * Install optional local Vite dev-server health routes.
+ * These report server/watcher readiness; Vite's compiler diagnostics remain in its terminal and browser overlay.
  */
-function setupHealthEndpoints(devServer, healthPlugin) {
-  if (!devServer || !devServer.app) {
-    console.warn('[Health Check] Dev server not available, skipping health endpoints');
+function setupHealthEndpoints(server, health) {
+  if (!server?.middlewares?.use) {
+    console.warn("[Health Check] Vite middleware is unavailable; skipping health endpoints");
     return;
   }
 
-  if (!healthPlugin) {
-    console.warn('[Health Check] Health plugin not provided, skipping health endpoints');
-    return;
-  }
+  server.middlewares.use((req, res, next) => {
+    const pathname = new URL(req.url || "/", "http://127.0.0.1").pathname;
+    const { startedAt, status } = health;
+    const uptime = Date.now() - startedAt;
+    const ready = status.ready && !status.watcherError;
+    const memory = process.memoryUsage();
+    const json = (value, code = 200) => {
+      res.statusCode = code;
+      res.setHeader("content-type", "application/json; charset=utf-8");
+      res.setHeader("cache-control", "no-store");
+      res.end(JSON.stringify(value));
+    };
 
-  console.log('[Health Check] Setting up health endpoints...');
+    if (pathname === "/health/live") {
+      return json({ alive: true, timestamp: new Date().toISOString() });
+    }
+    if (pathname === "/health/simple") {
+      res.statusCode = ready ? 200 : 503;
+      res.setHeader("content-type", "text/plain; charset=utf-8");
+      res.end(ready ? "OK" : "ERROR");
+      return;
+    }
+    if (pathname === "/health/ready") {
+      return json(
+        ready
+          ? { ready: true, state: "ready" }
+          : { ready: false, state: "error", reason: status.watcherError || "Dev server is not ready" },
+        ready ? 200 : 503,
+      );
+    }
+    if (pathname === "/health/errors") {
+      return json({
+        diagnostics_available: false,
+        message: "Vite compilation diagnostics are available in the dev-server terminal and browser overlay.",
+        watcher_error: status.watcherError,
+      });
+    }
+    if (pathname === "/health/stats") {
+      return json({
+        serverUptime: `${Math.floor(uptime / 1000)}s`,
+        startedAt: new Date(startedAt).toISOString(),
+        bundler: "vite",
+      });
+    }
+    if (pathname !== "/health") return next();
 
-  // ====================================================================
-  // GET /health - Detailed health status (JSON)
-  // ====================================================================
-  devServer.app.get("/health", (req, res) => {
-    const webpackStatus = healthPlugin.getStatus();
-    const uptime = Date.now() - SERVER_START_TIME;
-    const memUsage = process.memoryUsage();
-
-    res.json({
-      status: webpackStatus.isHealthy ? 'healthy' : 'unhealthy',
+    return json({
+      status: ready ? "healthy" : "unhealthy",
       timestamp: new Date().toISOString(),
-      uptime: {
-        seconds: Math.floor(uptime / 1000),
-        formatted: formatDuration(uptime),
-      },
-      webpack: {
-        state: webpackStatus.state,
-        isHealthy: webpackStatus.isHealthy,
-        hasCompiled: webpackStatus.hasCompiled,
-        errors: webpackStatus.errorCount,
-        warnings: webpackStatus.warningCount,
-        lastCompileTime: webpackStatus.lastCompileTime
-          ? new Date(webpackStatus.lastCompileTime).toISOString()
-          : null,
-        lastSuccessTime: webpackStatus.lastSuccessTime
-          ? new Date(webpackStatus.lastSuccessTime).toISOString()
-          : null,
-        compileDuration: webpackStatus.compileDuration
-          ? `${webpackStatus.compileDuration}ms`
-          : null,
-        totalCompiles: webpackStatus.totalCompiles,
-        firstCompileTime: webpackStatus.firstCompileTime
-          ? new Date(webpackStatus.firstCompileTime).toISOString()
-          : null,
-      },
+      uptime: { seconds: Math.floor(uptime / 1000), formatted: `${Math.floor(uptime / 1000)}s` },
+      devServer: { name: "Vite", state: ready ? "ready" : "error", isHealthy: ready },
+      diagnosticsAvailable: false,
       server: {
         nodeVersion: process.version,
         platform: os.platform(),
         arch: os.arch(),
         cpus: os.cpus().length,
         memory: {
-          heapUsed: formatBytes(memUsage.heapUsed),
-          heapTotal: formatBytes(memUsage.heapTotal),
-          rss: formatBytes(memUsage.rss),
-          external: formatBytes(memUsage.external),
+          heapUsed: formatBytes(memory.heapUsed),
+          heapTotal: formatBytes(memory.heapTotal),
+          rss: formatBytes(memory.rss),
+          external: formatBytes(memory.external),
         },
         systemMemory: {
           total: formatBytes(os.totalmem()),
@@ -75,139 +79,16 @@ function setupHealthEndpoints(devServer, healthPlugin) {
           used: formatBytes(os.totalmem() - os.freemem()),
         },
       },
-      environment: process.env.NODE_ENV || 'development',
+      environment: process.env.NODE_ENV || "development",
     });
   });
-
-  // ====================================================================
-  // GET /health/simple - Simple text response (OK/COMPILING/ERROR)
-  // ====================================================================
-  devServer.app.get("/health/simple", (req, res) => {
-    const webpackStatus = healthPlugin.getSimpleStatus();
-
-    if (webpackStatus.state === 'success') {
-      res.status(200).send('OK');
-    } else if (webpackStatus.state === 'compiling') {
-      res.status(200).send('COMPILING');
-    } else if (webpackStatus.state === 'idle') {
-      res.status(200).send('IDLE');
-    } else {
-      res.status(503).send('ERROR');
-    }
-  });
-
-  // ====================================================================
-  // GET /health/ready - Readiness check (Kubernetes/load balancer)
-  // ====================================================================
-  devServer.app.get("/health/ready", (req, res) => {
-    const webpackStatus = healthPlugin.getSimpleStatus();
-
-    if (webpackStatus.state === 'success') {
-      res.status(200).json({
-        ready: true,
-        state: webpackStatus.state,
-      });
-    } else {
-      res.status(503).json({
-        ready: false,
-        state: webpackStatus.state,
-        reason: webpackStatus.state === 'compiling'
-          ? 'Compilation in progress'
-          : 'Compilation failed',
-      });
-    }
-  });
-
-  // ====================================================================
-  // GET /health/live - Liveness check (Kubernetes)
-  // ====================================================================
-  devServer.app.get("/health/live", (req, res) => {
-    res.status(200).json({
-      alive: true,
-      timestamp: new Date().toISOString(),
-    });
-  });
-
-  // ====================================================================
-  // GET /health/errors - Get current errors and warnings
-  // ====================================================================
-  devServer.app.get("/health/errors", (req, res) => {
-    const webpackStatus = healthPlugin.getStatus();
-
-    res.json({
-      errorCount: webpackStatus.errorCount,
-      warningCount: webpackStatus.warningCount,
-      errors: webpackStatus.errors,
-      warnings: webpackStatus.warnings,
-      state: webpackStatus.state,
-    });
-  });
-
-  // ====================================================================
-  // GET /health/stats - Compilation statistics
-  // ====================================================================
-  devServer.app.get("/health/stats", (req, res) => {
-    const webpackStatus = healthPlugin.getStatus();
-    const uptime = Date.now() - SERVER_START_TIME;
-
-    res.json({
-      totalCompiles: webpackStatus.totalCompiles,
-      averageCompileTime: webpackStatus.totalCompiles > 0
-        ? `${Math.round(uptime / webpackStatus.totalCompiles)}ms`
-        : null,
-      lastCompileDuration: webpackStatus.compileDuration
-        ? `${webpackStatus.compileDuration}ms`
-        : null,
-      firstCompileTime: webpackStatus.firstCompileTime
-        ? new Date(webpackStatus.firstCompileTime).toISOString()
-        : null,
-      serverUptime: formatDuration(uptime),
-    });
-  });
-
-  console.log('[Health Check] ✓ Health endpoints ready:');
-  console.log('  • GET /health         - Detailed status');
-  console.log('  • GET /health/simple  - Simple OK/ERROR');
-  console.log('  • GET /health/ready   - Readiness check');
-  console.log('  • GET /health/live    - Liveness check');
-  console.log('  • GET /health/errors  - Error details');
-  console.log('  • GET /health/stats   - Statistics');
 }
 
-// ====================================================================
-// Helper Functions
-// ====================================================================
-
-/**
- * Format bytes to human-readable string
- * @param {number} bytes
- * @returns {string}
- */
 function formatBytes(bytes) {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
-}
-
-/**
- * Format duration to human-readable string
- * @param {number} ms - Duration in milliseconds
- * @returns {string}
- */
-function formatDuration(ms) {
-  const seconds = Math.floor(ms / 1000);
-  const minutes = Math.floor(seconds / 60);
-  const hours = Math.floor(minutes / 60);
-
-  if (hours > 0) {
-    return `${hours}h ${minutes % 60}m ${seconds % 60}s`;
-  } else if (minutes > 0) {
-    return `${minutes}m ${seconds % 60}s`;
-  } else {
-    return `${seconds}s`;
-  }
+  if (!bytes) return "0 B";
+  const units = ["B", "KB", "MB", "GB"];
+  const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  return `${Math.round((bytes / 1024 ** index) * 100) / 100} ${units[index]}`;
 }
 
 module.exports = setupHealthEndpoints;

@@ -47,6 +47,7 @@ from services import (
     sendgrid_svc,
     smtp_svc,
     twilio_svc,
+    whatsapp_cloud_svc,
 )
 from services.outreach_os import ai_draft
 from services.outreach_os.drafts import SenderIdentity
@@ -114,6 +115,8 @@ async def integrations(user: dict = Depends(get_current_user), session: AsyncSes
             twilio_from=os.environ.get("TWILIO_WHATSAPP_FROM") or None,
             twilio_sid_is_account=(twilio_svc.SID or "").startswith("AC"),
             twilio_signature_ready=bool(twilio_svc.TOKEN),
+            whatsapp_cloud_configured=whatsapp_cloud_svc.is_configured(),
+            whatsapp_cloud_webhook_ready=bool(whatsapp_cloud_svc.app_secret() and whatsapp_cloud_svc.verify_token()),
             sendgrid_signature_ready=bool(sendgrid_svc.WEBHOOK_PUBLIC_KEY),
             ai=ai,
         )
@@ -159,6 +162,7 @@ def _checks() -> dict:
         "smtp": integration_checks.smtp,
         "imap": integration_checks.imap,
         "sendgrid": integration_checks.sendgrid,
+        "whatsapp_cloud": integration_checks.whatsapp_cloud,
         "twilio": integration_checks.twilio,
         "ai": integration_checks.ai,
     }

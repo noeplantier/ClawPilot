@@ -1,5 +1,5 @@
-// Runs before every Jest suite (Create React App picks this file up automatically).
-// jsdom under Jest 27 has no TextEncoder/TextDecoder, which react-router v7 needs at import time.
+// Runs before every Jest suite (see jest.config.cjs).
+// Keep this fallback for Node/jsdom combinations without TextEncoder/TextDecoder, used by react-router v7.
 import { TextDecoder, TextEncoder } from "util";
 
 global.TextEncoder = global.TextEncoder || TextEncoder;

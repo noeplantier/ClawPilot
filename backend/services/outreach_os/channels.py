@@ -74,11 +74,16 @@ def find_unsubscribe_url(body: str) -> str | None:
 
 
 class DryRunEmailAdapter:
-    """Accepts a well-formed message and pretends to send it. Nothing leaves the process."""
+    """Deterministic local provider simulator. Nothing leaves the process."""
 
     channel = "email"
     name = "dry_run_email"
     dry_run = True
+
+    def __init__(self, outcome: str = "accepted") -> None:
+        if outcome not in {"accepted", "rejected", "failure"}:
+            raise ValueError("dry-run outcome must be accepted, rejected, or failure")
+        self.outcome = outcome
 
     def send(self, message: ChannelMessage) -> SendResult:
         if normalize_email(message.to) is None:
@@ -88,7 +93,12 @@ class DryRunEmailAdapter:
         if "List-Unsubscribe" not in message.headers:
             return SendResult("failed", None, "missing List-Unsubscribe header")
         digest = hashlib.sha256(message.idempotency_key.encode()).hexdigest()[:16]
-        return SendResult("sent", f"dryrun-{digest}")
+        provider_id = f"dryrun-{digest}"
+        if self.outcome == "rejected":
+            return SendResult("failed", provider_id, "simulated provider rejection")
+        if self.outcome == "failure":
+            return SendResult("failed", provider_id, "simulated provider failure")
+        return SendResult("sent", provider_id)
 
 
 class LiveSendingNotAvailable(RuntimeError):
@@ -96,16 +106,22 @@ class LiveSendingNotAvailable(RuntimeError):
 
 
 def select_adapter(
-    channel: str, *, live_sending_enabled: bool, live_adapter: ChannelAdapter | None = None
+    channel: str,
+    *,
+    live_sending_enabled: bool,
+    live_adapter: ChannelAdapter | None = None,
+    dry_run_outcome: str | None = None,
 ) -> ChannelAdapter:
     """Dry-run unless live sending is on; live needs a configured real adapter, else it refuses (fail closed)."""
     if channel != "email":
         raise LiveSendingNotAvailable(f"le canal « {channel} » n'a pas d'adaptateur")
     if live_sending_enabled:
+        if dry_run_outcome is not None:
+            raise LiveSendingNotAvailable("dry-run outcomes are only available while live sending is off")
         if live_adapter is None:
             raise LiveSendingNotAvailable(
                 "Envoi refusé : FEATURE_LIVE_SENDING est activé mais les réglages SMTP sont incomplets "
                 "(SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD)"
             )
         return live_adapter
-    return DryRunEmailAdapter()
+    return DryRunEmailAdapter(outcome=dry_run_outcome or "accepted")

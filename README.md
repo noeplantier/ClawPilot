@@ -146,7 +146,7 @@ set (Settings > Integrations): nothing is ever recorded as sent, generated or fo
 | `AI_BASE_URL` | Only with `AI_PROVIDER=custom`: the API root (`https://…/v1`), with `AI_MODEL` |
 | `CREDITS_PER_DAY` | AI credits per day (Europe/Paris), default `100`: a spend over it is refused before any provider call (`docs/cost-control.md`) |
 | `CREDITS_PER_SESSION` | AI credits per 5-hour session, default `30` |
-| `REACT_APP_BACKEND_URL` (frontend) | API base URL |
+| `VITE_BACKEND_URL` (frontend) | API base URL. Existing `REACT_APP_BACKEND_URL` deployments remain supported as a fallback. |
 
 ## OutreachOS: local prospect journey (dry-run, no network)
 
@@ -193,7 +193,7 @@ Nothing on these screens is a placeholder: every number comes from the API, and 
 against a prospect. Deciding, dispatching and changing limits are disabled for non-owner/admin roles (the API enforces it too).
 
 ```bash
-cd frontend && cp .env.example .env && npm start          # REACT_APP_BACKEND_URL=http://localhost:8000
+cd frontend && cp .env.example .env && npm start          # VITE_BACKEND_URL=http://localhost:8000
 npm run lint && npm test -- --watchAll=false && npm run build
 ```
 
@@ -248,7 +248,7 @@ exact UI actions: [`docs/campaign-launch.md`](docs/campaign-launch.md).
 ### Tests
 
 `cd backend && pytest tests/` (server running, see `.github/workflows/ci.yml`); `cd frontend && npm test -- --watchAll=false`;
-**E2E** (Playwright, real API and PostgreSQL, dry-run, no network): start the API, `REACT_APP_BACKEND_URL=http://localhost:8000 npm run build`,
+**E2E** (Playwright, real API and PostgreSQL, dry-run, no external provider calls): start the API, `VITE_BACKEND_URL=http://localhost:8000 npm run build`,
 then `npm run e2e` in `frontend/` (set `PW_CHROMIUM` to a Chromium binary if the browser is not installed with `npx playwright install chromium`).
 Login is rate limited (10 failures per address per 15 min), see `docs/deployment.md`.
 
@@ -345,7 +345,7 @@ alembic check                                       # verify no model/migration 
 ## Deployment
 
 - **Frontend**: Netlify, configured by [`netlify.toml`](netlify.toml) at the repo root (base `frontend`, publish
-  `build`). Leave the UI "Base directory" empty or set it to `frontend`, and set `REACT_APP_BACKEND_URL` in the
+  `build`). Leave the UI "Base directory" empty or set it to `frontend`, and set `VITE_BACKEND_URL` in the
   site's environment variables.
 - **Backend**: Docker image via `backend/Dockerfile`, deployed to Render. CI
   triggers a deploy on every push to `main` via `RENDER_DEPLOY_HOOK_URL` (repo

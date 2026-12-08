@@ -23,6 +23,8 @@ EXPECTED = {
     "sendgrid",
     "twilio",
     "twilio_webhook",
+    "whatsapp_cloud",
+    "whatsapp_webhook",
     "sendgrid_webhook",
     "ai",
 }

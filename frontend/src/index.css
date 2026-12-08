@@ -1,6 +1,6 @@
 /* Plantiers - OutreachOS follows the design system of plantiers.com: near-black "void" canvas, a violet-only accent drawn from the logo,
    a leaf green kept for "live", Inter for text and JetBrains Mono for kickers and figures. Tokens below are the single source;
-   components read them, pages do not carry colours of their own. (Fonts are self-hosted: see src/index.js.) */
+   components read them, pages do not carry colours of their own. (Fonts are self-hosted: see src/index.jsx.) */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

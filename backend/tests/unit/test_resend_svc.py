@@ -81,6 +81,7 @@ def test_one_message_goes_to_one_recipient_in_plain_text_with_the_unsubscribe_he
     assert call["url"] == "https://api.resend.com/emails"
     assert (
         call["headers"]["Authorization"] == f"Bearer {KEY}"
+        and call["headers"]["User-Agent"] == resend_svc.USER_AGENT
         and call["allow_redirects"] is False
         and call["timeout"] == resend_svc.TIMEOUT
     )
@@ -178,6 +179,37 @@ def test_a_refusal_that_is_not_about_the_key_never_reads_as_an_authentication_er
     from services.outreach_os.channels import AUTH_FAILED
 
     assert not adapter(Answer(status, {}))[0].send(message()).error.startswith(AUTH_FAILED)
+
+
+@pytest.mark.parametrize(
+    "body,words",
+    [
+        ({"name": "validation_error", "message": "The plantiers.com domain is not verified."}, "not verified"),
+        (
+            {"name": "validation_error", "message": "You can only send testing emails to your own email address."},
+            "testing mode",
+        ),
+        ({"name": "restricted_api_key", "message": "This API key is restricted."}, "lacks sending permission"),
+        ({"name": "invalid_api_key", "message": "API key is invalid"}, "invalid API key"),
+        ("<html>Cloudflare 403 Forbidden</html>", "edge/WAF"),
+    ],
+)
+def test_http_403_origin_is_diagnosed_precisely_without_leaking_secrets(body, words):
+    from services.outreach_os.channels import AUTH_FAILED
+
+    class RawAnswer:
+        status_code = 403
+
+        def json(self):
+            if isinstance(body, str):
+                raise ValueError("not json")
+            return body
+
+    result = adapter(RawAnswer())[0].send(message())
+    assert result.status == "failed"
+    assert result.error.startswith(AUTH_FAILED)
+    assert words in result.error
+    assert KEY not in result.error
 
 
 # ---- webhook signature (Svix scheme) ----------------------------------------------------------

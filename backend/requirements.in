@@ -3,16 +3,16 @@
 # Rule: add a package only if code imports it (or a runtime needs it) and say why in the comment.
 
 # --- web API ---
-fastapi==0.110.1          # HTTP framework (routes/, server.py)
-starlette==0.37.2         # pinned with fastapi 0.110 (CORS middleware, TestClient base)
+fastapi==0.165.2          # HTTP framework (routes/, server.py); requires Starlette >=1.6.0
+starlette==1.10.0         # patched form parsing; compatible with FastAPI 0.165.2
 uvicorn==0.25.0           # ASGI server (Dockerfile CMD, docker-compose, render.yaml)
 pydantic==2.12.5          # HTTP contract (models.py) and score configuration
 email-validator==2.3.0    # pydantic EmailStr
-python-multipart==0.0.24  # form bodies: Twilio webhook (request.form) and CSV upload
+python-multipart==0.0.31  # patched form bodies: Twilio webhook (request.form) and CSV upload
 python-dotenv==1.2.2      # backend/.env loading (deps.py, server.py)
 
 # --- auth ---
-PyJWT==2.12.1             # access tokens (deps.py)
+PyJWT==2.15.0             # patched access tokens (deps.py)
 passlib==1.7.4            # password hashing API (deps.py)
 bcrypt==4.1.3             # passlib's bcrypt backend. Stay on 4.x: passlib 1.7.4 is unmaintained (harmless
                           # '__about__' warning at login) and bcrypt 5 rejects passwords over 72 bytes
@@ -30,4 +30,4 @@ redis==8.0.1              # Celery broker and result backend client
 # --- external services (each has a "mock" mode without a key) ---
 sendgrid==6.12.5          # e-mail sending and event-webhook signature helper
 twilio==9.10.5            # WhatsApp sending and X-Twilio-Signature validation
-cryptography==46.0.7      # imported by the SendGrid signature check; not declared by sendgrid itself
+cryptography==50.0.0      # patched; imported by the SendGrid signature check

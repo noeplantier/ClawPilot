@@ -38,9 +38,9 @@ test("light-theme utilities that vanish or glare on the dark canvas are not used
 });
 
 test("the fonts are the ones of plantiers.com, self-hosted, and no third-party stylesheet is loaded", () => {
-  const html = read(path.join(SRC, "..", "public", "index.html"));
+  const html = read(path.join(SRC, "..", "index.html"));
   expect(html).not.toMatch(/fonts\.googleapis\.com|fonts\.gstatic\.com/);
-  const index = read(path.join(SRC, "index.js"));
+  const index = read(path.join(SRC, "index.jsx"));
   expect(index).toMatch(/@fontsource\/inter\/latin-400\.css/);
   expect(index).toMatch(/@fontsource\/jetbrains-mono\/latin-400\.css/);
   const css = read(path.join(SRC, "index.css"));
@@ -59,5 +59,5 @@ test("the Plantiers mark is the real logo of the site and is used by the shell a
   for (const f of ["favicon-32.png", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "og-image.jpg"]) {
     expect(fs.existsSync(path.join(publicDir, f))).toBe(true);
   }
-  expect(read(path.join(publicDir, "index.html"))).toMatch(/theme-color" content="#07060B"/);
+  expect(read(path.join(SRC, "..", "index.html"))).toMatch(/theme-color" content="#07060B"/);
 });

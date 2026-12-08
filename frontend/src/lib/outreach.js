@@ -11,6 +11,11 @@ export const dashboardApi = {
   overview: (days) => api.get("/dashboard/overview", { params: days ? { days } : {} }).then((r) => r.data),
 };
 
+export const analyticsApi = {
+  overview: (days) => api.get("/analytics/overview", { params: days ? { days } : {} }).then((r) => r.data),
+  activity: (limit) => api.get("/analytics/activity", { params: limit ? { limit } : {} }).then((r) => r.data),
+};
+
 export const importsApi = {
   list: () => api.get("/prospect-imports").then((r) => r.data),
   submit: (body) => api.post("/prospect-imports", body).then((r) => r.data),
@@ -57,6 +62,9 @@ export const campaignsApi = {
 export const systemApi = {
   health: () => api.get("/system/health").then((r) => r.data),
   probeOverpass: () => api.post("/system/health/overpass").then((r) => r.data),
+  readiness: () => api.get("/system/readiness").then((r) => r.data),
+  ops: () => api.get("/system/ops").then((r) => r.data),
+  costs: () => api.get("/system/costs").then((r) => r.data),
 };
 
 export const draftJobsApi = {

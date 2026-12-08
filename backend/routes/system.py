@@ -150,6 +150,18 @@ async def health(user: dict = Depends(get_current_user), session: AsyncSession =
             "email": email,
             "smtp": {"status": "configured" if smtp_svc.is_configured() else "not_configured", "checked_at": now},
             "imap": {"status": "configured" if imap_svc.is_configured() else "not_configured", "checked_at": now},
+            "twilio": {"status": "configured" if twilio_svc.is_configured() else "not_configured", "checked_at": now},
+            "whatsapp_cloud": {
+                "status": "configured" if whatsapp_cloud_svc.is_configured() else "not_configured",
+                "checked_at": now,
+            },
+            "ai": {
+                "status": "configured" if ai_config is not None else "not_configured",
+                "provider": ai_config.provider if ai_config is not None else None,
+                "model": ai_config.model if ai_config is not None else None,
+                "checked_at": now,
+                "probe_performed": False,
+            },
             "groq": {
                 "status": "configured" if ai_config is not None and ai_config.provider == "groq" else "not_configured",
                 "checked_at": now,
@@ -186,3 +198,40 @@ async def probe_overpass(user: dict = Depends(decider)):
     for endpoint in overpass_svc.endpoints():  # one after the other: never a burst on public servers
         results.append(await asyncio.to_thread(overpass_svc.probe, endpoint))
     return {"ok": any(r["ok"] for r in results), "servers": results, "checked_at": datetime.now(timezone.utc)}
+
+
+@router.get("/ops")
+async def operations_panel(user: dict = Depends(get_current_user), session: AsyncSession = Depends(get_db_session)):
+    """Real-time operations panel: active queues, webhooks, recent errors, and unified event timeline."""
+    return await readiness.compute_ops(session, uuid.UUID(user["org_id"]), map_job_runner.utcnow())
+
+
+@router.get("/costs")
+async def cost_monitoring(user: dict = Depends(get_current_user), session: AsyncSession = Depends(get_db_session)):
+    """Transparent monthly API usage and estimated AI expenditure from persisted UsageRecord rows."""
+    return await readiness.compute_costs(session, uuid.UUID(user["org_id"]), map_job_runner.utcnow())
+
+
+@router.get("/readiness")
+async def deployment_readiness(user: dict = Depends(get_current_user), session: AsyncSession = Depends(get_db_session)):
+    """Automated Production Deployment Gate checklist (never fakes passing checks)."""
+    now = map_job_runner.utcnow()
+    db_ok = False
+    migrations_ok = False
+    try:
+        await session.execute(text("SELECT 1"))
+        db_ok = True
+        current = (await session.execute(text("SELECT version_num FROM alembic_version"))).scalar_one_or_none()
+        migrations_ok = current is not None and current == _script_head()
+    except Exception:  # noqa: BLE001
+        await session.rollback()
+    celery = await asyncio.to_thread(celery_health.snapshot, now)
+    worker_ok = bool(celery["worker"].get("ok")) or feature_flags.is_enabled("embedded_worker")
+    return await readiness.compute_readiness(
+        session,
+        uuid.UUID(user["org_id"]),
+        now,
+        db_ok=db_ok,
+        migrations_ok=migrations_ok,
+        worker_ok=worker_ok,
+    )

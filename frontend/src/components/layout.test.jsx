@@ -28,7 +28,7 @@ afterEach(async () => { await act(async () => root.unmount()); container.remove(
 
 const flush = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
 
-test("the sidebar has exactly six entries, and the account is a footer, not a seventh entry", async () => {
+test("the sidebar has exactly five sections, and the account is a footer, not a sixth entry", async () => {
   await render();
   const entries = byId("sidebar").querySelectorAll('nav > ul > li > a[data-testid^="nav-"]');
   expect([...entries].map((a) => a.textContent)).toEqual(["Vue d’ensemble", "Carte", "Leads", "Lots", "Outreach", "Pilotage"]);
@@ -83,10 +83,10 @@ test("each entry leads to its section and the current one is marked", async () =
 test("the current section lists its screens right under it, and the current screen is marked", async () => {
   await render("/app/prospects/review");
   const screens = [...byId("subnav").querySelectorAll("a")];
-  expect(screens.map((a) => a.textContent)).toEqual(["CRM", "Prospects", "À traiter"]);
+  expect(screens.map((a) => a.textContent)).toEqual(["Carte", "Prospects", "CRM", "À traiter", "Sources"]);
   expect(byId("tab-review").getAttribute("aria-current")).toBe("page");
-  expect(byId("nav-leads").getAttribute("aria-current")).toBe("true"); // the section holds the current page
-  expect(byId("subnav").getAttribute("aria-label")).toBe("Leads : écrans");
+  expect(byId("nav-intelligence").getAttribute("aria-current")).toBe("true"); // the section holds the current page
+  expect(byId("subnav").getAttribute("aria-label")).toBe("Lead Intelligence : écrans");
   expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   expect(container.querySelectorAll('[data-testid="subnav"]')).toHaveLength(1); // only the section you are in is unfolded
 });
@@ -108,7 +108,7 @@ test("there is no separate Pipeline screen: an old kanban link lights the CRM", 
 
 test("a prospect's sheet stays in Leads with its list marked", async () => {
   await render("/app/prospects/abc-123");
-  expect(byId("nav-leads").getAttribute("aria-current")).toBe("true");
+  expect(byId("nav-intelligence").getAttribute("aria-current")).toBe("true");
   expect(byId("tab-prospects").getAttribute("aria-current")).toBe("page");
 });
 
@@ -170,13 +170,13 @@ test("Ctrl+K opens the go-to palette with every screen and the former top-bar ac
   expect(document.querySelector('[data-testid="palette-input"]')).toBeNull();
 });
 
-test("mobile navigation opens an accessible drawer with the same six entries, traps the focus and gives it back", async () => {
+test("mobile navigation opens an accessible drawer with the same five sections, traps the focus and gives it back", async () => {
   await render();
   expect(byId("mobile-drawer")).toBeNull();
   await click(byId("mobile-nav-toggle"));
   expect(byId("mobile-drawer")).not.toBeNull();
-  expect(byId("mobile-drawer").querySelectorAll('nav > ul > li > a')).toHaveLength(6);
-  expect(byId("mobile-nav-batches")).not.toBeNull();
+  expect(byId("mobile-drawer").querySelectorAll('nav > ul > li > a')).toHaveLength(5);
+  expect(byId("mobile-nav-intelligence")).not.toBeNull();
   expect(byId("mobile-drawer").parentElement.getAttribute("aria-modal")).toBe("true");
   expect(byId("mobile-drawer").getAttribute("aria-label")).toContain("Navigation");
   expect(document.activeElement.getAttribute("aria-label")).toBe("Fermer la navigation");

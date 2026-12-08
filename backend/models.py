@@ -716,6 +716,7 @@ class OutreachSettingsOut(BaseModel):
 # ------------------------ Outbound dispatch (dry-run) ------------------------
 class DispatchIn(BaseModel):
     draft_id: str
+    dry_run_outcome: Optional[Literal["accepted", "rejected", "failure"]] = None
 
 
 class OutboundMessageOut(BaseModel):
@@ -780,7 +781,7 @@ class SmtpCheckOut(BaseModel):
 
 
 class SimulateIn(BaseModel):
-    event: Literal["bounced", "replied"]
+    event: Literal["delivered", "delivery_delayed", "failed", "bounced", "replied"]
     text: Optional[str] = Field(default=None, max_length=5000)
 
 

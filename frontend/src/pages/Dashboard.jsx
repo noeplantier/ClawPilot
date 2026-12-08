@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowsClockwise, Calendar } from "@phosphor-icons/react";
+import { ArrowsClockwise, Calendar, CheckCircle, WarningCircle } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { canDecide, dashboardApi, outboundApi, useAsync } from "@/lib/outreach";
+import { analyticsApi, canDecide, dashboardApi, outboundApi, systemApi, useAsync } from "@/lib/outreach";
 import { LIVE_MS } from "@/lib/live";
 import { describeApiError } from "@/lib/outreachFormat";
 import { ErrorBlock, LoadingBlock } from "@/components/outreach/States";
@@ -42,6 +42,10 @@ export default function Dashboard() {
     { key: `dashboard:${selectedRange}`, intervalMs: LIVE_MS }
   );
   const { reload } = page;
+  const readiness = useAsync(() => systemApi.readiness(), [], { key: "system:readiness", intervalMs: LIVE_MS * 2 });
+  const ops = useAsync(() => systemApi.ops(), [], { key: "system:ops", intervalMs: LIVE_MS * 2 });
+  const costs = useAsync(() => systemApi.costs(), [], { key: "system:costs", intervalMs: LIVE_MS * 4 });
+  const analytics = useAsync(() => analyticsApi.overview(selectedRange), [selectedRange], { key: `analytics:${selectedRange}`, intervalMs: LIVE_MS * 2 });
 
   const togglePause = async () => {
     setBusy(true);
@@ -67,7 +71,7 @@ export default function Dashboard() {
           </div>
           <h1 className="mt-3 text-4xl font-bold tracking-tight leading-[1.15]">Résumé</h1>
           <p className="text-soft mt-1 max-w-2xl">
-            Ce qui aide à décider, par sujet. Chaque chiffre vient de vos données ; un tiret veut dire « pas encore connu ».
+            Votre centre de pilotage commercial : leads qualifiés, campagnes, délivrabilité et opportunités réelles. Chaque chiffre provient de la base de données.
           </p>
         </div>
 
@@ -161,11 +165,83 @@ export default function Dashboard() {
             </Widget>
           </section>
 
+          {analytics.data && (
+            <section aria-label="Performance commerciale" className="space-y-3" data-testid="dash-commercial">
+              <h2 className="eyebrow">Performance commerciale</h2>
+              <div className="grid md:grid-cols-2 gap-4">
+                <Widget title="3 thèmes commerciaux" testId="widget-topics">
+                  <ul className="space-y-2 text-sm">
+                    {(analytics.data.topic_distribution || []).map((t) => (
+                      <li key={t.topic} className="flex items-center justify-between gap-3">
+                        <span className="text-soft">{t.label || t.topic}</span>
+                        <span className="font-mono font-medium">{t.count ?? 0}</span>
+                      </li>
+                    ))}
+                    {(!analytics.data.topic_distribution || analytics.data.topic_distribution.length === 0) && <li className="text-soft">Aucune donnée (les brouillons IA classifieront les leads par thème).</li>}
+                  </ul>
+                </Widget>
+                <Widget title="Délivrabilité réelle" testId="widget-deliverability">
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <div className="mono-accent mb-2">Email</div>
+                      <dl className="space-y-1">
+                        {Object.entries(analytics.data.email_performance || {}).map(([k, v]) => <div key={k} className="flex justify-between gap-2"><dt className="text-soft">{k}</dt><dd>{v}</dd></div>)}
+                        {Object.keys(analytics.data.email_performance || {}).length === 0 && <div className="text-soft">Aucun envoi réel.</div>}
+                      </dl>
+                    </div>
+                    <div>
+                      <div className="mono-accent mb-2">WhatsApp</div>
+                      <dl className="space-y-1">
+                        {Object.entries(analytics.data.whatsapp_performance || {}).map(([k, v]) => <div key={k} className="flex justify-between gap-2"><dt className="text-soft">{k}</dt><dd>{v}</dd></div>)}
+                        {Object.keys(analytics.data.whatsapp_performance || {}).length === 0 && <div className="text-soft">Aucun envoi réel.</div>}
+                      </dl>
+                    </div>
+                  </div>
+                </Widget>
+              </div>
+            </section>
+          )}
+
           {/* Details on demand: they do not compete with the decisions above */}
           <details className="rounded-xl border border-border bg-card/60 px-4 py-3 text-sm" data-testid="dash-details">
             <summary className="cursor-pointer select-none font-mono text-xs uppercase tracking-[0.18em] text-soft">Détails : répartition géographique</summary>
             <div className="mt-3"><Widget title="Où sont vos prospects" testId="widget-geo"><GeoDistribution geo={d.geography} /></Widget></div>
           </details>
+
+          {readiness.data?.checks && (
+            <section aria-label="Déploiement et opérations" className="space-y-3" data-testid="dash-readiness">
+              <h2 className="eyebrow">Déploiement & opérations</h2>
+              <div className="grid md:grid-cols-2 gap-4">
+                <Widget title="Deployment readiness gate" kicker={readiness.data.gate_status} testId="widget-readiness">
+                  <ul className="space-y-2 text-sm">
+                    {readiness.data.checks.map((c) => (
+                      <li key={c.id} className="flex items-start gap-2">
+                        {c.passed ? <CheckCircle size={16} className="text-emerald-400 mt-0.5 shrink-0" /> : <WarningCircle size={16} className="text-amber-300 mt-0.5 shrink-0" />}
+                        <span><span className="font-medium">{c.label}</span><span className="block text-xs text-soft">{c.detail}</span></span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="text-xs text-soft mt-3">{readiness.data.passed_count}/{readiness.data.total_count} checks passed. Production deploy remains blocked until all mandatory checks pass.</p>
+                </Widget>
+                <Widget title="Operations & coûts API" testId="widget-ops">
+                  {ops.data && typeof ops.data === "object" ? (
+                    <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                      <dt className="text-soft">Scraping jobs running</dt><dd>{ops.data.scraping_running ?? "—"}</dd>
+                      <dt className="text-soft">Email queue (queued)</dt><dd>{ops.data.email_queue?.queued ?? 0}</dd>
+                      <dt className="text-soft">Email failed</dt><dd>{ops.data.email_queue?.failed ?? 0}</dd>
+                      <dt className="text-soft">WhatsApp queued</dt><dd>{ops.data.whatsapp_queue?.queued ?? 0}</dd>
+                      <dt className="text-soft">WhatsApp failed</dt><dd>{ops.data.whatsapp_queue?.failed ?? 0}</dd>
+                      <dt className="text-soft">Failed jobs (24h)</dt><dd>{ops.data.failed_jobs_24h ?? 0}</dd>
+                      <dt className="text-soft">Last webhook</dt><dd className="truncate">{ops.data.last_webhook_at || "—"}</dd>
+                      <dt className="text-soft">Last campaign</dt><dd className="truncate">{ops.data.last_campaign?.name || "—"}</dd>
+                      <dt className="text-soft">AI spend (month, est.)</dt><dd>{costs.data?.total_estimated_usd != null ? `$${Number(costs.data.total_estimated_usd).toFixed(4)}` : "—"}</dd>
+                      <dt className="text-soft">AI calls (month)</dt><dd>{costs.data?.ai_calls ?? "—"}</dd>
+                    </dl>
+                  ) : <p className="text-sm text-soft">Operations data unavailable.</p>}
+                </Widget>
+              </div>
+            </section>
+          )}
         </>
       )}
     </div>

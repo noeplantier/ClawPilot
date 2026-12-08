@@ -16,9 +16,10 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from celery_app import celery_app
-from repositories import campaign_repo, consent_repo, lead_repo, outreach_repo, send_policy_repo
+from repositories import campaign_repo, consent_repo, lead_repo, outreach_repo, send_policy_repo, suppression_repo
 from services import legacy_email, mail_provider, send_gate
 from services.mail_provider import send_email
+from services.outreach_os.normalize import normalize_email, normalize_phone
 from services.templating import render as _render
 from services.timezones import resolve_timezone
 from tasks._bridge import run_async
@@ -86,6 +87,10 @@ async def _send_email_impl(
         return {"status": "failed", "reason": "lead or email missing"}
     if not consent_repo.can_send("email", lead["email_consent"]):
         return {"status": "failed", "reason": "recipient opted out"}
+    if hasattr(session, "execute") and await suppression_repo.is_suppressed(
+        session, account_id, email=normalize_email(lead["email"])
+    ):
+        return {"status": "skipped", "reason": "suppressed_or_bounced"}
 
     retry_at = await _check_window_or_get_eta(session, account_id, "email", lead.get("country"))
     if retry_at:
@@ -181,6 +186,10 @@ async def _send_whatsapp_impl(
         return {"status": "failed", "reason": "lead or phone missing"}
     if not consent_repo.can_send("whatsapp", lead["whatsapp_consent"]):
         return {"status": "failed", "reason": "recipient not opted in"}
+    if hasattr(session, "execute") and await suppression_repo.is_suppressed(
+        session, account_id, phone=normalize_phone(lead["phone"])
+    ):
+        return {"status": "skipped", "reason": "suppressed"}
 
     retry_at = await _check_window_or_get_eta(session, account_id, "whatsapp", lead.get("country"))
     if retry_at:

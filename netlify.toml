@@ -1,5 +1,5 @@
-# Netlify build for the React frontend (the API is deployed separately, see render.yaml).
-# This file must live at the repository root; Netlify ignores one under frontend/public/.
+# Netlify build for the Vite React frontend (the API is deployed separately, see render.yaml).
+# This file must live at the repository root; Vite's SPA entry point is frontend/index.html.
 # In the Netlify UI, "Base directory" must be empty or "frontend" — not "public".
 [build]
   # Production only (decision of the owner, to save Netlify build credits): a push to main builds and deploys the site;
@@ -11,8 +11,7 @@
   publish = "build"
 
 [build.environment]
-  NODE_VERSION = "20"
-  CI = "false" # CRA turns lint warnings into build errors when CI=true; 21 warnings pre-exist
+  NODE_VERSION = "22"
 
 # Free Overpass relay (frontend/netlify/functions/overpass.mjs): same origin for the browser, another address for the public servers.
 [functions]
