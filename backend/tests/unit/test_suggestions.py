@@ -51,7 +51,7 @@ def test_a_segment_groups_a_known_vertical_and_a_known_city_case_insensitively()
         C("3", "Chez C", city="Paris"),
     ]
     (s,) = sg.suggest(items, dry_run=True)
-    assert s.kind == "segment" and s.title == "Bakery in Lyon" and s.total == 2 and sorted(s.member_ids) == ["1", "2"]
+    assert s.kind == "segment" and s.title == "Bakery à Lyon" and s.total == 2 and sorted(s.member_ids) == ["1", "2"]
 
 
 def test_signal_groups_use_only_detected_signals_and_name_the_angle():
@@ -60,8 +60,12 @@ def test_signal_groups_use_only_detected_signals_and_name_the_angle():
     ]
     out = sg.suggest(items, dry_run=True)
     assert [s.kind for s in out] == ["signal"]
-    assert out[0].title == "No own website listed" and out[0].angle == "Offer: a first website" and out[0].total == 3
-    assert "detected on their own pages" in out[0].rationale
+    assert (
+        out[0].title == "Pas de site web propre indiqué"
+        and out[0].angle == "Offre : un premier site web"
+        and out[0].total == 3
+    )
+    assert "détecté sur leurs propres pages" in out[0].rationale
 
 
 def test_rejected_prospects_are_never_suggested():
@@ -78,12 +82,12 @@ def test_eligibility_follows_the_send_rules_and_the_page_says_what_blocks():
     dry = sg.suggest(members, dry_run=True)[0]
     assert dry.eligible == 1 and dry.eligible_ids == ["3"] and dry.blocked_reason is None  # one can join today
     none_ready = sg.suggest(members[:2], dry_run=True)[0]
-    assert none_ready.eligible == 0 and "dry-run" in none_ready.blocked_reason
+    assert none_ready.eligible == 0 and "simulation" in none_ready.blocked_reason
     live = sg.suggest([C("1", "A", email=True), C("2", "B", email=True)], dry_run=False)[0]
     assert (
         live.eligible == 0
         and live.pending_review == 2
-        and "wait for approval in the review queue" in live.blocked_reason
+        and "attendent une approbation dans la file de relecture" in live.blocked_reason
     )
     crm = sg.suggest(
         [
@@ -102,7 +106,7 @@ def test_ranking_puts_the_hottest_groups_first_and_ids_are_stable():
     ]
     cold = [C("3", "C1", heat=10), C("4", "C2", heat=20)]
     out = sg.suggest(cold + hot, dry_run=True)
-    assert out[0].title.startswith("Hotel in Nice") or out[0].kind == "hot"
+    assert out[0].title.startswith("Hotel à Nice") or out[0].kind == "hot"
     assert out[0].priority >= out[-1].priority
     assert [s.id for s in sg.suggest(hot + cold, dry_run=True)] == [
         s.id for s in out

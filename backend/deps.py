@@ -1,5 +1,6 @@
 """Shared dependencies: JWT auth (PostgreSQL-backed users)."""
 
+import asyncio
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -36,6 +37,22 @@ def verify_password(pw: str, hashed: str) -> bool:
         return False
 
 
+# bcrypt is deliberately slow (about 1 to 2 s on a small shared CPU): run it in a thread, never on the event loop, where
+# it would hold up every other request of the server while one person signs in.
+_DUMMY_HASH = pwd_ctx.hash("not-a-real-password")
+
+
+async def hash_password_async(pw: str) -> str:
+    return await asyncio.to_thread(hash_password, pw)
+
+
+async def check_password(pw: str, hashed: str | None) -> bool:
+    """True when `pw` matches `hashed`. An unknown address (`hashed` None) costs the same bcrypt work and returns False:
+    the response time says nothing about whether the account exists."""
+    ok = await asyncio.to_thread(verify_password, pw, hashed or _DUMMY_HASH)
+    return ok and hashed is not None
+
+
 def create_access_token(user_id: str, org_id: str, email: str, role: str) -> str:
     expire = datetime.now(timezone.utc) + timedelta(minutes=JWT_EXPIRE_MINUTES)
     payload = {
@@ -53,17 +70,17 @@ async def get_current_user(
     session: AsyncSession = Depends(get_db_session),
 ) -> dict:
     if creds is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Non connecté")
     try:
         payload = jwt.decode(creds.credentials, JWT_SECRET, algorithms=[JWT_ALGORITHM])
     except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=401, detail="Token expired")
+        raise HTTPException(status_code=401, detail="Session expirée : reconnectez-vous")
     except jwt.InvalidTokenError:
-        raise HTTPException(status_code=401, detail="Invalid token")
+        raise HTTPException(status_code=401, detail="Session invalide : reconnectez-vous")
 
     user = await account_repo.get_user_by_id(session, payload["sub"])
     if not user:
-        raise HTTPException(status_code=401, detail="User not found")
+        raise HTTPException(status_code=401, detail="Utilisateur introuvable")
 
     return {
         "id": str(user.id),
@@ -78,7 +95,7 @@ async def get_current_user(
 def require_roles(*roles: str):
     async def checker(user: dict = Depends(get_current_user)) -> dict:
         if user.get("role") not in roles:
-            raise HTTPException(status_code=403, detail="Insufficient permissions")
+            raise HTTPException(status_code=403, detail="Droits insuffisants")
         return user
 
     return checker

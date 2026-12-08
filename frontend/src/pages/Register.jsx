@@ -6,10 +6,10 @@ import { ArrowRight } from "@phosphor-icons/react";
 import AuthShell from "@/components/AuthShell";
 
 const FIELDS = [
-  { key: "full_name", label: "operator.name", id: "register-name", testId: "register-name-input", autoComplete: "name", placeholder: "Alex Rivera" },
-  { key: "organization_name", label: "organization", id: "register-org", testId: "register-org-input", autoComplete: "organization", placeholder: "Nova Labs" },
-  { key: "email", label: "email", id: "register-email", testId: "register-email-input", autoComplete: "username", placeholder: "alex@nova.io", type: "email", mono: true },
-  { key: "password", label: "password", id: "register-password", testId: "register-password-input", autoComplete: "new-password", placeholder: "min 6 chars", type: "password", mono: true, minLength: 6 },
+  { key: "full_name", label: "nom", id: "register-name", testId: "register-name-input", autoComplete: "name", placeholder: "Camille Martin" },
+  { key: "organization_name", label: "organisation", id: "register-org", testId: "register-org-input", autoComplete: "organization", placeholder: "Atelier Martin" },
+  { key: "email", label: "e-mail", id: "register-email", testId: "register-email-input", autoComplete: "username", placeholder: "camille@atelier-martin.fr", type: "email", mono: true },
+  { key: "password", label: "mot de passe", id: "register-password", testId: "register-password-input", autoComplete: "new-password", placeholder: "6 caractères minimum", type: "password", mono: true, minLength: 6 },
 ];
 
 export default function Register() {
@@ -24,10 +24,10 @@ export default function Register() {
     setLoading(true);
     try {
       await register(form);
-      toast.success("Command center initialized.");
+      toast.success("Votre espace est prêt.");
       navigate("/app/dashboard");
     } catch (err) {
-      toast.error(err?.response?.data?.detail || "Registration failed");
+      toast.error(err?.response?.data?.detail || "L'inscription a échoué");
     } finally {
       setLoading(false);
     }
@@ -35,9 +35,9 @@ export default function Register() {
 
   return (
     <AuthShell testId="register-page">
-      <div className="mono-accent mb-3">// new.operator · init</div>
-      <h1 className="text-3xl font-extrabold tracking-tighter">Forge your <span className="gradient-word">command center</span></h1>
-      <p className="mt-2 text-soft">Create an organization, then qualify prospects and prepare drafts for a person to approve.</p>
+      <div className="mono-accent mb-3">// nouveau compte</div>
+      <h1 className="text-3xl font-extrabold tracking-tighter">Créez votre <span className="gradient-word">espace de prospection</span></h1>
+      <p className="mt-2 text-soft">Créez une organisation, puis qualifiez des prospects et préparez des brouillons qu&apos;une personne approuve.</p>
 
       <form onSubmit={submit} className="mt-8 space-y-4" data-testid="register-form">
         {FIELDS.map((f) => (
@@ -59,13 +59,13 @@ export default function Register() {
           </div>
         ))}
         <button type="submit" disabled={loading} className="btn-primary mt-4 w-full justify-center" data-testid="register-submit-button">
-          {loading ? "PROVISIONING..." : "INITIALIZE COMMAND CENTER"} <ArrowRight size={16} weight="bold" />
+          {loading ? "CRÉATION…" : "CRÉER MON ESPACE"} <ArrowRight size={16} weight="bold" />
         </button>
       </form>
 
       <p className="mt-6 text-sm text-soft">
-        Existing operator?{" "}
-        <Link to="/login" className="text-brand-lilac underline" data-testid="goto-login-link">Sign in →</Link>
+        Déjà un compte ?{" "}
+        <Link to="/login" className="text-brand-lilac underline" data-testid="goto-login-link">Se connecter →</Link>
       </p>
     </AuthShell>
   );

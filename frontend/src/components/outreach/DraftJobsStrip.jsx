@@ -19,7 +19,7 @@ export default function DraftJobsStrip({ className = "" }) {
     setBusy(true);
     try {
       await draftJobsApi.run();
-      toast.success("Drafts are being prepared in the background");
+      toast.success("Les brouillons sont en cours de préparation en arrière-plan.");
       state.reload();
     } catch (e) {
       toast.error(describeApiError(e));
@@ -30,19 +30,19 @@ export default function DraftJobsStrip({ className = "" }) {
   return (
     <div className={`text-xs space-y-1 ${className}`} role="status" data-testid="draft-jobs-strip">
       <div>
-        <b>Drafts</b> · {draftSummaryLine(s)}
+        <b>Brouillons IA</b> · {draftSummaryLine(s)}
       </div>
       {!s.offer_configured && (
         <div className="text-brand-lilac" data-testid="draft-offer-required">
-          Offer required: describe what you sell in <Link to="/app/settings/offer" className="underline">your offer</Link> to get a draft for each qualified prospect.
+          Offre requise : décrivez ce que vous vendez dans <Link to="/app/settings/offer" className="underline">votre offre</Link> pour obtenir un brouillon par prospect qualifié.
         </div>
       )}
       {s.offer_configured && !s.ai_active && (
-        <div data-testid="draft-ai-off">The AI is off on this server: drafts wait and resume as soon as it is configured. Nothing is written in its place.</div>
+        <div data-testid="draft-ai-off">L&apos;IA n&apos;est pas configurée sur ce serveur : les brouillons attendent et reprennent dès qu&apos;elle l&apos;est. Rien n&apos;est écrit à sa place.</div>
       )}
       {s.offer_configured && pending > 0 && canDecide(user) && (
         <button className="btn-ghost !px-2 !py-1 text-xs" onClick={run} disabled={busy} data-testid="draft-jobs-run">
-          <ArrowsClockwise size={12} className={busy ? "animate-spin" : ""} /> PREPARE THE PENDING DRAFTS
+          <ArrowsClockwise size={12} className={busy ? "animate-spin" : ""} /> PRÉPARER LES BROUILLONS EN ATTENTE
         </button>
       )}
     </div>

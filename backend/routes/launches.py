@@ -59,7 +59,7 @@ def _now() -> datetime:
 async def _launch(session: AsyncSession, user: dict, launch_id: str) -> Campaign:
     campaign = await campaign_repo.get_campaign(session, _account(user), launch_id)
     if campaign is None or campaign.kind != "individual":
-        raise HTTPException(status_code=404, detail="Campaign not found")
+        raise HTTPException(status_code=404, detail="Campagne introuvable")
     return campaign
 
 
@@ -288,7 +288,8 @@ async def generate_drafts(
     missing = [s.lead_id for s in states if s.stage == "no_draft"]
     if not offer:
         raise HTTPException(
-            status_code=409, detail="Describe your offer first (Pilotage > Offre): no draft is invented without it"
+            status_code=409,
+            detail="Décrivez d'abord votre offre (Pilotage > Offre) : aucun brouillon n'est inventé sans elle",
         )
     await session.commit()  # the sweep reads committed data
     started = campaign_launch.generate_missing_drafts(account_id, missing) if missing else False
@@ -328,7 +329,7 @@ async def review_drafts(
     try:
         ids = [uuid.UUID(i) for i in payload.draft_ids]
     except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid draft id")
+        raise HTTPException(status_code=422, detail="Identifiant de brouillon invalide")
     results = await campaign_launch.review_drafts(
         session, _account(user), _uid(user), campaign, ids, payload.decision, _now()
     )

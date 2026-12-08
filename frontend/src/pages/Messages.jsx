@@ -6,7 +6,7 @@ import { useAsync } from "@/lib/outreach";
 import { LIVE_MS } from "@/lib/live";
 import { toast } from "sonner";
 import { sendErrorText } from "@/lib/campaignLaunch";
-import { describeApiError } from "@/lib/outreachFormat";
+import { MESSAGE_STATUS, describeApiError } from "@/lib/outreachFormat";
 import { Envelope, WhatsappLogo, PaperPlaneTilt, Sparkle, Users } from "@phosphor-icons/react";
 import BatchComposerModal from "@/components/BatchComposerModal";
 import { addressOf, matchLead, sendBlock, suggestLeads } from "@/lib/recipient";
@@ -15,6 +15,7 @@ const STATUS_CHIP = {
   sent: "chip-success", delivered: "chip-success", opened: "chip-cyan",
   replied: "chip-purple", failed: "chip-danger", queued: "chip-warn", mock: "chip-danger", // "mock" = legacy rows from before sends were real
 };
+const REVIEW_WORD = { pending: "à relire", approved: "approuvé", rejected: "rejeté" };
 
 export default function Messages() {
   const [filter, setFilter] = useState("all");
@@ -33,36 +34,36 @@ export default function Messages() {
     <div className="p-6 md:p-10 space-y-6">
       <div className="flex items-start justify-between flex-wrap gap-4">
         <div>
-          <div className="eyebrow">transmission.log</div>
+          <div className="eyebrow">boîte de réception</div>
           <h1 className="mt-3 text-4xl font-bold tracking-tight leading-[1.15]">Messages</h1>
-          <p className="text-soft mt-1">{list.length} transmissions recorded</p>
+          <p className="text-soft mt-1">{list.length} message{list.length > 1 ? "s" : ""} enregistré{list.length > 1 ? "s" : ""}</p>
         </div>
         <div className="flex gap-2 flex-wrap">
-          <button onClick={() => setBatchChannel("email")} className="btn-ink" data-testid="batch-email-button"><Users size={14} /> BATCH EMAIL</button>
-          <button onClick={() => setBatchChannel("whatsapp")} className="btn-ink" data-testid="batch-whatsapp-button"><Users size={14} /> BATCH WHATSAPP</button>
-          <button onClick={() => setComposer({ open: true, channel: "email" })} className="btn-ghost" data-testid="new-email-button"><Envelope size={14} /> EMAIL</button>
+          <button onClick={() => setBatchChannel("email")} className="btn-ink" data-testid="batch-email-button"><Users size={14} /> LOT E-MAIL</button>
+          <button onClick={() => setBatchChannel("whatsapp")} className="btn-ink" data-testid="batch-whatsapp-button"><Users size={14} /> LOT WHATSAPP</button>
+          <button onClick={() => setComposer({ open: true, channel: "email" })} className="btn-ghost" data-testid="new-email-button"><Envelope size={14} /> E-MAIL</button>
           <button onClick={() => setComposer({ open: true, channel: "whatsapp" })} className="btn-primary" data-testid="new-whatsapp-button"><WhatsappLogo size={14} weight="fill" /> WHATSAPP</button>
         </div>
       </div>
 
       <div className="flex gap-2">
-        {["all", "email", "whatsapp"].map((f) => (
-          <button key={f} onClick={() => setFilter(f)} className={`chip ${filter === f ? "chip-cyan" : ""}`} data-testid={`filter-${f}`}>{f}</button>
+        {[["all", "tous"], ["email", "e-mail"], ["whatsapp", "whatsapp"]].map(([f, label]) => (
+          <button key={f} onClick={() => setFilter(f)} className={`chip ${filter === f ? "chip-cyan" : ""}`} data-testid={`filter-${f}`}>{label}</button>
         ))}
       </div>
 
       <div className="surface overflow-hidden">
-        {error && <div role="alert" className="p-4 text-sm" data-testid="messages-error"><p>{error}</p><button onClick={load} className="btn-ghost mt-2">RETRY</button></div>}
-        {loading && list.length === 0 && <p role="status" className="p-4 text-sm">Loading messages…</p>}
+        {error && <div role="alert" className="p-4 text-sm" data-testid="messages-error"><p>{error}</p><button onClick={load} className="btn-ghost mt-2">RÉESSAYER</button></div>}
+        {loading && list.length === 0 && <p role="status" className="p-4 text-sm">Chargement des messages…</p>}
         <div className="overflow-x-auto">
         <table className="w-full min-w-[42rem] text-sm">
           <thead className="bg-white/[0.04] border-b border-border">
             <tr className="text-left mono-accent">
-              <th className="p-3">Channel</th>
-              <th className="p-3">To</th>
-              <th className="p-3">Subject / Preview</th>
-              <th className="p-3">Status</th>
-              <th className="p-3">Sent</th>
+              <th className="p-3">Canal</th>
+              <th className="p-3">Destinataire</th>
+              <th className="p-3">Objet / aperçu</th>
+              <th className="p-3">Statut</th>
+              <th className="p-3">Date</th>
             </tr>
           </thead>
           <tbody>
@@ -71,7 +72,7 @@ export default function Messages() {
                 className="border-b border-border hover:bg-white/[0.04]">
                 <td className="p-3">
                   {m.channel === "email"
-                    ? <span className="inline-flex items-center gap-1.5 text-brand-lilac"><Envelope size={14} /> email</span>
+                    ? <span className="inline-flex items-center gap-1.5 text-brand-lilac"><Envelope size={14} /> e-mail</span>
                     : <span className="inline-flex items-center gap-1.5 text-[#25D366]"><WhatsappLogo size={14} weight="fill" /> whatsapp</span>
                   }
                 </td>
@@ -80,11 +81,11 @@ export default function Messages() {
                   {m.subject && <div className="text-foreground">{m.subject}</div>}
                   <div className="truncate">{m.body}</div>
                 </td>
-                <td className="p-3"><span className={`chip ${STATUS_CHIP[m.status]}`}>{m.status === "mock" ? "not sent" : m.status}</span></td>
-                <td className="p-3 font-mono text-xs text-faint">{new Date(m.created_at).toLocaleString()}</td>
+                <td className="p-3"><span className={`chip ${STATUS_CHIP[m.status]}`}>{MESSAGE_STATUS[m.status] || m.status}</span></td>
+                <td className="p-3 font-mono text-xs text-faint">{new Date(m.created_at).toLocaleString("fr-FR")}</td>
               </tr>
             ))}
-            {!loading && !error && list.length === 0 && <tr><td colSpan="5" className="p-10 text-center text-soft">No messages in this channel yet.</td></tr>}
+            {!loading && !error && list.length === 0 && <tr><td colSpan="5" className="p-10 text-center text-soft">Aucun message sur ce canal pour l&apos;instant.</td></tr>}
           </tbody>
         </table>
         </div>
@@ -127,7 +128,7 @@ function Composer({ channel, onClose, onSent }) {
   const block = leadsError && channel === "email" ? "load-error" : sendBlock(channel, to, lead, leads !== null);
 
   const aiWrite = async () => {
-    if (!to) { toast.error("Enter recipient first"); return; }
+    if (!to) { toast.error("Indiquez d'abord le destinataire."); return; }
     setGenerating(true);
     try {
       const { data } = await api.post("/ai/generate", {
@@ -146,7 +147,7 @@ function Composer({ channel, onClose, onSent }) {
   };
 
   const send = async () => {
-    if (!to || !body) { toast.error("To and body required"); return; }
+    if (!to || !body) { toast.error("Le destinataire et le message sont nécessaires."); return; }
     setSending(true);
     try {
       const path = channel === "email" ? "/messages/email" : "/messages/whatsapp";
@@ -154,8 +155,8 @@ function Composer({ channel, onClose, onSent }) {
       const payload = channel === "email" ? { to: to.trim(), subject, body, ...link } : { to, body, ...link };
       const { data } = await api.post(path, payload);
       const status = data.result.status;
-      if (status === "sent") toast.success("Sent");
-      else toast.error(data.result.error || `Not sent (${status})`);
+      if (status === "sent") toast.success("Accepté par le fournisseur (pas encore une preuve de réception).");
+      else toast.error(data.result.error || `Non envoyé (${status})`);
       onSent();
     } catch (e) { toast.error(sendErrorText(e)); }
     finally { setSending(false); }
@@ -164,16 +165,16 @@ function Composer({ channel, onClose, onSent }) {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
       <motion.div initial={{ y: 10 }} animate={{ y: 0 }} className="surface w-full max-w-2xl p-8" onClick={(e) => e.stopPropagation()}>
-        <div className="mono-accent">/// {channel}.compose</div>
-        <h2 className="text-2xl font-black tracking-tighter mt-1">New {channel === "email" ? "Email" : "WhatsApp"}</h2>
+        <div className="mono-accent">/// nouveau message</div>
+        <h2 className="text-2xl font-black tracking-tighter mt-1">Nouveau {channel === "email" ? "e-mail" : "message WhatsApp"}</h2>
 
         <div className="space-y-3 mt-6">
           <div className="relative">
-            <label className="mono-accent block mb-1.5">{channel === "email" ? "to.email (one of your leads)" : "to.phone (+countrycode)"}</label>
+            <label className="mono-accent block mb-1.5">{channel === "email" ? "e-mail du destinataire (un de vos leads)" : "téléphone (+indicatif pays)"}</label>
             <input className="neo-input font-mono" value={to} onChange={(e) => setTo(e.target.value)}
               onFocus={() => { clearTimeout(blurTimer.current); setFocused(true); }}
               onBlur={() => { blurTimer.current = setTimeout(() => setFocused(false), 120); }} autoComplete="off"
-              placeholder={channel === "email" ? "type a name or an address" : "+14155550123"} data-testid="compose-to" />
+              placeholder={channel === "email" ? "un nom ou une adresse" : "+33612345678"} data-testid="compose-to" />
             {suggestions.length > 0 && (
               <ul className="absolute left-0 right-0 mt-1 z-10 max-h-56 overflow-auto rounded-lg py-1 bg-card border border-white/10 shadow-lg" role="listbox" data-testid="compose-suggestions">
                 {suggestions.map((l, i) => (
@@ -190,42 +191,42 @@ function Composer({ channel, onClose, onSent }) {
             )}
             {lead && (
               <p className="text-xs mt-1.5 text-emerald-300" data-testid="compose-lead">
-                Linked to <b>{lead.full_name}</b>{lead.review_status ? ` (prospect: ${lead.review_status === "pending" ? "to review" : lead.review_status})` : ""}: the e-mail carries its unsubscribe link.
+                Lié à <b>{lead.full_name}</b>{lead.review_status ? ` (prospect : ${REVIEW_WORD[lead.review_status] || lead.review_status})` : ""} : l&apos;e-mail porte son lien de désinscription.
               </p>
             )}
             {block === "not-a-lead" && (
               <p className="text-xs mt-1.5 text-amber-300" role="alert" data-testid="compose-no-lead">
-                This address is not one of your leads. A real e-mail must be linked to a lead so that it carries a working unsubscribe link:{" "}
-                <Link to="/app/leads" className="underline" onClick={onClose}>add it in Leads first</Link>.
+                Cette adresse n&apos;est pas celle d&apos;un de vos leads. Un e-mail réel doit être lié à un lead pour porter un lien de désinscription qui fonctionne :{" "}
+                <Link to="/app/leads" className="underline" onClick={onClose}>ajoutez-le d&apos;abord dans Leads</Link>.
               </p>
             )}
             {block === "load-error" && (
-              <p className="text-xs mt-1.5 text-red-300" role="alert" data-testid="compose-leads-error">Your leads could not be loaded, so the recipient cannot be checked. Reload the page.</p>
+              <p className="text-xs mt-1.5 text-red-300" role="alert" data-testid="compose-leads-error">Vos leads n&apos;ont pas pu être chargés : le destinataire ne peut pas être vérifié. Rechargez la page.</p>
             )}
           </div>
           {channel === "email" && (
             <div>
-              <label className="mono-accent block mb-1.5">subject</label>
-              <input className="neo-input" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Quick question about scaling outreach" data-testid="compose-subject" />
+              <label className="mono-accent block mb-1.5">objet</label>
+              <input className="neo-input" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Une question sur votre site" data-testid="compose-subject" />
             </div>
           )}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="mono-accent">body</label>
+              <label className="mono-accent">message</label>
               <button onClick={aiWrite} disabled={generating} className="btn-purple !py-1 !px-2 text-xs" data-testid="compose-ai-button">
-                <Sparkle size={10} weight="fill" /> {generating ? "WRITING..." : "AI WRITE"}
+                <Sparkle size={10} weight="fill" /> {generating ? "RÉDACTION…" : "RÉDIGER AVEC L'IA"}
               </button>
             </div>
-            <textarea rows={8} className="neo-input" value={body} onChange={(e) => setBody(e.target.value)} placeholder="Hi ..." data-testid="compose-body" />
+            <textarea rows={8} className="neo-input" value={body} onChange={(e) => setBody(e.target.value)} placeholder="Bonjour …" data-testid="compose-body" />
           </div>
         </div>
 
         <div className="flex gap-3 mt-6">
           <button onClick={send} disabled={sending || Boolean(block)} className="btn-primary" data-testid="send-message-button"
-            title={block ? "Pick one of your leads as the recipient" : undefined}>
-            {sending ? "SENDING..." : <><PaperPlaneTilt size={14} weight="fill" /> DISPATCH</>}
+            title={block ? "Choisissez un de vos leads comme destinataire" : undefined}>
+            {sending ? "ENVOI…" : <><PaperPlaneTilt size={14} weight="fill" /> ENVOYER</>}
           </button>
-          <button onClick={onClose} className="btn-ghost">CANCEL</button>
+          <button onClick={onClose} className="btn-ghost">ANNULER</button>
         </div>
       </motion.div>
     </motion.div>

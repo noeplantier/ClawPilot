@@ -9,7 +9,7 @@ const STYLE = {
 
 // The heat of a lead: tier, figure and a bar of how much real information is known. Hover or focus explains it.
 export default function HeatBadge({ heat, compact = false }) {
-  if (!heat) return <span className="chip" data-testid="heat-none">no heat</span>;
+  if (!heat) return <span className="chip" data-testid="heat-none">sans chaleur</span>;
   const { cls, Icon } = STYLE[heat.tier];
   return (
     <span className="inline-flex items-center gap-2" title={heatTitle(heat)} aria-label={heatTitle(heat)} data-testid="heat-badge" data-tier={heat.tier}>

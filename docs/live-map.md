@@ -9,6 +9,15 @@
   passes a score threshold (`not scored` is not 0).
 - **Near real time**: the page polls every 20 s while the tab is visible (`POLL_MS`). The free Render plan has no WebSocket worker, so this
   is polling, and the page says when it last updated; if a poll fails it keeps the last data and says so. New prospects pulse.
+- **Marker preview, linked to the CRM**: clicking a prospect's marker opens a card (`components/outreach/ProspectPreview.jsx`, facts
+  from `lib/mapPreview.js`, pure and tested): priority (Hot only with the server's quoted evidence), the CRM **stage** sent by the server
+  (`stage` on `GET /api/map/prospects`, the same lead row as the CRM; missing = « Étape inconnue », never « Nouveau »), heat and fit
+  (« non noté » when absent), phone / e-mail / website (unknown stays unknown), a suggested next step, « Ouvrir dans le CRM »
+  (`/app/leads?lead=<id>`, the CRM card opens at once) and « Fiche prospect ». An approved lead can be moved to another stage from the
+  card (`PATCH /api/leads/{id}`, the CRM's own call); a lead still to review cannot. Nothing is sent from the map.
+- **CRM stage filter**: « Étapes CRM », counted from the data. A stage moved in the CRM reaches the map on the next poll (the cached
+  answer follows `leads.updated_at`). An identical poll redraws nothing, so an open preview stays open.
+- **Navigation**: the section is named « Carte » in the sidebar (its tabs: Carte, Sources, Importer une liste).
 - **Start campaign**: creates a *draft* campaign and assigns the ticked prospects that are **approved**; the others are counted and left out.
   Nothing is sent: steps, consent and the send gate still apply when the campaign is launched. If the API refuses the assignment (for
   instance live sending is off), the message says why and the empty draft stays in Campaigns.

@@ -68,19 +68,19 @@ export default function ReviewQueue({ embedded = false }) {
   return (
     <div className={embedded ? "space-y-6" : "p-6 md:p-10 space-y-6 max-w-5xl"} data-testid="review-queue">
       {!embedded && <div>
-        <div className="eyebrow">human.review</div>
-        <h1 className="mt-3 text-4xl font-bold tracking-tight leading-[1.15]">Review queue</h1>
+        <div className="eyebrow">Leads › Relecture</div>
+        <h1 className="mt-3 text-4xl font-bold tracking-tight leading-[1.15]">File de relecture</h1>
         <p className="text-soft mt-1">
-          Decide on each prospect from its evidence. An approval makes it eligible for a draft; it does not send anything.
+          Décidez de chaque prospect à partir de ses preuves. Une approbation le rend éligible à un brouillon ; elle n&apos;envoie rien.
         </p>
       </div>}
 
-      {queue.loading && !queue.data && <LoadingBlock label="Loading the queue…" />}
+      {queue.loading && !queue.data && <LoadingBlock label="Chargement de la file…" />}
       {queue.error && <ErrorBlock message={queue.error} onRetry={queue.reload} />}
 
       {queue.data && (
         <div className="space-y-2" data-testid="queue-lanes-bar">
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Queues by heat">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Files par chaleur">
             {LANES.map((k) => [k, `${LANE_LABEL[k]} ${k === "all" ? (server ? server.total : loaded.total) : (server ? server[k] : loaded[k])}`]).map(([key, label]) => (
               <button key={key} onClick={() => setLane(key)} aria-pressed={lane === key} data-testid={`queue-lane-${key}`}
                 className={`px-3 py-1 rounded-full text-xs border transition-colors ${lane === key ? "bg-brand-violet text-white border-brand-violet" : "bg-card border-border hover:bg-white/[0.04]"}`}>
@@ -89,30 +89,30 @@ export default function ReviewQueue({ embedded = false }) {
             ))}
             <span className="text-xs inline-flex items-center gap-2 text-brand-lilac" role="status" aria-live="polite" data-testid="queue-live">
               <span className="pos-live-dot" aria-hidden="true" />
-              {queue.stale ? "Refresh failed: showing the last data. " : ""}
-              {queue.updatedAt ? `Live · updated ${queue.updatedAt.toLocaleTimeString()} · every ${LIVE_MS / 1000} s` : ""}
+              {queue.stale ? "Actualisation impossible : dernières données affichées. " : ""}
+              {queue.updatedAt ? `En direct · mis à jour à ${queue.updatedAt.toLocaleTimeString("fr-FR")} · toutes les ${LIVE_MS / 1000} s` : ""}
             </span>
             {server && <EmptyToggle empty={server.empty} showEmpty={showEmpty} onToggle={toggleEmpty} testId="queue-empty-toggle" />}
           </div>
           {queue.fresh.size > 0 && (
-            <p className="text-xs text-brand-lilac" data-testid="queue-new">{queue.fresh.size} new prospect{queue.fresh.size === 1 ? "" : "s"} joined the queue (hottest first).</p>
+            <p className="text-xs text-brand-lilac" data-testid="queue-new">{queue.fresh.size} nouveau{queue.fresh.size === 1 ? "" : "x"} prospect{queue.fresh.size === 1 ? "" : "s"} dans la file (les plus chauds d&apos;abord).</p>
           )}
         </div>
       )}
 
       {queue.data && !current && (
-        <EmptyBlock title={queue.data.total === 0 ? (!showEmpty && server && server.empty > 0 ? "Every prospect waiting is empty" : "The review queue is empty") : lane !== "all" && everyPending.length > 0 ? `No ${LANE_LABEL[lane].toLowerCase()} prospect waiting` : "You skipped every pending prospect"} testId="queue-empty">
+        <EmptyBlock title={queue.data.total === 0 ? (!showEmpty && server && server.empty > 0 ? "Tous les prospects en attente sont vides" : "La file de relecture est vide") : lane !== "all" && everyPending.length > 0 ? `Aucun prospect « ${LANE_LABEL[lane]} » en attente` : "Vous avez passé tous les prospects en attente"} testId="queue-empty">
           {queue.data.total === 0 ? (
             !showEmpty && server && server.empty > 0
-              ? <p>{server.empty} prospect{server.empty === 1 ? "" : "s"} waiting {server.empty === 1 ? "has" : "have"} no e-mail, phone or website, so they are hidden. Show them above to decide on them anyway.</p>
-              : <p>No prospect is waiting for a decision. Run discovery on the Prospects page to find more.</p>
+              ? <p>{server.empty} prospect{server.empty === 1 ? " en attente n'a" : "s en attente n'ont"} ni e-mail, ni téléphone, ni site web : {server.empty === 1 ? "il est masqué" : "ils sont masqués"}. Affichez-les ci-dessus pour en décider quand même.</p>
+              : <p>Aucun prospect n&apos;attend de décision. Cherchez-en d&apos;autres sur la carte.</p>
           ) : (
             <button className="btn-ghost" onClick={() => setSkipped([])}>
-              SHOW SKIPPED AGAIN
+              RÉAFFICHER LES PROSPECTS PASSÉS
             </button>
           )}
           <Link to="/app/prospects" className="btn-ink inline-flex">
-            BACK TO PROSPECTS
+            RETOUR AUX PROSPECTS
           </Link>
         </EmptyBlock>
       )}
@@ -121,10 +121,10 @@ export default function ReviewQueue({ embedded = false }) {
         <>
           <div className="flex items-center justify-between text-sm text-soft" data-testid="queue-position">
             <span>
-              {pending.length} of {queue.data.total} pending prospect{queue.data.total === 1 ? "" : "s"} left in this session
+              {pending.length} sur {queue.data.total} prospect{queue.data.total === 1 ? "" : "s"} en attente restant{pending.length === 1 ? "" : "s"} dans cette session
             </span>
             <Link to={`/app/prospects/${current.id}`} className="underline inline-flex items-center gap-1">
-              open full detail <ArrowRight size={12} />
+              ouvrir la fiche complète <ArrowRight size={12} />
             </Link>
           </div>
 
@@ -133,7 +133,7 @@ export default function ReviewQueue({ embedded = false }) {
               <div>
                 <h2 className="font-display text-2xl font-bold" data-testid="queue-name">{current.name}</h2>
                 <p className="text-sm text-soft">
-                  {[current.city, domainOf(current.website) || "no own website listed"].filter(Boolean).join(" · ")}
+                  {[current.city, domainOf(current.website) || "aucun site propre indiqué"].filter(Boolean).join(" · ")}
                 </p>
               </div>
               <div className="flex flex-col items-end gap-2">
@@ -143,18 +143,18 @@ export default function ReviewQueue({ embedded = false }) {
             </div>
             {current.heat && (
               <p className="text-xs text-soft" data-testid="queue-known">
-                Known: {current.heat.known.map((k) => FIELD_LABEL[k]).join(", ") || "nothing yet"}
-                {current.heat.missing.length > 0 && <> · <span className="text-faint">not known: {current.heat.missing.map((k) => FIELD_LABEL[k]).join(", ")}</span></>}
+                Connu : {current.heat.known.map((k) => FIELD_LABEL[k]).join(", ") || "rien pour l'instant"}
+                {current.heat.missing.length > 0 && <> · <span className="text-faint">inconnu : {current.heat.missing.map((k) => FIELD_LABEL[k]).join(", ")}</span></>}
               </p>
             )}
 
-            {detail.loading && <LoadingBlock label="Loading evidence…" />}
+            {detail.loading && <LoadingBlock label="Chargement des preuves…" />}
             {detail.error && <ErrorBlock message={detail.error} onRetry={detail.reload} />}
             {detail.data && (
               <>
                 <ScoreBreakdown detail={detail.data.score_detail} />
                 <div>
-                  <h3 className="font-display font-bold mb-2">Where the data comes from</h3>
+                  <h3 className="font-display font-bold mb-2">D&apos;où viennent les données</h3>
                   <SourceList sources={detail.data.sources} />
                 </div>
               </>
@@ -167,36 +167,36 @@ export default function ReviewQueue({ embedded = false }) {
             )}
             <div className="space-y-2 pt-2 border-t border-border">
               <label className="mono-accent block" htmlFor="review-note">
-                note (optional, kept on the prospect, not in the audit trail)
+                note (facultative, gardée sur le prospect, hors du journal d&apos;audit)
               </label>
               <textarea id="review-note" className="neo-input" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} data-testid="review-note" />
               <div className="flex flex-wrap gap-2">
                 <button className="btn-primary" disabled={!canDecide(user) || busy} onClick={() => decide("approve")} data-testid="queue-approve">
-                  <Check size={14} weight="bold" /> APPROVE
+                  <Check size={14} weight="bold" /> APPROUVER
                 </button>
                 <button className="btn-ghost" disabled={!canDecide(user) || busy} onClick={() => decide("reject")} data-testid="queue-reject">
-                  <X size={14} /> REJECT
+                  <X size={14} /> REJETER
                 </button>
                 <button className="btn-ghost" disabled={busy} onClick={() => setSkipped((s) => [...s, current.id])} data-testid="queue-skip">
-                  <SkipForward size={14} /> SKIP
+                  <SkipForward size={14} /> PASSER
                 </button>
-                {!canDecide(user) && <span className="mono-accent self-center text-faint">deciding requires owner or admin</span>}
+                {!canDecide(user) && <span className="mono-accent self-center text-faint">décider demande un rôle propriétaire ou administrateur</span>}
               </div>
             </div>
           </section>
           {pending.length > 1 && (
             <section className="surface p-4" data-testid="queue-next">
-              <h3 className="font-display font-bold mb-2">Up next</h3>
+              <h3 className="font-display font-bold mb-2">Ensuite</h3>
               <ul className="divide-y divide-border">
                 {pending.filter((p) => p.id !== current.id).slice(0, 6).map((p) => (
                   <li key={p.id} className={`py-2 flex items-center justify-between gap-3 ${queue.fresh.has(p.id) ? "bg-brand-violet/10" : ""}`} data-testid="queue-next-row">
                     <span className="min-w-0">
-                      <span className="font-medium block truncate">{p.name}{queue.fresh.has(p.id) && <span className="chip chip-cyan ml-2">new</span>}</span>
-                      <span className="text-xs text-soft">{[p.city, domainOf(p.website) || "no own website listed"].filter(Boolean).join(" · ")}</span>
+                      <span className="font-medium block truncate">{p.name}{queue.fresh.has(p.id) && <span className="chip chip-cyan ml-2">nouveau</span>}</span>
+                      <span className="text-xs text-soft">{[p.city, domainOf(p.website) || "aucun site propre indiqué"].filter(Boolean).join(" · ")}</span>
                     </span>
                     <span className="flex items-center gap-2 shrink-0">
                       <HeatBadge heat={p.heat} compact />
-                      <button className="btn-ghost !py-1 !px-2 text-xs" onClick={() => setPinned(p.id)} data-testid="queue-open-next">REVIEW NOW</button>
+                      <button className="btn-ghost !py-1 !px-2 text-xs" onClick={() => setPinned(p.id)} data-testid="queue-open-next">RELIRE MAINTENANT</button>
                     </span>
                   </li>
                 ))}

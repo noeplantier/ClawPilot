@@ -53,7 +53,7 @@ it("creates a name-only lead by sending blank optional fields as null", async ()
     full_name: "Only a name", email: null, phone: null, company: null, title: null, country: null,
     language: "en",
   });
-  expect(toast.success).toHaveBeenCalledWith("Lead added");
+  expect(toast.success).toHaveBeenCalledWith("Lead ajouté");
   expect(toast.error).not.toHaveBeenCalled();
   expect(byId("close-create-lead")).toBeNull();
 });
@@ -76,8 +76,8 @@ it("shows a newly persisted qualification score through the live refresh", async
   expect(byId("qualification-lead-1").textContent).toContain("Scoring requis");
 
   await act(async () => { jest.advanceTimersByTime(15000); await Promise.resolve(); });
-  expect(byId("qualification-lead-1").textContent).toContain("Fit 82");
-  expect(byId("qualification-lead-1").textContent).toContain("Website 75 · Digital 70");
+  expect(byId("qualification-lead-1").textContent).toContain("Adéquation 82");
+  expect(byId("qualification-lead-1").textContent).toContain("Site 75 · Maturité numérique 70");
   expect(listCalls).toBe(2);
 });
 
@@ -90,8 +90,8 @@ it("shows unavailable qualification fields as unknown rather than empty or negat
   api.get.mockResolvedValue({ data: [lead] });
   await act(async () => root.render(<MemoryRouter><Leads /></MemoryRouter>));
   const qualification = byId("qualification-lead-unknown");
-  expect(qualification.textContent).toContain("Unknown");
-  expect(qualification.textContent).toContain("Website Unknown · Digital Unknown");
+  expect(qualification.textContent).toContain("Inconnu");
+  expect(qualification.textContent).toContain("Site inconnu · Maturité numérique inconnue");
   expect(qualification.querySelector(".chip").className).toContain("chip-ink");
 });
 

@@ -18,11 +18,12 @@ export const SECTIONS = [
     ],
   },
   {
-    id: "intelligence",
-    label: "Lead Intelligence",
+    id: "prospecting",
+    // « Carte » : the map is the entry of prospecting (its search, filters and previews lead to the CRM)
+    label: "Carte",
     to: "/app/map",
     icon: "MapTrifold",
-    blurb: "Découverte, carte, qualification, scoring et profils prospects.",
+    blurb: "Prospection : carte (recherche, filtres, aperçus reliés au CRM), sources et import.",
     tabs: [
       { to: "/app/map", label: "Carte", testId: "tab-map" },
       { to: "/app/prospects", label: "Prospects", testId: "tab-prospects" },
@@ -30,6 +31,14 @@ export const SECTIONS = [
       { to: "/app/prospects/review", label: "À traiter", testId: "tab-review", also: [{ to: "/app/prospects/to-enrich", label: "À enrichir" }] },
       { to: "/app/sources", label: "Sources", testId: "tab-sources", also: [{ to: "/app/prospects/import", label: "Importer une liste" }] },
     ],
+  },
+  {
+    id: "batches",
+    label: "Lots",
+    to: "/app/batches",
+    icon: "Stack",
+    blurb: "Lancements, progression et historique des recherches, imports et brouillons.",
+    tabs: [{ to: "/app/batches", label: "Historique", testId: "tab-batches" }],
   },
   {
     id: "outreach",

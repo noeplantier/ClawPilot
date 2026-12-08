@@ -1,11 +1,9 @@
 // Form rules and wording for the Sources page. Zod mirrors the API's own checks; the server stays the authority.
 import { z } from "zod";
+import { CATEGORY_LABELS } from "@/lib/mapSearch";
 
 export const PAGE_SIZE = 25;
-export const VERTICAL_LABELS = {
-  restaurants: "Restaurants, cafés, bars", bakeries: "Bakeries, pastry", beauty: "Hairdressers, beauty", hotels: "Hotels, guest houses",
-  shops: "Shops", crafts: "Crafts", offices: "Offices (law, accounting, real estate…)",
-};
+export const VERTICAL_LABELS = CATEGORY_LABELS; // the same French names as the map
 
 const num = (v) => (v === "" || v === null || v === undefined ? undefined : Number(v));
 
@@ -13,18 +11,18 @@ export function schemaFor(provider) {
   const network = provider.kind === "network";
   return z
     .object({
-      vertical: z.string().refine((v) => provider.verticals.includes(v), "This source does not cover that vertical"),
-      limit: z.number({ error: "Limit must be a number" }).int().min(1, "At least 1").max(100, "At most 100"),
-      country: z.string().regex(/^[A-Za-z]{2}$/, "Two-letter country code, e.g. FR").optional().or(z.literal("")),
+      vertical: z.string().refine((v) => provider.verticals.includes(v), "Cette source ne couvre pas ce secteur"),
+      limit: z.number({ invalid_type_error: "La limite doit être un nombre" }).int().min(1, "Au moins 1").max(100, "Au plus 100"),
+      country: z.string().regex(/^[A-Za-z]{2}$/, "Code pays à deux lettres, ex. FR").optional().or(z.literal("")),
       city: z.string().max(80).optional().or(z.literal("")),
-      lat: z.number({ error: "Latitude must be a number" }).min(-90).max(90).optional(),
-      lon: z.number({ error: "Longitude must be a number" }).min(-180).max(180).optional(),
-      radius_m: z.number({ error: "Radius must be a number" }).int().min(100, "At least 100 m").max(provider.max_radius_m, `At most ${provider.max_radius_m} m`),
+      lat: z.number({ invalid_type_error: "La latitude doit être un nombre" }).min(-90).max(90).optional(),
+      lon: z.number({ invalid_type_error: "La longitude doit être un nombre" }).min(-180).max(180).optional(),
+      radius_m: z.number({ invalid_type_error: "Le rayon doit être un nombre" }).int().min(100, "Au moins 100 m").max(provider.max_radius_m, `Au plus ${provider.max_radius_m} m`),
     })
     .superRefine((v, ctx) => {
-      if ((v.lat === undefined) !== (v.lon === undefined)) ctx.addIssue({ code: "custom", path: ["lat"], message: "Latitude and longitude go together" });
-      if (network && v.lat === undefined) ctx.addIssue({ code: "custom", path: ["lat"], message: "Pick a town or enter a position" });
-      if (network && !v.country) ctx.addIssue({ code: "custom", path: ["country"], message: "Country is required for this source" });
+      if ((v.lat === undefined) !== (v.lon === undefined)) ctx.addIssue({ code: "custom", path: ["lat"], message: "Latitude et longitude vont ensemble" });
+      if (network && v.lat === undefined) ctx.addIssue({ code: "custom", path: ["lat"], message: "Choisissez une ville ou saisissez une position" });
+      if (network && !v.country) ctx.addIssue({ code: "custom", path: ["country"], message: "Le pays est obligatoire pour cette source" });
     });
 }
 
@@ -49,10 +47,11 @@ export function validateDiscover(provider, raw) {
 
 // What was found, in exact numbers; a zero is said plainly.
 export function resultSummary(out) {
-  if (out.total === 0) return "No place found for these parameters.";
-  const dup = out.duplicates_merged ? `, ${out.duplicates_merged} duplicate${out.duplicates_merged === 1 ? "" : "s"} merged` : "";
-  const more = out.truncated ? " The source holds more: narrow the area to see the rest." : "";
-  return `${out.total} place${out.total === 1 ? "" : "s"}${dup}.${more}`;
+  if (out.total === 0) return "Aucun lieu trouvé pour ces paramètres.";
+  const s = (n) => (n === 1 ? "" : "s");
+  const dup = out.duplicates_merged ? `, ${out.duplicates_merged} doublon${s(out.duplicates_merged)} fusionné${s(out.duplicates_merged)}` : "";
+  const more = out.truncated ? " La source en contient davantage : réduisez la zone pour voir la suite." : "";
+  return `${out.total} lieu${out.total === 1 ? "" : "x"}${dup}.${more}`;
 }
 
 // Signals worth showing on a row: detected ones (a finding) and nothing else; "unknown" is never turned into a verdict.

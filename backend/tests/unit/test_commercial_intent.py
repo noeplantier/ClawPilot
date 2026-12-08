@@ -28,13 +28,13 @@ def intent(listing=LISTING, page=None, status=200):
 def test_hiring_stated_on_its_own_homepage_is_an_intent_with_the_quoted_sentence_and_the_url():
     r = intent(page="hiring_home.html")
     assert r.state is SignalState.DETECTED
-    assert r.evidence.startswith("hiring: the homepage https://fournil.example says")
-    assert "Nous recrutons un boulanger" in r.evidence and "other pages not checked" in r.evidence
+    assert r.evidence.startswith("recrutement : la page d'accueil https://fournil.example indique")
+    assert "Nous recrutons un boulanger" in r.evidence and "autres pages non vérifiées" in r.evidence
 
 
 def test_a_site_that_says_it_is_being_built_is_an_intent():
     r = intent(page="under_construction_home.html")
-    assert r.state is SignalState.DETECTED and r.evidence.startswith("own site being built:")
+    assert r.state is SignalState.DETECTED and r.evidence.startswith("site en construction :")
     assert "en cours de construction" in r.evidence
 
 
@@ -52,9 +52,9 @@ def test_scripts_and_comments_are_never_read_and_an_injected_instruction_changes
 @pytest.mark.parametrize(
     "listing,page,status,words",
     [
-        (RawListing("1", "X", "osm", "u"), None, 200, "no own website"),
-        (RawListing("1", "X", "osm", "u", website="https://www.facebook.com/x"), None, 200, "no own website"),
-        (LISTING, None, 503, "HTML not available"),
+        (RawListing("1", "X", "osm", "u"), None, 200, "aucun site web propre"),
+        (RawListing("1", "X", "osm", "u", website="https://www.facebook.com/x"), None, 200, "aucun site web propre"),
+        (LISTING, None, 503, "indisponible"),
     ],
 )
 def test_without_its_own_homepage_the_intent_is_unknown_never_a_verdict(listing, page, status, words):

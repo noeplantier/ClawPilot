@@ -49,7 +49,12 @@ def database(latency_ms: Optional[int], error: Optional[str]) -> dict[str, Any]:
     """The route runs the query (it owns the session); this only shapes the answer."""
     if error:
         return {"ok": False, "outcome": "failed", "latency_ms": None, "detail": error}
-    return {"ok": True, "outcome": "passed", "latency_ms": latency_ms, "detail": "A query ran against the database."}
+    return {
+        "ok": True,
+        "outcome": "passed",
+        "latency_ms": latency_ms,
+        "detail": "Une requête a été exécutée sur la base de données.",
+    }
 
 
 def osm(probe: Callable[[str], dict[str, Any]] = overpass_svc.probe) -> dict[str, Any]:
@@ -64,15 +69,17 @@ def osm(probe: Callable[[str], dict[str, Any]] = overpass_svc.probe) -> dict[str
     if not up:
         return _result(
             "failed",
-            f"No OpenStreetMap server answered from this host ({detail}). The map falls back to your browser.",
+            f"Aucun serveur OpenStreetMap n'a répondu depuis cet hôte ({detail}). La carte passe par votre navigateur.",
             started,
         )
-    return _result("passed", f"{len(up)} of {len(answers)} servers answered ({detail}).", started)
+    return _result("passed", f"{len(up)} serveur(s) sur {len(answers)} ont répondu ({detail}).", started)
 
 
 def registry(fetch: Callable[[dict[str, Any]], dict[str, Any]] = registry_svc.fetch_page) -> dict[str, Any]:
     if not feature_flags.is_enabled("external_sources"):
-        return _result("skipped", "FEATURE_EXTERNAL_SOURCES is off: network sources are not queried.")
+        return _result(
+            "skipped", "FEATURE_EXTERNAL_SOURCES est désactivé : les sources réseau ne sont pas interrogées."
+        )
     started = time.monotonic()
     try:
         data = fetch({"q": "boulangerie", "per_page": 1, "page": 1})
@@ -81,29 +88,32 @@ def registry(fetch: Callable[[dict[str, Any]], dict[str, Any]] = registry_svc.fe
     total = data.get("total_results")
     return _result(
         "passed",
-        "The registry answered" + (f" ({total} matches for a sample query)." if isinstance(total, int) else "."),
+        "Le registre a répondu"
+        + (f" ({total} résultats pour une requête d'exemple)." if isinstance(total, int) else "."),
         started,
     )
 
 
 def smtp(check: Callable[[], dict[str, Any]] = smtp_svc.check_connection) -> dict[str, Any]:
     if not smtp_svc.is_configured():
-        return _result("skipped", "SMTP_HOST, SMTP_USERNAME and SMTP_PASSWORD are not all set.")
+        return _result("skipped", "SMTP_HOST, SMTP_USERNAME et SMTP_PASSWORD ne sont pas tous définis.")
     started = time.monotonic()
     answer = check()
     if answer.get("ok"):
-        return _result("passed", "Connected over TLS and signed in. Nothing was sent.", started)
-    return _result("failed", f"{answer.get('error')} (step: {answer.get('phase')}).", started)
+        return _result("passed", "Connecté en TLS et identifié. Rien n'a été envoyé.", started)
+    return _result("failed", f"{answer.get('error')} (étape : {answer.get('phase')}).", started)
 
 
 def imap(check: Callable[[], dict[str, Any]] = imap_svc.check_connection) -> dict[str, Any]:
     if not imap_svc.is_configured():
-        return _result("skipped", "IMAP_HOST, IMAP_USERNAME and IMAP_PASSWORD are not all set.")
+        return _result("skipped", "IMAP_HOST, IMAP_USERNAME et IMAP_PASSWORD ne sont pas tous définis.")
     started = time.monotonic()
     answer = check()
     if answer.get("ok"):
-        return _result("passed", "Signed in over TLS and opened the folder read-only. No message was touched.", started)
-    return _result("failed", f"{answer.get('error')} (step: {answer.get('phase')}).", started)
+        return _result(
+            "passed", "Identifié en TLS, dossier ouvert en lecture seule. Aucun message n'a été touché.", started
+        )
+    return _result("failed", f"{answer.get('error')} (étape : {answer.get('phase')}).", started)
 
 
 def _sendgrid_client(key: str) -> Any:
@@ -151,7 +161,7 @@ def resend(get: Callable[..., Any] = requests.get) -> dict[str, Any]:
     read the domains: it is recognised, and the domain is left for the person to check in Resend."""
     config = resend_svc.ResendConfig.from_env()
     if config is None:
-        return _result("skipped", "RESEND_API_KEY is not set.")
+        return _result("skipped", "RESEND_API_KEY n'est pas défini.")
     sender = normalize_email(os.environ.get("OUTREACH_SENDER_EMAIL", "")) or ""
     domain = sender.rsplit("@", 1)[1] if "@" in sender else ""
     started = time.monotonic()
@@ -167,27 +177,29 @@ def resend(get: Callable[..., Any] = requests.get) -> dict[str, Any]:
             allow_redirects=False,
         )
     except requests.Timeout:
-        return _result("failed", "Resend did not answer in time.", started)
+        return _result("failed", "Resend n'a pas répondu à temps.", started)
     except requests.RequestException as exc:
-        return _result("failed", f"Resend could not be reached ({type(exc).__name__}).", started)
+        return _result("failed", f"Resend est injoignable ({type(exc).__name__}).", started)
     code = int(response.status_code)
-    where = f"the sender's domain ({domain})" if domain else "the sender's domain"
+    where = f"le domaine de l'expéditeur ({domain})" if domain else "le domaine de l'expéditeur"
     if code == 401 and _resend_error_name(response) == "restricted_api_key":
         return _result(
             "passed",
-            f"Resend recognised the key (sending access only, so the domains cannot be read with it). Check in "
-            f"Resend > Domains that {where} is Verified. Nothing was sent.",
+            f"Resend a reconnu la clé (accès en envoi seulement : elle ne permet pas de lire les domaines). "
+            f"Vérifiez dans "
+            f"Resend > Domains que {where} est « Verified ». Rien n'a été envoyé.",
             started,
         )
     if code in (401, 403):
-        return _result("failed", f"Resend rejected the key (HTTP {code}). Check RESEND_API_KEY.", started)
+        return _result("failed", f"Resend a refusé la clé (HTTP {code}). Vérifiez RESEND_API_KEY.", started)
     if code != 200:
-        return _result("failed", f"Resend answered HTTP {code}.", started)
+        return _result("failed", f"Resend a répondu HTTP {code}.", started)
     if not domain:
         return _result(
             "passed",
-            "Resend accepted the key. OUTREACH_SENDER_EMAIL is not set, so no sender domain was checked. Nothing was "
-            "sent.",
+            "Resend a accepté la clé. OUTREACH_SENDER_EMAIL n'est pas défini : aucun domaine d'expéditeur "
+            "n'a été vérifié. "
+            "Rien n'a été envoyé.",
             started,
         )
     try:
@@ -195,20 +207,21 @@ def resend(get: Callable[..., Any] = requests.get) -> dict[str, Any]:
     except ValueError:
         state = None
     if state is None:
-        return _result("failed", "Resend accepted the key but its answer could not be read.", started)
+        return _result("failed", "Resend a accepté la clé, mais sa réponse est illisible.", started)
     if state == "verified":
-        return _result("passed", f"Resend accepted the key and {where} is verified. Nothing was sent.", started)
+        return _result("passed", f"Resend a accepté la clé et {where} est vérifié. Rien n'a été envoyé.", started)
     if state == "absent":
         return _result(
             "failed",
-            f"Resend accepted the key, but {where} is not in this Resend account: add it in Resend > Domains and "
-            "publish its DNS records. Until then Resend refuses every message.",
+            f"Resend a accepté la clé, mais {where} n'est pas dans ce compte Resend : ajoutez-le dans Resend > Domains "
+            "et publiez ses enregistrements DNS. D'ici là, Resend refuse tous les messages.",
             started,
         )
     return _result(
         "failed",
-        f"Resend accepted the key, but {where} is not verified yet (status: {state}): publish its DNS records and "
-        "verify it in Resend > Domains. Until then Resend refuses every message.",
+        f"Resend a accepté la clé, mais {where} n'est pas encore vérifié (état : {state}) : publiez "
+        f"ses enregistrements "
+        "DNS et vérifiez-le dans Resend > Domains. D'ici là, Resend refuse tous les messages.",
         started,
     )
 
@@ -218,7 +231,7 @@ def brevo(get: Callable[..., Any] = requests.get) -> dict[str, Any]:
     plan) is never echoed: only the outcome."""
     config = brevo_svc.BrevoConfig.from_env()
     if config is None:
-        return _result("skipped", "BREVO_API_KEY is not set.")
+        return _result("skipped", "BREVO_API_KEY n'est pas défini.")
     started = time.monotonic()
     try:
         response = get(
@@ -228,17 +241,18 @@ def brevo(get: Callable[..., Any] = requests.get) -> dict[str, Any]:
             allow_redirects=False,
         )
     except requests.Timeout:
-        return _result("failed", "Brevo did not answer in time.", started)
+        return _result("failed", "Brevo n'a pas répondu à temps.", started)
     except requests.RequestException as exc:
-        return _result("failed", f"Brevo could not be reached ({type(exc).__name__}).", started)
+        return _result("failed", f"Brevo est injoignable ({type(exc).__name__}).", started)
     code = int(response.status_code)
     if code in (401, 403):
-        return _result("failed", f"Brevo rejected the key (HTTP {code}). Check BREVO_API_KEY.", started)
+        return _result("failed", f"Brevo a refusé la clé (HTTP {code}). Vérifiez BREVO_API_KEY.", started)
     if code != 200:
-        return _result("failed", f"Brevo answered HTTP {code}.", started)
+        return _result("failed", f"Brevo a répondu HTTP {code}.", started)
     return _result(
         "passed",
-        "Brevo accepted the key. Nothing was sent: the sender must also be verified in Brevo for a message to leave.",
+        "Brevo a accepté la clé. Rien n'a été envoyé : l'expéditeur doit aussi être vérifié dans Brevo "
+        "pour qu'un message parte.",
         started,
     )
 
@@ -246,7 +260,7 @@ def brevo(get: Callable[..., Any] = requests.get) -> dict[str, Any]:
 def sendgrid(client: Optional[Callable[[str], Any]] = None) -> dict[str, Any]:
     """Reads the key's scopes: proves the key is valid without sending anything."""
     if not sendgrid_svc.is_configured():
-        return _result("skipped", "SENDGRID_API_KEY and SENDGRID_FROM_EMAIL are not both set.")
+        return _result("skipped", "SENDGRID_API_KEY et SENDGRID_FROM_EMAIL ne sont pas tous les deux définis.")
     started = time.monotonic()
     try:
         response = (client or _sendgrid_client)(sendgrid_svc.API_KEY or "").client.scopes.get()
@@ -254,21 +268,23 @@ def sendgrid(client: Optional[Callable[[str], Any]] = None) -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001 (the error text may echo request details: only class and code)
         code = _status_of(exc) or 0
         if code in (401, 403):
-            return _result("failed", f"SendGrid rejected the key (HTTP {code}).", started)
+            return _result("failed", f"SendGrid a refusé la clé (HTTP {code}).", started)
         return _result(
             "failed",
-            f"SendGrid could not be reached ({type(exc).__name__}{f', HTTP {code}' if code else ''}).",
+            f"SendGrid est injoignable ({type(exc).__name__}{f', HTTP {code}' if code else ''}).",
             started,
         )
     if 200 <= code < 300:
-        return _result("passed", "SendGrid accepted the key.", started)
-    return _result("failed", f"SendGrid answered HTTP {code}.", started)
+        return _result("passed", "SendGrid a accepté la clé.", started)
+    return _result("failed", f"SendGrid a répondu HTTP {code}.", started)
 
 
 def twilio(client: Optional[Callable[[str, str], Any]] = None) -> dict[str, Any]:
     """Reads the account record: proves the SID and token match without sending anything."""
     if not twilio_svc.is_configured():
-        return _result("skipped", "TWILIO_ACCOUNT_SID (starting with AC) and TWILIO_AUTH_TOKEN are not both set.")
+        return _result(
+            "skipped", "TWILIO_ACCOUNT_SID (commençant par AC) et TWILIO_AUTH_TOKEN ne sont pas tous les deux définis."
+        )
     started = time.monotonic()
     try:
         sid = twilio_svc.SID or ""
@@ -277,13 +293,13 @@ def twilio(client: Optional[Callable[[str, str], Any]] = None) -> dict[str, Any]
     except Exception as exc:  # noqa: BLE001
         code = _status_of(exc) or 0
         if code in (401, 403):
-            return _result("failed", f"Twilio rejected the credentials (HTTP {code}).", started)
+            return _result("failed", f"Twilio a refusé les identifiants (HTTP {code}).", started)
         return _result(
-            "failed", f"Twilio could not be reached ({type(exc).__name__}{f', HTTP {code}' if code else ''}).", started
+            "failed", f"Twilio est injoignable ({type(exc).__name__}{f', HTTP {code}' if code else ''}).", started
         )
     if state and state != "active":
-        return _result("failed", f"The Twilio account is {state}.", started)
-    return _result("passed", "Twilio accepted the credentials.", started)
+        return _result("failed", f"Le compte Twilio est à l'état « {state} ».", started)
+    return _result("passed", "Twilio a accepté les identifiants.", started)
 
 
 def whatsapp_cloud(get: Callable[..., Any] = requests.get) -> dict[str, Any]:
@@ -328,19 +344,21 @@ def ai(get: Callable[..., Any] = requests.get) -> dict[str, Any]:
     (no token is used, no name or company is sent)."""
     cfg = ai_svc.config()
     if cfg is None:
-        return _result("skipped", "AI_PROVIDER and AI_API_KEY are not both set, or the settings are not valid.")
+        return _result(
+            "skipped", "AI_PROVIDER et AI_API_KEY ne sont pas tous deux définis, ou les réglages ne sont pas valides."
+        )
     started = time.monotonic()
     try:
         response = get(f"{cfg.base_url}/models", headers=ai_svc._headers(cfg), timeout=(5, 15), allow_redirects=False)
     except requests.Timeout:
-        return _result("failed", f"{cfg.host} did not answer in time.", started)
+        return _result("failed", f"{cfg.host} n'a pas répondu à temps.", started)
     except requests.RequestException as exc:
-        return _result("failed", f"{cfg.host} could not be reached ({type(exc).__name__}).", started)
+        return _result("failed", f"{cfg.host} est injoignable ({type(exc).__name__}).", started)
     code = int(response.status_code)
     if code in (401, 403):
-        return _result("failed", f"{cfg.host} rejected the key (HTTP {code}).", started)
+        return _result("failed", f"{cfg.host} a refusé la clé (HTTP {code}).", started)
     if code != 200:
-        return _result("failed", f"{cfg.host} answered HTTP {code}.", started)
+        return _result("failed", f"{cfg.host} a répondu HTTP {code}.", started)
     try:
         items = response.json().get("data") or []
         ids = {str(m.get("id", "")).removeprefix("models/") for m in items if isinstance(m, dict)}
@@ -349,22 +367,25 @@ def ai(get: Callable[..., Any] = requests.get) -> dict[str, Any]:
     if ids and cfg.model not in ids:
         offered = chat_models(ids)
         more = len(offered) - MODELS_SHOWN
-        names = ", ".join(offered[:MODELS_SHOWN]) + (f" (+{more} more)" if more > 0 else "")
-        hint = f" Set AI_MODEL to one it offers: {names}." if offered else " Set AI_MODEL."
-        return _result("failed", f"The key works but {cfg.host} does not list the model {cfg.model}.{hint}", started)
+        names = ", ".join(offered[:MODELS_SHOWN]) + (f" (+{more} autres)" if more > 0 else "")
+        hint = f" Donnez à AI_MODEL l'un de ceux qu'il propose : {names}." if offered else " Définissez AI_MODEL."
+        return _result(
+            "failed", f"La clé fonctionne, mais {cfg.host} ne propose pas le modèle {cfg.model}.{hint}", started
+        )
     light = cfg.model_for("light")
     if light != cfg.model and ids and light not in ids:  # not a failure: the short messages fall back to AI_MODEL
         offered = chat_models(ids)
         names = ", ".join(offered[:MODELS_SHOWN])
         return _result(
             "passed",
-            f"{cfg.host} accepted the key and lists the model {cfg.model}, but not the light model {light}: the short "
-            f"messages (Rapide) will use {cfg.model}. To use a lighter one, set AI_MODEL_LIGHT"
-            + (f" to one it offers: {names}." if names else ".")
-            + " Nothing was generated.",
+            f"{cfg.host} a accepté la clé et propose le modèle {cfg.model}, mais pas le modèle léger "
+            f"{light} : les messages "
+            f"courts (Rapide) utiliseront {cfg.model}. Pour un modèle plus léger, définissez AI_MODEL_LIGHT"
+            + (f" avec l'un de ceux qu'il propose : {names}." if names else ".")
+            + " Rien n'a été généré.",
             started,
         )
-    also = f" and the light model {light}" if light != cfg.model and ids else ""
+    also = f" et le modèle léger {light}" if light != cfg.model and ids else ""
     return _result(
-        "passed", f"{cfg.host} accepted the key and lists the model {cfg.model}{also}. Nothing was generated.", started
+        "passed", f"{cfg.host} a accepté la clé et propose le modèle {cfg.model}{also}. Rien n'a été généré.", started
     )

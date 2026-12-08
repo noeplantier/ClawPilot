@@ -23,10 +23,11 @@ export function clusterPoints(points, zoom) {
   });
 }
 
-export const hasFilter = (f) => Boolean(f.vertical || f.status || f.minScore !== "" || f.signal || f.priority);
+export const hasFilter = (f) => Boolean(f.vertical || f.status || f.minScore !== "" || f.signal || f.priority || f.stage);
 
 // `priority`: "" (all), "hot" (an observed, sourced intent: the server's decision) or "qualified" (qualified, not hot).
-export const EMPTY_FILTER = { vertical: "", status: "", minScore: "", signal: "", priority: "" };
+// `stage`: the CRM pipeline stage the server sent with each prospect (the same lead row as the CRM).
+export const EMPTY_FILTER = { vertical: "", status: "", minScore: "", signal: "", priority: "", stage: "" };
 
 // A prospect without a score never passes a score threshold: "not scored" is not 0 and not a pass.
 export function applyFilter(points, f) {
@@ -37,6 +38,7 @@ export function applyFilter(points, f) {
       (!f.status || p.review_status === f.status) &&
       (min === null || (p.score !== null && p.score !== undefined && p.score >= min)) &&
       (!f.signal || (p.signals || []).includes(f.signal)) &&
+      (!f.stage || p.stage === f.stage) &&
       (!f.priority || (f.priority === "hot" ? p.priority === "hot" : p.priority !== "hot")),
   );
 }
@@ -51,6 +53,7 @@ const countBy = (points, pick) => {
 export const facets = (points) => ({
   verticals: countBy(points, (p) => (p.vertical ? [p.vertical] : [])),
   signals: countBy(points, (p) => p.signals || []),
+  stages: countBy(points, (p) => (p.stage ? [p.stage] : [])),
   hot: points.filter((p) => p.priority === "hot").length,
 });
 
@@ -63,10 +66,10 @@ export function emptyListText(qualified, filter) {
 
 export const filterSummary = (shown, all) =>
   all === 0
-    ? "No prospect with a position yet."
+    ? "Aucun prospect positionné pour l'instant."
     : shown === all
-      ? `${all} prospect${all === 1 ? "" : "s"} on the map.`
-      : `${shown} of ${all} prospects match the filters.`;
+      ? `${all} prospect${all === 1 ? "" : "s"} sur la carte.`
+      : `${shown} sur ${all} prospects correspondent aux filtres.`;
 
 // Ids that appeared since the previous poll: the map flags them as new instead of hiding the change.
 export const newIds = (previous, current) => {

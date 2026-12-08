@@ -9,7 +9,7 @@ from __future__ import annotations
 import hashlib
 import os
 import uuid
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
@@ -20,6 +20,7 @@ from db.models import AuditLog, Lead, MessageDraft, ScoreVersion
 from db.session import get_db_session
 from deps import JWT_SECRET, get_current_user, require_roles
 from models import (
+    AIDraftRequestIn,
     DiscoveryRunIn,
     DiscoveryRunOut,
     DismissIn,
@@ -145,7 +146,7 @@ def _signal_out(s, dismissed: dict[str, str]) -> SignalOut:
 async def _require_prospect(session: AsyncSession, user: dict, lead_id: str) -> Lead:
     lead = await prospect_repo.get(session, _account(user), lead_id)
     if lead is None:
-        raise HTTPException(status_code=404, detail="Prospect not found")
+        raise HTTPException(status_code=404, detail="Prospect introuvable")
     return lead
 
 
@@ -250,15 +251,18 @@ async def run_discovery(
             status_code=403,
             detail={
                 "code": "demo_disabled",
-                "message": "The demo directory is off (FEATURE_DEMO_DATA): use the map or import a list",
+                "message": (
+                    "L'annuaire de démonstration est désactivé (FEATURE_DEMO_DATA) : utilisez la carte "
+                    "ou importez une liste"
+                ),
                 "retry_at": None,
             },
         )
     if payload.source != DEMO_SOURCE_NAME:
         raise HTTPException(
             status_code=400,
-            detail=f"Unsupported source '{payload.source}'. Only '{DEMO_SOURCE_NAME}' is implemented "
-            "(network-backed sources are disabled by design, see docs/compliance.md).",
+            detail=f"Source non prise en charge « {payload.source} ». Seule « {DEMO_SOURCE_NAME} » est disponible "
+            "(les sources réseau sont désactivées à dessein, voir docs/compliance.md).",
         )
     summary = await pipeline.run_discovery(
         session,
@@ -351,6 +355,7 @@ def _job_out(job) -> DraftJobOut:  # type: ignore[no-untyped-def]
         error=job.error,
         draft_id=str(job.draft_id) if job.draft_id else None,
         updated_at=job.updated_at,
+        program=job.program,
     )
 
 
@@ -373,11 +378,53 @@ async def run_draft_jobs(user: dict = Depends(decider), session: AsyncSession = 
     wait = _draft_run_limiter.retry_after(str(account_id))
     if wait:
         raise HTTPException(
-            status_code=429, detail="Too many requests: wait a minute", headers={"Retry-After": str(wait)}
+            status_code=429, detail="Trop de demandes : attendez une minute", headers={"Retry-After": str(wait)}
         )
     _draft_run_limiter.record(str(account_id))
     draft_runner.kick(account_id)
     return await draft_jobs_summary(user=user, session=session)
+
+
+@router.post("/{lead_id}/ai-draft", response_model=DraftJobOut, status_code=202)
+async def request_ai_draft(
+    lead_id: str,
+    payload: AIDraftRequestIn,
+    user: dict = Depends(decider),
+    session: AsyncSession = Depends(get_db_session),
+):
+    """Ask the AI for a new draft of this prospect, with the chosen program. It is prepared in the background (the
+    answer comes at once) and never sent: a person reads, edits and approves it. Refused, saying why, when the prospect
+    cannot be written to or when the AI is not configured: never a pretend draft."""
+    lead = await _require_prospect(session, user, lead_id)
+    account_id = _account(user)
+    if lead.review_status != "approved":
+        raise HTTPException(status_code=409, detail="Le prospect doit être approuvé avant de préparer un brouillon")
+    if not lead.email:
+        raise HTTPException(status_code=422, detail="Ce prospect n'a pas d'adresse e-mail publique")
+    if await suppression_repo.is_suppressed(
+        session,
+        account_id,
+        email=normalize_email(lead.email),
+        phone=normalize_phone(lead.phone),
+        domain=normalize_domain(lead.website),
+    ):
+        raise HTTPException(status_code=409, detail="Ce prospect est sur la liste d'exclusion")
+    if ai_svc.config() is None:
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "ai_not_configured", "message": "Le fournisseur d'IA n'est pas configuré (AI_API_KEY)."},
+        )
+    wait = _draft_run_limiter.retry_after(f"{account_id}:{lead.id}")
+    if wait:
+        raise HTTPException(
+            status_code=429, detail="Trop de demandes : attendez une minute", headers={"Retry-After": str(wait)}
+        )
+    _draft_run_limiter.record(f"{account_id}:{lead.id}")
+    await draft_runner.request_draft(session, account_id, lead, payload.program, datetime.now(timezone.utc))
+    await session.commit()  # the background sweep must see the job
+    draft_runner.kick(account_id)
+    job = await draft_job_repo.latest_for_lead(session, account_id, lead.id)
+    return _job_out(job)
 
 
 @router.get("/{lead_id}/draft-job", response_model=Optional[DraftJobOut])
@@ -503,7 +550,9 @@ async def review_prospect(
         phone=normalize_phone(lead.phone),
         domain=normalize_domain(lead.website),
     ):
-        raise HTTPException(status_code=409, detail="Prospect is on the suppression list and cannot be approved")
+        raise HTTPException(
+            status_code=409, detail="Ce prospect est sur la liste d'exclusion : il ne peut pas être approuvé"
+        )
     previous = lead.review_status
     await prospect_repo.set_review(session, lead, status=new_status, user_id=_uid(user), note=payload.note)
     await audit_repo.log(
@@ -545,15 +594,15 @@ async def _change_signal(
 ) -> DismissOut:
     lead = await _require_prospect(session, user, lead_id)
     if key not in sig.ALL_SIGNALS:
-        raise HTTPException(status_code=404, detail="Unknown signal")
+        raise HTTPException(status_code=404, detail="Signal inconnu")
     stored = {s.signal_key: s for s in await prospect_repo.current_signals(session, lead.id)}
     if key not in stored:
-        raise HTTPException(status_code=409, detail="This signal has not been observed for this prospect")
+        raise HTTPException(status_code=409, detail="Ce signal n'a pas été observé pour ce prospect")
     in_force = key in await prospect_repo.dismissals_in_force(session, lead.id)
     if action == "dismiss" and in_force:
-        raise HTTPException(status_code=409, detail="This signal is already dismissed")
+        raise HTTPException(status_code=409, detail="Ce signal est déjà écarté")
     if action == "restore" and not in_force:
-        raise HTTPException(status_code=409, detail="This signal is not dismissed")
+        raise HTTPException(status_code=409, detail="Ce signal n'est pas écarté")
     account_id = _account(user)
     await prospect_repo.add_dismissal(session, account_id, lead.id, key, action, reason, _uid(user))
     row, version = await prospect_repo.rescore_lead(session, account_id, lead, _uid(user))
@@ -617,9 +666,9 @@ async def create_draft(
     lead = await _require_prospect(session, user, lead_id)
     account_id = _account(user)
     if lead.review_status != "approved":
-        raise HTTPException(status_code=409, detail="Prospect must be approved before a draft is prepared")
+        raise HTTPException(status_code=409, detail="Le prospect doit être approuvé avant de préparer un brouillon")
     if not lead.email:
-        raise HTTPException(status_code=422, detail="This prospect has no public e-mail address")
+        raise HTTPException(status_code=422, detail="Ce prospect n'a pas d'adresse e-mail publique")
     if await suppression_repo.is_suppressed(
         session,
         account_id,
@@ -627,23 +676,23 @@ async def create_draft(
         phone=normalize_phone(lead.phone),
         domain=normalize_domain(lead.website),
     ):
-        raise HTTPException(status_code=409, detail="Prospect is on the suppression list")
+        raise HTTPException(status_code=409, detail="Ce prospect est sur la liste d'exclusion")
     contact_id = await consent_repo.get_primary_contact_id(session, lead.id)
     if contact_id is not None:
         status = await consent_repo.get_status(session, contact_id, "email")
         if not consent_repo.can_send("email", status):
-            raise HTTPException(status_code=409, detail="Prospect opted out of e-mail")
+            raise HTTPException(status_code=409, detail="Ce prospect s'est désinscrit des e-mails")
     sender = drafts_svc.SenderIdentity.from_env()
     if sender is None:
         raise HTTPException(
             status_code=409,
-            detail="Sender identity is not configured (OUTREACH_SENDER_NAME, _COMPANY, _ADDRESS, _EMAIL)",
+            detail="L'identité de l'expéditeur n'est pas configurée (OUTREACH_SENDER_NAME, _COMPANY, _ADDRESS, _EMAIL)",
         )
 
     version = await prospect_repo.active_score_version(session, account_id)
     sources = await prospect_repo.sources_of(session, lead.id)
     if not sources:
-        raise HTTPException(status_code=409, detail="Prospect has no recorded source")
+        raise HTTPException(status_code=409, detail="Ce prospect n'a pas de source enregistrée")
     source = max(sources, key=lambda s: s.fields.get("last_updated") or "")
     results = await prospect_repo.effective_results(session, lead.id)  # a dismissed signal is never stated in a draft
     last_updated = date.fromisoformat(source.fields["last_updated"]) if source.fields.get("last_updated") else None
@@ -720,31 +769,33 @@ async def edit_draft(
     account_id = _account(user)
     draft = await draft_repo.get(session, account_id, draft_id)
     if draft is None:
-        raise HTTPException(status_code=404, detail="Draft not found")
+        raise HTTPException(status_code=404, detail="Brouillon introuvable")
     if draft.status == "rejected":
-        raise HTTPException(status_code=409, detail="A rejected draft cannot be edited: prepare a new one")
+        raise HTTPException(
+            status_code=409, detail="Un brouillon rejeté ne peut pas être modifié : préparez-en un nouveau"
+        )
     if await outbound_repo.get_for_draft(session, account_id, draft.id) is not None:
-        raise HTTPException(status_code=409, detail="This draft was already dispatched: it cannot be edited")
+        raise HTTPException(status_code=409, detail="Ce brouillon est déjà parti : il ne peut plus être modifié")
     sender = drafts_svc.SenderIdentity.from_env()
     if sender is None:
         raise HTTPException(
             status_code=409,
-            detail="Sender identity is not configured (OUTREACH_SENDER_NAME, _COMPANY, _ADDRESS, _EMAIL)",
+            detail="L'identité de l'expéditeur n'est pas configurée (OUTREACH_SENDER_NAME, _COMPANY, _ADDRESS, _EMAIL)",
         )
     lead = await prospect_repo.get(session, account_id, str(draft.lead_id))
     if lead is None:
-        raise HTTPException(status_code=404, detail="Prospect not found")
+        raise HTTPException(status_code=404, detail="Prospect introuvable")
     message = payload.message.strip()
     if not message:
-        raise HTTPException(status_code=422, detail="The message is empty")
+        raise HTTPException(status_code=422, detail="Le message est vide")
     if drafts_svc.UNSUBSCRIBE_PLACEHOLDER in message:
         raise HTTPException(
-            status_code=422, detail="Remove {{unsubscribe_url}} from the message: the footer already carries the link"
+            status_code=422, detail="Retirez {{unsubscribe_url}} du message : le pied de page porte déjà le lien"
         )
     body = f"{message}\n\n{await _footer_for(session, account_id, lead, sender)}"
     problems = drafts_svc.compliance_problems(body, sender)
     if problems:  # defence in depth: the footer was just rebuilt, so this fires only if the rules drift apart
-        raise HTTPException(status_code=422, detail=f"Draft is not compliant: {', '.join(problems)}")
+        raise HTTPException(status_code=422, detail=f"Brouillon non conforme : {', '.join(problems)}")
     back_to_review = draft.status == "approved"
     await draft_repo.edit(session, draft, subject=payload.subject.strip(), body=body, back_to_review=back_to_review)
     await audit_repo.log(
@@ -768,17 +819,17 @@ async def review_draft(
     account_id = _account(user)
     draft = await draft_repo.get(session, account_id, draft_id)
     if draft is None:
-        raise HTTPException(status_code=404, detail="Draft not found")
+        raise HTTPException(status_code=404, detail="Brouillon introuvable")
     if draft.status != "draft":
-        raise HTTPException(status_code=409, detail=f"Draft already {draft.status}")
+        raise HTTPException(status_code=409, detail=f"Brouillon déjà à l'état {draft.status}")
     new_status = "approved" if payload.decision == "approve" else "rejected"
     if new_status == "approved":
         sender = drafts_svc.SenderIdentity.from_env()
         if sender is None:
-            raise HTTPException(status_code=409, detail="Sender identity is not configured")
+            raise HTTPException(status_code=409, detail="L'identité de l'expéditeur n'est pas configurée")
         problems = drafts_svc.compliance_problems(draft.body, sender)
         if problems:
-            raise HTTPException(status_code=422, detail=f"Draft is not compliant: {', '.join(problems)}")
+            raise HTTPException(status_code=422, detail=f"Brouillon non conforme : {', '.join(problems)}")
     await draft_repo.review(session, draft, status=new_status, user_id=_uid(user), note=payload.note)
     await audit_repo.log(
         session,

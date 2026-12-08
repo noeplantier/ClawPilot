@@ -85,10 +85,10 @@ def test_a_network_provider_needs_a_position_and_respects_its_radius():
     osm_adapter = sa.OsmAdapter(lambda q: OSM)
     with pytest.raises(d.BadParams, match="position"):
         d.check_params(osm_adapter, params())
-    with pytest.raises(d.BadParams, match="radius"):
+    with pytest.raises(d.BadParams, match="rayon"):
         d.check_params(osm_adapter, params(**LYON, radius_m=osm_adapter.max_radius_m + 1))
     d.check_params(osm_adapter, params(**LYON, radius_m=3000))
-    with pytest.raises(d.BadParams, match="does not cover"):
+    with pytest.raises(d.BadParams, match="ne couvre pas"):
         d.check_params(sa.FrenchRegistryAdapter(lambda p: REGISTRY), params(vertical="crafts", **LYON))
 
 

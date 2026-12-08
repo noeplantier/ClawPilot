@@ -7,19 +7,19 @@ import {
   ClockCounterClockwise, Plus, Trash, Check, CircleNotch, WhatsappLogo, PaperPlaneTilt,
 } from "@phosphor-icons/react";
 
-const STAGE_COLORS = {
-  new: "#9B74FA", contacted: "#94A3B8", engaged: "#C4B5FD",
-  qualified: "#F59E0B", won: "#10B981", lost: "#EF4444",
-};
+import { stageMeta } from "@/lib/crmFormat";
+import { MESSAGE_STATUS } from "@/lib/outreachFormat";
 const CONSENT_CHIP = {
   opted_in: "chip-success", opted_out: "chip-danger", unknown: "chip",
 };
+// "unknown" is never read as a consent nor as a refusal: it is said as it is.
+const CONSENT_WORD = { opted_in: "consentement donné", opted_out: "désinscrit", unknown: "inconnu" };
 const TABS = [
-  { key: "info", label: "Info", icon: Globe },
+  { key: "info", label: "Fiche", icon: Globe },
   { key: "notes", label: "Notes", icon: NotePencil },
-  { key: "tasks", label: "Tasks", icon: CheckSquare },
-  { key: "tags", label: "Tags", icon: TagIcon },
-  { key: "history", label: "History", icon: ClockCounterClockwise },
+  { key: "tasks", label: "Tâches", icon: CheckSquare },
+  { key: "tags", label: "Étiquettes", icon: TagIcon },
+  { key: "history", label: "Historique", icon: ClockCounterClockwise },
 ];
 
 export default function LeadDetailDrawer({ open, leadId, onClose, onUpdate }) {
@@ -62,7 +62,7 @@ export default function LeadDetailDrawer({ open, leadId, onClose, onUpdate }) {
         >
           <div className="sticky top-0 bg-card border-b border-border px-6 py-4 flex items-center justify-between z-10">
             <div>
-              <div className="mono-accent" style={{ color: STAGE_COLORS[lead.stage] }}>/// lead · {lead.stage}</div>
+              <div className="mono-accent">/// lead · {stageMeta(lead.stage).label}</div>
               <h2 className="text-2xl font-black tracking-tighter text-foreground">{lead.full_name}</h2>
             </div>
             <button onClick={onClose} className="text-soft hover:text-brand-lilac" data-testid="close-lead-drawer">
@@ -103,10 +103,10 @@ function InfoTab({ lead }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
         {[
-          [Envelope, "Email", lead.email],
-          [Phone, "Phone", lead.phone],
-          [Buildings, "Company", lead.company],
-          [Globe, "Country", lead.country],
+          [Envelope, "E-mail", lead.email],
+          [Phone, "Téléphone", lead.phone],
+          [Buildings, "Entreprise", lead.company],
+          [Globe, "Pays", lead.country],
         ].map(([Icon, label, value]) => (
           <div key={label} className="surface p-3">
             <div className="mono-accent flex items-center gap-1"><Icon size={11} /> {label}</div>
@@ -116,7 +116,7 @@ function InfoTab({ lead }) {
       </div>
 
       <div className="surface p-4">
-        <div className="mono-accent mb-2">/// lead.score</div>
+        <div className="mono-accent mb-2">/// score</div>
         <div className="flex items-center gap-3">
           <div className="flex-1 h-2 bg-white/[0.04] rounded overflow-hidden">
             <div className="h-full bg-gradient-to-r from-brand-violet to-void-surface" style={{ width: `${lead.score}%` }} />
@@ -126,10 +126,10 @@ function InfoTab({ lead }) {
       </div>
 
       <div className="surface p-4">
-        <div className="mono-accent mb-2">/// consent</div>
+        <div className="mono-accent mb-2">/// consentement</div>
         <div className="flex gap-2">
-          <span className={`chip ${CONSENT_CHIP[lead.email_consent]}`}><Envelope size={11} /> email · {lead.email_consent}</span>
-          <span className={`chip ${CONSENT_CHIP[lead.whatsapp_consent]}`}><WhatsappLogo size={11} /> whatsapp · {lead.whatsapp_consent}</span>
+          <span className={`chip ${CONSENT_CHIP[lead.email_consent]}`}><Envelope size={11} /> e-mail · {CONSENT_WORD[lead.email_consent] || lead.email_consent}</span>
+          <span className={`chip ${CONSENT_CHIP[lead.whatsapp_consent]}`}><WhatsappLogo size={11} /> whatsapp · {CONSENT_WORD[lead.whatsapp_consent] || lead.whatsapp_consent}</span>
         </div>
       </div>
 
@@ -161,7 +161,7 @@ function NotesTab({ leadId }) {
       setBody("");
       load();
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "Failed to add note");
+      toast.error(e?.response?.data?.detail || "La note n'a pas pu être ajoutée");
     } finally {
       setSaving(false);
     }
@@ -177,13 +177,13 @@ function NotesTab({ leadId }) {
       <div className="surface p-4">
         <textarea
           className="neo-input w-full min-h-[80px] resize-none"
-          placeholder="Add a note — call outcome, objection, next step..."
+          placeholder="Une note : issue d'un appel, objection, prochaine étape…"
           value={body}
           onChange={(e) => setBody(e.target.value)}
           data-testid="note-body-input"
         />
         <button onClick={add} disabled={saving || !body.trim()} className="btn-primary mt-2 !py-1.5 !px-3" data-testid="add-note-button">
-          {saving ? <CircleNotch size={12} className="spin-slow" /> : <Plus size={12} weight="bold" />} ADD NOTE
+          {saving ? <CircleNotch size={12} className="spin-slow" /> : <Plus size={12} weight="bold" />} AJOUTER LA NOTE
         </button>
       </div>
 
@@ -194,11 +194,11 @@ function NotesTab({ leadId }) {
               <p className="text-sm text-foreground whitespace-pre-wrap flex-1">{n.body}</p>
               <button onClick={() => remove(n.id)} className="text-faint hover:text-brand-lilac shrink-0"><Trash size={13} /></button>
             </div>
-            <div className="mono-accent mt-2 text-[9px]">{new Date(n.created_at).toLocaleString()}</div>
+            <div className="mono-accent mt-2 text-[9px]">{new Date(n.created_at).toLocaleString("fr-FR")}</div>
           </motion.div>
         ))}
         {notes.length === 0 && (
-          <div className="text-sm text-faint italic py-4 text-center">No notes yet.</div>
+          <div className="text-sm text-faint italic py-4 text-center">Aucune note pour l&apos;instant.</div>
         )}
       </div>
     </div>
@@ -224,7 +224,7 @@ function TasksTab({ leadId }) {
       setTitle("");
       load();
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "Failed to add task");
+      toast.error(e?.response?.data?.detail || "La tâche n'a pas pu être ajoutée");
     } finally {
       setSaving(false);
     }
@@ -245,7 +245,7 @@ function TasksTab({ leadId }) {
       <div className="surface p-4 flex gap-2">
         <input
           className="neo-input flex-1"
-          placeholder="Follow up next Tuesday..."
+          placeholder="Relancer mardi prochain…"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && add()}
@@ -272,12 +272,12 @@ function TasksTab({ leadId }) {
             <span className={`text-sm flex-1 ${t.status === "done" ? "line-through text-faint" : "text-foreground"}`}>
               {t.title}
             </span>
-            {t.due_at && <span className="mono-accent text-[9px]">{new Date(t.due_at).toLocaleDateString()}</span>}
+            {t.due_at && <span className="mono-accent text-[9px]">{new Date(t.due_at).toLocaleDateString("fr-FR")}</span>}
             <button onClick={() => remove(t.id)} className="text-faint hover:text-brand-lilac"><Trash size={13} /></button>
           </motion.div>
         ))}
         {tasks.length === 0 && (
-          <div className="text-sm text-faint italic py-4 text-center">No tasks yet.</div>
+          <div className="text-sm text-faint italic py-4 text-center">Aucune tâche pour l&apos;instant.</div>
         )}
       </div>
     </div>
@@ -307,7 +307,7 @@ function TagsTab({ lead, onChanged }) {
       await api.post(`/leads/${lead.id}/tags/${tagId}`);
       onChanged();
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "Failed to attach tag");
+      toast.error(e?.response?.data?.detail || "L'étiquette n'a pas pu être ajoutée");
     } finally {
       setBusy(false);
     }
@@ -319,7 +319,7 @@ function TagsTab({ lead, onChanged }) {
       await api.delete(`/leads/${lead.id}/tags/${tagId}`);
       onChanged();
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "Failed to detach tag");
+      toast.error(e?.response?.data?.detail || "L'étiquette n'a pas pu être retirée");
     } finally {
       setBusy(false);
     }
@@ -335,7 +335,7 @@ function TagsTab({ lead, onChanged }) {
       await load();
       onChanged();
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "Failed to create tag");
+      toast.error(e?.response?.data?.detail || "L'étiquette n'a pas pu être créée");
     } finally {
       setBusy(false);
     }
@@ -344,7 +344,7 @@ function TagsTab({ lead, onChanged }) {
   return (
     <div className="space-y-4">
       <div>
-        <div className="mono-accent mb-2">/// attached</div>
+        <div className="mono-accent mb-2">/// sur ce lead</div>
         <div className="flex flex-wrap gap-1.5 min-h-[28px]">
           {attached.map((t) => (
             <span
@@ -357,13 +357,13 @@ function TagsTab({ lead, onChanged }) {
               <button onClick={() => detach(t.id)} disabled={busy}><X size={10} /></button>
             </span>
           ))}
-          {attached.length === 0 && <span className="text-sm text-faint italic">No tags attached.</span>}
+          {attached.length === 0 && <span className="text-sm text-faint italic">Aucune étiquette.</span>}
         </div>
       </div>
 
       {available.length > 0 && (
         <div>
-          <div className="mono-accent mb-2">/// available</div>
+          <div className="mono-accent mb-2">/// disponibles</div>
           <div className="flex flex-wrap gap-1.5">
             {available.map((t) => (
               <button
@@ -382,11 +382,11 @@ function TagsTab({ lead, onChanged }) {
       )}
 
       <div className="surface p-4">
-        <div className="mono-accent mb-2">/// new.tag</div>
+        <div className="mono-accent mb-2">/// nouvelle étiquette</div>
         <div className="flex gap-2">
           <input
             className="neo-input flex-1"
-            placeholder="e.g. Hot lead"
+            placeholder="ex. : à rappeler"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && createAndAttach()}
@@ -422,7 +422,7 @@ function HistoryTab({ leadId }) {
     api.get("/messages", { params: { lead_id: leadId } }).then((r) => setMessages(r.data)).finally(() => setLoading(false));
   }, [leadId]);
 
-  if (loading) return <div className="text-sm text-faint italic py-4 text-center">Loading...</div>;
+  if (loading) return <div className="text-sm text-faint italic py-4 text-center">Chargement…</div>;
 
   return (
     <div className="space-y-2">
@@ -432,15 +432,15 @@ function HistoryTab({ leadId }) {
             <span className="chip flex items-center gap-1.5">
               <PaperPlaneTilt size={11} /> {CHANNEL_ICON[m.channel]} {m.channel}
             </span>
-            <span className="mono-accent text-[9px]">{new Date(m.created_at).toLocaleString()}</span>
+            <span className="mono-accent text-[9px]">{new Date(m.created_at).toLocaleString("fr-FR")}</span>
           </div>
           {m.subject && <div className="text-sm font-semibold text-foreground mt-2">{m.subject}</div>}
           {m.body && <div className="text-xs font-mono text-soft mt-1 whitespace-pre-wrap line-clamp-3">{m.body}</div>}
-          <div className="mono-accent mt-2 text-[9px]">status · {m.status}</div>
+          <div className="mono-accent mt-2 text-[9px]">statut · {MESSAGE_STATUS[m.status] || m.status}</div>
         </div>
       ))}
       {messages.length === 0 && (
-        <div className="text-sm text-faint italic py-4 text-center">No messages sent to this lead yet.</div>
+        <div className="text-sm text-faint italic py-4 text-center">Aucun message envoyé à ce lead pour l&apos;instant.</div>
       )}
     </div>
   );

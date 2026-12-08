@@ -2,7 +2,7 @@ import { detailSummary, formatDateTime } from "@/lib/outreachFormat";
 
 export default function HistoryTimeline({ items }) {
   if (!items || items.length === 0) {
-    return <p className="text-sm text-soft" data-testid="history-empty">Nothing has happened to this prospect yet.</p>;
+    return <p className="text-sm text-soft" data-testid="history-empty">Rien ne s&apos;est encore passé pour ce prospect.</p>;
   }
   return (
     <ol className="space-y-2" data-testid="history-list">

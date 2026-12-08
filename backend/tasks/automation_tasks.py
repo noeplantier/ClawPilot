@@ -138,7 +138,7 @@ async def _reactivate_dormant_leads_impl(session) -> int:
             select(Lead).where(
                 Lead.account_id == account_id,
                 Lead.deleted_at.is_(None),
-                Lead.stage.in_(["contacted", "engaged"]),
+                Lead.stage.in_(["contacted", "replied"]),
             )
         )
         for lead in candidates.scalars().all():

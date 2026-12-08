@@ -87,6 +87,7 @@ async def create(
     language: str,
     site_state: str,
     status: str,
+    program: Optional[str] = None,
 ) -> bool:
     """One job per idempotency key. True when created, False when the key already exists (nothing is redone)."""
     stmt = (
@@ -99,6 +100,7 @@ async def create(
             language=language,
             site_state=site_state,
             status=status,
+            program=program,
             error_code="offer_required" if status == "offer_required" else None,
             error=(
                 "Configure your offer (Pilotage > Offer) to get a draft for this prospect."

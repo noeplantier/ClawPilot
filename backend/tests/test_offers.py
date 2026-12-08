@@ -23,6 +23,7 @@ def test_nothing_is_configured_and_nothing_is_invented_at_first():
         "refonte_maintenance",
         "creation",
         "seo_geo",
+        "application",
     ]
     assert all(c["configured"] is False and c["offer"] is None for c in out["cases"])
 
@@ -32,7 +33,8 @@ def test_three_offers_are_saved_with_who_receives_each():
     r = requests.put(f"{API}/settings/offers", headers=h, json=THREE)
     assert r.status_code == 200
     cases = {c["kind"]: c for c in r.json()["cases"]}
-    assert all(c["configured"] for c in cases.values())
+    assert all(cases[k]["configured"] for k in THREE["offers"])
+    assert cases["application"]["configured"] is False  # program C is written separately, never invented
     assert "sans site identifié" in cases["creation"]["when"]
     assert "par défaut" in cases["seo_geo"]["when"]  # the default also serves the prospects whose site is unknown
     assert requests.get(f"{API}/settings/offer", headers=h).json()["offer"]["name"] == "SEO / GEO"

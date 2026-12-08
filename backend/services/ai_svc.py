@@ -79,23 +79,23 @@ def _read() -> tuple[Optional[AIConfig], Optional[str]]:
     provider = os.environ.get("AI_PROVIDER", "").strip().lower()
     key = os.environ.get("AI_API_KEY", "").strip()
     if not provider:
-        return None, "AI_PROVIDER is not set (groq, gemini, mistral or custom)"
+        return None, "AI_PROVIDER n'est pas défini (groq, gemini, mistral ou custom)"
     if provider not in PROVIDERS:
-        return None, f"AI_PROVIDER '{provider}' is not one of: {', '.join(PROVIDERS)}"
+        return None, f"AI_PROVIDER « {provider} » ne fait pas partie de : {', '.join(PROVIDERS)}"
     if not key:
-        return None, "AI_API_KEY is not set"
+        return None, "AI_API_KEY n'est pas défini"
     default_url, default_model = PROVIDERS[provider]
     base_url = (os.environ.get("AI_BASE_URL", "").strip() or default_url or "").rstrip("/")
     model = os.environ.get("AI_MODEL", "").strip() or default_model or ""
     if not base_url:
-        return None, "AI_BASE_URL is not set (required with AI_PROVIDER=custom)"
+        return None, "AI_BASE_URL n'est pas défini (obligatoire avec AI_PROVIDER=custom)"
     if not model:
-        return None, "AI_MODEL is not set (required with AI_PROVIDER=custom)"
+        return None, "AI_MODEL n'est pas défini (obligatoire avec AI_PROVIDER=custom)"
     parts = urlsplit(base_url)
     if parts.scheme != "https" and not (parts.scheme == "http" and parts.hostname in LOCAL_HOSTS):
-        return None, "AI_BASE_URL must start with https:// (the key travels in every request)"
+        return None, "AI_BASE_URL doit commencer par https:// (la clé voyage dans chaque requête)"
     if not parts.hostname:
-        return None, "AI_BASE_URL is not a valid address"
+        return None, "AI_BASE_URL n'est pas une adresse valide"
     light = os.environ.get("AI_MODEL_LIGHT", "").strip() or LIGHT_MODELS.get(provider, "")
     return AIConfig(provider, base_url, model, key, light if light != model else ""), None
 
@@ -138,26 +138,32 @@ def _post(cfg: AIConfig, payload: dict[str, Any]) -> requests.Response:
 def explain_http_error(status_code: int, retry_after: Optional[str] = None) -> tuple[str, str]:
     """(code, message) for a provider's HTTP answer. Only the status is used: a body can echo the request."""
     if status_code in (401, 403):
-        return "ai_failed", f"The AI provider rejected the key (HTTP {status_code}). Check AI_API_KEY."
+        return "ai_failed", f"Le fournisseur d'IA a refusé la clé (HTTP {status_code}). Vérifiez AI_API_KEY."
     if status_code == 404:
         return "ai_failed", (
-            "The AI provider does not know this model or address (HTTP 404). The test in Settings > Integrations "
-            "lists the models your key can use: set AI_MODEL to one of them."
+            "Le fournisseur d'IA ne connaît pas ce modèle ou cette adresse (HTTP 404). Le test de Paramètres "
+            "> Intégrations "
+            "liste les modèles que votre clé peut utiliser : donnez à AI_MODEL l'un d'eux."
         )
     if status_code == 429:
-        wait = f" Try again in {retry_after} s." if retry_after and retry_after.isdigit() else " Try again in a moment."
-        return "ai_rate_limited", f"The AI provider's free limit is reached (HTTP 429).{wait}"
+        wait = (
+            f" Réessayez dans {retry_after} s."
+            if retry_after and retry_after.isdigit()
+            else " Réessayez dans un instant."
+        )
+        return "ai_rate_limited", f"La limite gratuite du fournisseur d'IA est atteinte (HTTP 429).{wait}"
     if status_code == 400:
         return "ai_failed", (
-            "The AI provider refused the request (HTTP 400): the model may have been retired or a setting is not "
-            "accepted. Check AI_MODEL with the test in Settings > Integrations. Nothing was generated."
+            "Le fournisseur d'IA a refusé la demande (HTTP 400) : le modèle a peut-être été retiré, "
+            "ou un réglage n'est "
+            "pas accepté. Vérifiez AI_MODEL avec le test de Paramètres > Intégrations. Rien n'a été généré."
         )
     if status_code >= 500:
         return "ai_failed", (
-            f"The AI provider is failing on its side (HTTP {status_code}), even after one retry. Nothing was "
-            "generated: try again later."
+            f"Le fournisseur d'IA est en panne de son côté (HTTP {status_code}), même après un nouvel essai. Rien n'a "
+            "été généré : réessayez plus tard."
         )
-    return "ai_failed", f"The AI provider answered HTTP {status_code}. Nothing was generated."
+    return "ai_failed", f"Le fournisseur d'IA a répondu HTTP {status_code}. Rien n'a été généré."
 
 
 def build_messages(
@@ -282,9 +288,9 @@ def _generate_sync(
         data = response.json()
         content = data["choices"][0]["message"]["content"]
     except (ValueError, KeyError, IndexError, TypeError):
-        raise AIUnavailable("ai_failed", "The AI provider answered in a format this server does not understand.")
+        raise AIUnavailable("ai_failed", "Le fournisseur d'IA a répondu dans un format que ce serveur ne comprend pas.")
     if not isinstance(content, str) or not content.strip():
-        raise AIUnavailable("ai_failed", "The AI provider returned an empty message. Nothing was generated.")
+        raise AIUnavailable("ai_failed", "Le fournisseur d'IA a renvoyé un message vide. Rien n'a été généré.")
     out = Generated(content)
     out.model, out.tokens = model, _tokens(data)
     return out
@@ -308,7 +314,8 @@ async def complete(
     if cfg is None:
         raise AIUnavailable(
             "ai_not_configured",
-            f"The AI composer is off: {reason}. Write the message yourself, or set it up in Settings > Integrations.",
+            f"La rédaction par IA est désactivée : {reason}. Écrivez le message vous-même, ou configurez-la "
+            f"dans Paramètres > Intégrations.",
         )
     try:
         raw = await asyncio.to_thread(
@@ -323,10 +330,10 @@ async def complete(
     except AIUnavailable:
         raise
     except requests.Timeout:
-        raise AIUnavailable("ai_timeout", "The AI provider did not answer in time. Nothing was generated.")
+        raise AIUnavailable("ai_timeout", "Le fournisseur d'IA n'a pas répondu à temps. Rien n'a été généré.")
     except requests.RequestException as exc:
         logger.warning("AI provider unreachable: %s", type(exc).__name__)
-        raise AIUnavailable("ai_unreachable", "The AI provider could not be reached. Nothing was generated.")
+        raise AIUnavailable("ai_unreachable", "Le fournisseur d'IA est injoignable. Rien n'a été généré.")
     return {**parse_answer(raw), "usage": {"model": raw.model, "tokens": raw.tokens}}
 
 

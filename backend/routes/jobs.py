@@ -24,7 +24,7 @@ async def get_job_run(
         await session.execute(select(JobRun).where(JobRun.id == job_id, JobRun.account_id == uuid.UUID(user["org_id"])))
     ).scalar_one_or_none()
     if job is None:
-        raise HTTPException(status_code=404, detail="Job not found")
+        raise HTTPException(status_code=404, detail="Tâche introuvable")
     return JobRunOut(
         id=str(job.id),
         job_type=job.job_type,

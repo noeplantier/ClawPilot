@@ -29,7 +29,7 @@ _PAGE = (
 async def _opt_out(token: str, session: AsyncSession) -> HTMLResponse:
     parsed = parse_token(JWT_SECRET, token)
     if parsed is None:
-        raise HTTPException(status_code=404, detail="Invalid unsubscribe link")
+        raise HTTPException(status_code=404, detail="Lien de désinscription invalide")
     account_id, lead_id = parsed
     lead = await prospect_repo.get_any(session, account_id, str(lead_id))
     if lead is not None:  # already erased or unknown: nothing left to suppress, still answer success

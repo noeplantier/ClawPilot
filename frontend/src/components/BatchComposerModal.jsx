@@ -113,7 +113,7 @@ export default function BatchComposerModal({ open, onClose, defaultChannel = "em
       // Replace name with token for reusability
       const tokenized = (data.body || "").replace(new RegExp(sample?.full_name?.split(" ")?.[0] || "", "g"), "{{first_name}}");
       setBody(tokenized.replace(new RegExp(sample?.company || "###", "g"), "{{company}}"));
-      toast.success("AI draft ready — tokens inserted");
+      toast.success("Brouillon IA prêt : prénom et entreprise remplacés par des variables.");
     } catch (e) {
       toast.error(describeApiError(e));
     } finally {
@@ -182,10 +182,10 @@ export default function BatchComposerModal({ open, onClose, defaultChannel = "em
               <X size={20} />
             </button>
 
-            <div className="mono-accent">/// batch.dispatch</div>
+            <div className="mono-accent">/// envoi par lot</div>
             <h2 className="text-2xl font-black tracking-tighter mt-1 flex items-center gap-2">
               {channel === "email" ? <Envelope size={22} weight="duotone" className="text-brand-lilac" /> : <WhatsappLogo size={22} weight="fill" className="text-brand-lilac" />}
-              Batch {channel === "email" ? "Email" : "WhatsApp"} Dispatch
+              Lot {channel === "email" ? "e-mail" : "WhatsApp"}
             </h2>
             <p className="text-soft text-sm mt-1">Un message par destinataire, avec les portes, limites et oppositions habituelles.</p>
 
@@ -242,12 +242,12 @@ export default function BatchComposerModal({ open, onClose, defaultChannel = "em
                     <div className="font-display font-bold flex items-center gap-1.5"><Users size={16} /> {selected.size} / {filtered.length}</div>
                   </div>
                   <button onClick={toggleAll} className="chip chip-red" data-testid="select-all-leads">
-                    {selected.size === filtered.length && filtered.length > 0 ? "CLEAR" : "SELECT ALL"}
+                    {selected.size === filtered.length && filtered.length > 0 ? "TOUT DÉSÉLECTIONNER" : "TOUT SÉLECTIONNER"}
                   </button>
                 </div>
                 <input
                   className="neo-input text-sm mb-2"
-                  placeholder="Search leads..."
+                  placeholder="Rechercher un lead…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   data-testid="batch-search-input"
@@ -269,7 +269,7 @@ export default function BatchComposerModal({ open, onClose, defaultChannel = "em
                   })}
                   {filtered.length === 0 && (
                     <div className="py-8 text-center text-faint text-sm italic">
-                      No leads match{channel === "email" ? " (with email)" : " (with phone)"}.
+                      Aucun lead ne correspond{channel === "email" ? " (avec e-mail)" : " (avec téléphone)"}.
                     </div>
                   )}
                 </div>
@@ -287,16 +287,16 @@ export default function BatchComposerModal({ open, onClose, defaultChannel = "em
                 )}
                 {!targeted && channel === "email" && (
                   <div>
-                    <label className="mono-accent block mb-1.5">subject</label>
+                    <label className="mono-accent block mb-1.5">objet</label>
                     <input className="neo-input" value={subject} onChange={(e) => setSubject(e.target.value)} data-testid="batch-subject" />
                   </div>
                 )}
                 {!targeted && <>
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="mono-accent">body</label>
+                    <label className="mono-accent">message</label>
                     <button onClick={aiWrite} disabled={aiLoading} className="btn-purple !py-1 !px-2 text-xs" data-testid="batch-ai-button">
-                      <Sparkle size={10} weight="fill" /> {aiLoading ? "WRITING..." : "AI WRITE"}
+                      <Sparkle size={10} weight="fill" /> {aiLoading ? "RÉDACTION…" : "RÉDIGER AVEC L'IA"}
                     </button>
                   </div>
                   <textarea rows={8} className="neo-input font-mono text-sm" value={body} onChange={(e) => setBody(e.target.value)} data-testid="batch-body" />
@@ -317,7 +317,7 @@ export default function BatchComposerModal({ open, onClose, defaultChannel = "em
                 </>}
                 {!targeted && previewLead && (
                   <div className="surface bg-white/[0.04] p-3">
-                    <div className="mono-accent mb-1.5">preview · {previewLead.full_name}</div>
+                    <div className="mono-accent mb-1.5">aperçu · {previewLead.full_name}</div>
                     {channel === "email" && subject && (
                       <div className="text-sm font-semibold text-foreground mb-1">{renderPreview(subject)}</div>
                     )}
@@ -330,13 +330,13 @@ export default function BatchComposerModal({ open, onClose, defaultChannel = "em
                 {result && (
                   <div className="surface bg-emerald-500/10 border-emerald-400/40 p-4" data-testid="batch-result">
                     <div className="flex items-center gap-2 font-display font-bold text-sm">
-                      <CheckCircle size={16} weight="fill" className="text-emerald-400" /> {result.sent > 0 ? "Dispatch complete" : "Nothing was sent"}
+                      <CheckCircle size={16} weight="fill" className="text-emerald-400" /> {result.sent > 0 ? "Lot traité" : "Rien n'est parti"}
                     </div>
                     <div className="grid grid-cols-4 gap-2 mt-3 text-center">
-                      <Stat label="sent" value={result.sent} color="#10B981" />
-                      <Stat label="failed" value={result.failed || 0} color="#DC2626" />
-                      <Stat label="skipped" value={result.skipped || 0} color="#9CA3AF" />
-                      <Stat label="not attempted" value={result.not_attempted || 0} color="#F59E0B" />
+                      <Stat label="acceptés" value={result.sent} color="#10B981" />
+                      <Stat label="en échec" value={result.failed || 0} color="#DC2626" />
+                      <Stat label="écartés" value={result.skipped || 0} color="#9CA3AF" />
+                      <Stat label="non tentés" value={result.not_attempted || 0} color="#F59E0B" />
                     </div>
                     {result.blocked && (
                       <div className="mt-3 text-xs text-soft flex gap-1.5 items-start" role="alert" data-testid="batch-blocked">

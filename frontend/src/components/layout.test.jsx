@@ -31,7 +31,7 @@ const flush = () => act(async () => { await new Promise((resolve) => setTimeout(
 test("the sidebar has exactly five sections, and the account is a footer, not a sixth entry", async () => {
   await render();
   const entries = byId("sidebar").querySelectorAll('nav > ul > li > a[data-testid^="nav-"]');
-  expect([...entries].map((a) => a.textContent)).toEqual(["Command Center", "Lead Intelligence", "AI Outreach", "Automations", "Settings"]);
+  expect([...entries].map((a) => a.textContent)).toEqual(["Vue d’ensemble", "Carte", "Leads", "Lots", "Outreach", "Pilotage"]);
   expect(byId("account").textContent).toContain("Acme");
   expect(byId("account").textContent).toContain("me@example.test");
   expect(byId("account").closest("nav")).toBeNull();
@@ -128,9 +128,9 @@ test("folding keeps every destination reachable by an accessible name and rememb
   expect(byId("sidebar-toggle").getAttribute("aria-label")).toBe("Déplier la navigation");
   expect(byId("sidebar").textContent).not.toContain("OUTREACHOS");
   expect(byId("subnav")).toBeNull(); // no room for the screens: the palette and the unfolded sidebar list them
-  expect(byId("nav-intelligence").getAttribute("aria-label")).toBe("Lead Intelligence");
-  expect(byId("nav-control").getAttribute("aria-label")).toBe("Settings");
-  expect(byId("sidebar").querySelectorAll('nav a[data-testid^="nav-"]')).toHaveLength(5);
+  expect(byId("nav-prospecting").getAttribute("aria-label")).toBe("Carte");
+  expect(byId("nav-control").getAttribute("aria-label")).toBe("Pilotage");
+  expect(byId("sidebar").querySelectorAll('nav a[data-testid^="nav-"]')).toHaveLength(6);
   expect(byId("open-palette").getAttribute("aria-label")).toContain("Aller à");
   expect(byId("open-ai-composer").getAttribute("aria-label")).toBe("Composer IA");
   expect(byId("logout-button").getAttribute("aria-label")).toBe("Déconnexion");

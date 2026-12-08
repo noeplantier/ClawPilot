@@ -77,7 +77,7 @@ test("the form refuses to call the API until it is valid", async () => {
   await show();
   await click("import-preview");
   expect(api.post).not.toHaveBeenCalled();
-  expect(byId("file-error").textContent).toMatch(/Choose a CSV/);
+  expect(byId("file-error").textContent).toMatch(/Choisissez un fichier CSV/);
   expect(byId("origin-error")).not.toBeNull();
 });
 
@@ -96,7 +96,7 @@ test("preview first, then import only after the attestation", async () => {
   const [url, body] = api.post.mock.calls[0];
   expect(url).toBe("/prospect-imports");
   expect(body).toMatchObject({ preview: true, attestation: false, format: "csv", filename: "clients.csv", legal_basis: "legitimate_interest_b2b" });
-  expect(byId("import-summary").textContent).toContain("would create 1 prospect");
+  expect(byId("import-summary").textContent).toContain("Créerait : 1 prospect");
   expect(byId("import-commit").disabled).toBe(true); // not until the attestation is ticked
 
   api.post.mockResolvedValueOnce({
@@ -136,7 +136,7 @@ test("checking websites is unavailable and never sent while external sources are
   setup({ external: false });
   await previewOne();
   expect(byId("import-check-sites").disabled).toBe(true);
-  expect(byId("import-check-sites").parentElement.textContent).toContain("FEATURE_EXTERNAL_SOURCES is off");
+  expect(byId("import-check-sites").parentElement.textContent).toContain("FEATURE_EXTERNAL_SOURCES est coupé");
   api.post.mockResolvedValueOnce({ data: { preview: false, batch_id: "b1", rows_total: 1, rows_valid: 1, errors_count: 0, errors: [], ignored_columns: [], entities: 1, duplicates_merged: 0, suppressed: 0, created: 1, updated: 0, sites_checked: 0, already_imported: false } });
   await act(async () => { byId("import-attest").click(); });
   await click("import-commit");

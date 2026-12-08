@@ -377,8 +377,8 @@ async def discovery_send_block(session: AsyncSession, account_id: uuid.UUID, lea
     if status is None:
         return None
     if status != "approved":
-        return f"prospect review status is '{status}'"
-    return "dry-run mode: live sending is disabled" if feature_flags.dry_run() else None
+        return f"statut de relecture du prospect : « {status} »"
+    return "mode simulation : l'envoi réel est désactivé" if feature_flags.dry_run() else None
 
 
 async def get_leads_by_ids(session: AsyncSession, account_id: uuid.UUID, lead_ids: list[str]) -> list[dict]:

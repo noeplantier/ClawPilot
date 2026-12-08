@@ -71,9 +71,9 @@ async def _lock(session: AsyncSession, account_id: uuid.UUID, channel: str) -> N
 
 async def assert_not_halted(session: AsyncSession, account_id: uuid.UUID, channel: str) -> None:
     if feature_flags.kill_switch():
-        raise SendBlocked("kill_switch", "Sending is halted by the kill switch (SEND_KILL_SWITCH)")
+        raise SendBlocked("kill_switch", "Envois arrêtés par l'arrêt d'urgence (SEND_KILL_SWITCH)")
     if (await send_policy_repo.get_policy(session, account_id, channel)).sending_paused:
-        raise SendBlocked("paused", "Sending is paused for this organisation")
+        raise SendBlocked("paused", "Les envois sont en pause pour cette organisation")
 
 
 async def assert_within_limits(
@@ -87,7 +87,7 @@ async def assert_within_limits(
         limits.SendLimits(policy.max_per_day, policy.max_per_hour, policy.min_delay_seconds), times, now, day_end
     )
     if not decision.allowed:
-        raise SendBlocked(f"limit_{decision.code}", decision.reason or "send limit reached", decision.retry_at)
+        raise SendBlocked(f"limit_{decision.code}", decision.reason or "limite d'envoi atteinte", decision.retry_at)
 
 
 def assert_provider_configured(channel: str) -> None:

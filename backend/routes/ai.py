@@ -50,7 +50,7 @@ def _spend(user: dict, calls: int = 1) -> None:
             status_code=429,
             detail={
                 "code": "ai_rate_limited",
-                "message": f"Too many AI requests: wait {wait} s.",
+                "message": f"Trop de demandes à l'IA : attendez {wait} s.",
                 "retry_at": _retry_at(wait),
             },
             headers={"Retry-After": str(wait)},

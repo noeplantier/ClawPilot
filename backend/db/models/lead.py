@@ -11,7 +11,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db.base import Base, CreatedAtMixin, SoftDeleteMixin, TimestampMixin, UUIDPKMixin
 
-LEAD_STAGES = ("new", "contacted", "engaged", "qualified", "won", "lost")
+# The sales pipeline, in its order: NEW → QUALIFIED → CONTACTED → REPLIED → MEETING → PROPOSAL → WON / LOST.
+LEAD_STAGES = ("new", "qualified", "contacted", "replied", "meeting", "proposal", "won", "lost")
 
 
 class LeadSource(Base, UUIDPKMixin, CreatedAtMixin):
@@ -38,7 +39,7 @@ class Lead(Base, UUIDPKMixin, TimestampMixin, SoftDeleteMixin):
     __tablename__ = "leads"
     __table_args__ = (
         CheckConstraint(
-            "stage IN ('new','contacted','engaged','qualified','won','lost')",
+            "stage IN ('new','qualified','contacted','replied','meeting','proposal','won','lost')",
             name="stage",
         ),
         Index(

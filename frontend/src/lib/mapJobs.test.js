@@ -13,7 +13,7 @@ test("polling follows the job until it is finished and reports each state", asyn
 });
 
 test("a failed job is returned as it is, with its explanation", async () => {
-  const failed = job("failed", { error_code: "overpass_timeout", error: "did not answer" });
+  const failed = job("failed", { error_code: "overpass_timeout", error: "n'ont pas répondu" });
   const out = await waitForJob({ job: () => Promise.resolve(failed) }, "j1", { sleep: noSleep });
   expect(out).toBe(failed);
 });
@@ -50,10 +50,10 @@ test("runSearch starts the job, waits for it and then reads the places", async (
 });
 
 test("texts say what happened and never claim a result that is not there", () => {
-  expect(jobLine(job("queued"))).toBe("Search queued…");
-  expect(jobLine(job("succeeded", { result_count: 1, duration_ms: 800 }))).toBe("1 place saved from OpenStreetMap in 0.8 s.");
-  expect(jobLine(job("succeeded", { result_count: 0, source: "cache" }))).toBe("0 places saved from the cache.");
-  expect(jobLine(job("succeeded", { result_count: 2, source: "overpass_browser" }))).toBe("2 places saved through your browser.");
+  expect(jobLine(job("queued"))).toBe("Recherche en file d'attente…");
+  expect(jobLine(job("succeeded", { result_count: 1, duration_ms: 800 }))).toBe("1 lieu enregistré depuis OpenStreetMap en 0,8 s.");
+  expect(jobLine(job("succeeded", { result_count: 0, source: "cache" }))).toBe("0 lieux enregistrés depuis le cache.");
+  expect(jobLine(job("succeeded", { result_count: 2, source: "overpass_browser" }))).toBe("2 lieux enregistrés via votre navigateur.");
   expect(canRetryInBrowser(job("failed", { fallback: { query: "q", endpoints: [] } }))).toBe(true);
   expect(canRetryInBrowser(job("failed"))).toBe(false);
   expect(canRetryInBrowser(job("succeeded", { fallback: {} }))).toBe(false);

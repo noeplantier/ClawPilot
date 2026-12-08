@@ -67,8 +67,8 @@ describe("Login page", () => {
     // Brand and headings
     const logo = container.querySelector('[data-testid="brand-logo"]');
     expect(logo).not.toBeNull();
-    expect(container.textContent).toContain("Qualify. Review.");
-    expect(container.textContent).toContain("send.");
+    expect(container.textContent).toContain("Qualifiez. Relisez.");
+    expect(container.textContent).toContain("envoyez.");
 
     // Form and inputs
     const form = container.querySelector('[data-testid="login-form"]');
@@ -91,7 +91,7 @@ describe("Login page", () => {
     // CTA and register link
     const submitBtn = container.querySelector('[data-testid="login-submit-button"]');
     expect(submitBtn).not.toBeNull();
-    expect(submitBtn.textContent).toContain("ENTER COMMAND CENTER");
+    expect(submitBtn.textContent).toContain("SE CONNECTER");
 
     const registerLink = container.querySelector('[data-testid="goto-register-link"]');
     expect(registerLink).not.toBeNull();
@@ -101,7 +101,7 @@ describe("Login page", () => {
     await renderLogin();
     const text = container.textContent;
     for (const claim of ["ONLINE", "v2.4", "verified", "operational", "healthy", "uptime"]) expect(text).not.toContain(claim);
-    expect(text).toContain("Nothing is sent without a person");
+    expect(text).toContain("Rien ne part sans l'accord d'une personne");
   });
 
   test("the fields are what a password manager looks for", async () => {
@@ -139,7 +139,7 @@ describe("Login page", () => {
     });
 
     expect(mockLogin).toHaveBeenCalledWith("operator@plantiers.com", "secret12345");
-    expect(toast.success).toHaveBeenCalledWith("Welcome back, operator.");
+    expect(toast.success).toHaveBeenCalledWith("Bon retour.");
     expect(mockNavigate).toHaveBeenCalledWith("/app/dashboard");
   });
 

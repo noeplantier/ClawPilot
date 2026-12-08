@@ -24,8 +24,8 @@ def state_of(key, listing=LISTING, snapshot=None):
 def test_outdated_markers_are_listed_with_their_evidence():
     r = state_of(sig.OUTDATED_TECHNOLOGY, snapshot=snap("legacy_home.html"))
     assert r.state is SignalState.DETECTED
-    assert "jQuery 1.12" in r.evidence and "WordPress 4.9" in r.evidence and "legacy markup (font)" in r.evidence
-    assert "homepage" in r.evidence and "other pages not checked" in r.evidence  # the limits are stated
+    assert "jQuery 1.12" in r.evidence and "WordPress 4.9" in r.evidence and "balisage ancien (font)" in r.evidence
+    assert "page d'accueil" in r.evidence and "autres pages non vérifiées" in r.evidence  # the limits are stated
 
 
 def test_a_modern_homepage_is_not_flagged_and_a_missing_page_is_unknown_not_a_finding():
@@ -44,7 +44,7 @@ def test_social_presence_reads_links_on_the_own_homepage_only():
         and "instagram.com" in linked.evidence
     )
     absent = state_of(sig.NO_SOCIAL_PRESENCE, snapshot=snap("modern_home.html"))
-    assert absent.state is SignalState.DETECTED and "may exist without being linked" in absent.evidence
+    assert absent.state is SignalState.DETECTED and "peut exister sans y être liée" in absent.evidence
     assert state_of(sig.NO_SOCIAL_PRESENCE, snapshot=None).state is SignalState.UNKNOWN
 
 
@@ -79,7 +79,7 @@ def test_a_dismissal_turns_a_finding_into_unknown_and_keeps_the_original_visible
     assert (
         out["a"].state is SignalState.UNKNOWN
         and "the shop has a site" in out["a"].evidence
-        and "Observed: detected" in out["a"].evidence
+        and "Constaté : détecté" in out["a"].evidence
     )
     assert out["b"].state is SignalState.UNKNOWN  # never turned into a verdict the other way either
     assert out["c"].evidence == "ev3"  # already unknown: untouched

@@ -3,11 +3,11 @@
 // refines it for the session. Nothing here invents a status: no result means the server's status stands.
 
 export const GROUPS = [
-  ["data", "Data & hosting"],
-  ["sources", "Prospect sources"],
-  ["sending", "Sending"],
-  ["inbound", "Inbound webhooks"],
-  ["ai", "AI composer"],
+  ["data", "Données et hébergement"],
+  ["sources", "Sources de prospects"],
+  ["sending", "Envoi"],
+  ["inbound", "Webhooks entrants"],
+  ["ai", "Composer IA"],
 ];
 
 // tone → chip class and sort weight (what needs attention first within a group)
@@ -34,9 +34,9 @@ export function effective(item, result) {
   if (!result || result.outcome === "skipped" || result.outcome === "error") return { status: item.status, label: item.label };
   if (result.outcome === "passed") {
     const ms = result.latency_ms != null ? ` · ${result.latency_ms} ms` : "";
-    return { status: "ready", label: `VERIFIED${ms}` };
+    return { status: "ready", label: `VÉRIFIÉ${ms}` };
   }
-  return { status: SOFT_FAIL.has(item.id) ? "partial" : "blocked", label: "TEST FAILED" };
+  return { status: SOFT_FAIL.has(item.id) ? "partial" : "blocked", label: "TEST EN ÉCHEC" };
 }
 
 export function summarize(items, results = {}) {
@@ -69,7 +69,7 @@ async function askTownService(fetchImpl, url, timeoutMs) {
     const list = Array.isArray(body) ? body : body?.features;
     return { found: Array.isArray(list) && list.length > 0 };
   } catch (e) {
-    return { error: e && e.name === "AbortError" ? `no answer within ${Math.round(timeoutMs / 1000)} s` : "the request was blocked or the network is down" };
+    return { error: e && e.name === "AbortError" ? `pas de réponse en ${Math.round(timeoutMs / 1000)} s` : "la requête a été bloquée ou le réseau est coupé" };
   } finally {
     clearTimeout(timer);
   }
@@ -80,15 +80,15 @@ async function askTownService(fetchImpl, url, timeoutMs) {
 export async function testGeocoder(fetchImpl = fetch, { timeoutMs = 8000, now = () => Date.now() } = {}) {
   const started = now();
   const first = await askTownService(fetchImpl, GEOCODER_URL, timeoutMs);
-  if (first.found) return { ok: true, outcome: "passed", latency_ms: now() - started, detail: "The official communes list answered from your browser." };
+  if (first.found) return { ok: true, outcome: "passed", latency_ms: now() - started, detail: "La liste officielle des communes a répondu depuis votre navigateur." };
   const second = await askTownService(fetchImpl, GEOCODER_FALLBACK_URL, timeoutMs);
   const latency = now() - started;
-  const why = (r) => r.error || "it answered without a result for a known town";
+  const why = (r) => r.error || "réponse sans résultat pour une ville connue";
   if (second.found) {
-    return { ok: true, outcome: "passed", latency_ms: latency, detail: `The communes list did not help (${why(first)}); the address service did: the town search works through its fallback.` };
+    return { ok: true, outcome: "passed", latency_ms: latency, detail: `La liste des communes n'a pas suffi (${why(first)}) ; le service d'adresses, si : la recherche de ville fonctionne par son repli.` };
   }
   if (first.error && second.error) {
-    return { ok: false, outcome: "failed", latency_ms: null, detail: `The town search is unreachable from your browser: communes list: ${first.error}; address service: ${second.error}.` };
+    return { ok: false, outcome: "failed", latency_ms: null, detail: `La recherche de ville est injoignable depuis votre navigateur : liste des communes : ${first.error} ; service d'adresses : ${second.error}.` };
   }
-  return { ok: false, outcome: "failed", latency_ms: latency, detail: `The town search answered without a result for a known town (communes list: ${why(first)}; address service: ${why(second)}).` };
+  return { ok: false, outcome: "failed", latency_ms: latency, detail: `La recherche de ville a répondu sans résultat pour une ville connue (liste des communes : ${why(first)} ; service d'adresses : ${why(second)}).` };
 }

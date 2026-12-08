@@ -38,7 +38,7 @@ async def choose_model(
     if not credits.is_model(payload.model):
         raise HTTPException(
             status_code=422,
-            detail={"code": "unknown_model", "message": f"Unknown model: {payload.model}", "retry_at": None},
+            detail={"code": "unknown_model", "message": f"Modèle inconnu : {payload.model}", "retry_at": None},
         )
     account_id = uuid.UUID(user["org_id"])
     previous = await usage_repo.outreach_model(session, account_id)

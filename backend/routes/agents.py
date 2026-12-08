@@ -1,7 +1,6 @@
-"""Agent orchestration routes — Postgres-backed (agents table).
-
-Never fabricates heartbeats or synthetic log lines: every timestamp and log line comes from persisted database rows
-(`agents`, `audit_logs`, `job_runs`).
+"""Agents: the execution console (GET /agents/runs: the real runs recorded by the four agents that execute work)
+and the agents table, kept for compatibility. Nothing here is simulated: no heartbeat is refreshed for display, and no
+log line is invented.
 """
 
 import uuid
@@ -11,11 +10,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.models.workspace import AuditLog
-from db.session import get_db_session
+from db.session import get_db_session, read_concurrently
 from deps import get_current_user
 from models import Agent, AgentCreate
-from repositories import activity_repo, agent_repo
+from repositories import activity_repo, agent_repo, agent_runs_repo
+from services.outreach_os import agent_runs as console
 
 router = APIRouter(prefix="/agents", tags=["agents"])
 
@@ -37,7 +36,29 @@ def _to_schema(a) -> Agent:
 @router.get("", response_model=List[Agent])
 async def list_agents(user: dict = Depends(get_current_user), session: AsyncSession = Depends(get_db_session)):
     agents = await agent_repo.list_agents(session, uuid.UUID(user["org_id"]))
-    return [_to_schema(a) for a in agents]
+    return [_to_schema(a) for a in agents]  # the stored heartbeat, as it is: never refreshed for display
+
+
+@router.get("/runs")
+async def agent_runs(limit: int = 40, user: dict = Depends(get_current_user)):
+    """The execution console: each agent's state (IDLE when it never ran) and its latest real runs, newest first."""
+    account_id, per_source = uuid.UUID(user["org_id"]), max(1, min(100, limit))
+    scoring, maps, drafts, autopilot = await read_concurrently(
+        lambda s: agent_runs_repo.scoring_runs(s, account_id, per_source),
+        lambda s: agent_runs_repo.map_runs(s, account_id, per_source),
+        lambda s: agent_runs_repo.draft_runs(s, account_id, per_source),
+        lambda s: agent_runs_repo.autopilot_runs(s, account_id, per_source),
+    )
+    runs = (
+        [console.scoring_run(r) for r in scoring]
+        + [console.map_run(r) for r in maps]
+        + [console.draft_run(r) for r in drafts]
+        + [console.autopilot_run(r) for r in autopilot]
+    )
+    return {
+        "agents": console.agent_states(runs),
+        "runs": [r.as_dict() for r in console.latest_first(runs, per_source)],
+    }
 
 
 @router.post("", response_model=Agent)
@@ -59,7 +80,7 @@ async def toggle_agent(
 ):
     a = await agent_repo.toggle_agent(session, uuid.UUID(user["org_id"]), agent_id)
     if not a:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail="Introuvable")
     await activity_repo.record(session, user["org_id"], f"agent.{a.status}", f"Agent {a.name} → {a.status}")
     return {"ok": True, "status": a.status}
 
@@ -72,7 +93,7 @@ async def delete_agent(
 ):
     ok = await agent_repo.delete_agent(session, uuid.UUID(user["org_id"]), agent_id)
     if not ok:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail="Introuvable")
     return {"ok": True}
 
 
@@ -82,24 +103,13 @@ async def agent_logs(
     user: dict = Depends(get_current_user),
     session: AsyncSession = Depends(get_db_session),
 ):
-    """Return real persisted audit events for this organisation / agent (never simulated log lines)."""
-    account_id = uuid.UUID(user["org_id"])
-    a = await agent_repo.get_agent(session, account_id, agent_id)
+    """No executor is attached to an entry of the agents table, so it has no log: an empty list, never invented lines.
+    The real executions are in GET /agents/runs."""
+    a = await agent_repo.get_agent(session, uuid.UUID(user["org_id"]), agent_id)
     if not a:
-        raise HTTPException(status_code=404, detail="Not found")
-
-    rows = (
-        (
-            await session.execute(
-                select(AuditLog).where(AuditLog.account_id == account_id).order_by(AuditLog.created_at.desc()).limit(20)
-            )
-        )
-        .scalars()
-        .all()
-    )
-    lines = [
-        f"[{row.created_at.strftime('%H:%M:%S')}] {row.action} ({row.resource_type})"
-        for row in rows
-        if row.resource_id == a.id or row.actor_type == "system" or row.action.startswith("agent.")
-    ][:10]
-    return {"agent_id": agent_id, "lines": lines}
+        raise HTTPException(status_code=404, detail="Introuvable")
+    return {
+        "agent_id": agent_id,
+        "lines": [],
+        "note": "Aucune exécution n'est rattachée à cet agent : voir /agents/runs.",
+    }

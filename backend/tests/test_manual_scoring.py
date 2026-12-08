@@ -139,7 +139,7 @@ def test_manual_scoring_rejects_empty_or_oversized_selections_and_tracks_unenric
     assert score_selected_leads(job_id, str(account_id), [str(lead_id)]) == {"processed": 0, "failed": 1}
     status = requests.get(f"{API}/jobs/{job_id}", headers=headers, timeout=10).json()
     assert status["status"] == "failed"
-    assert "completed enrichment" in status["error"]
+    assert "doivent d'abord être enrichis" in status["error"]
 
     lead_response = requests.get(f"{API}/leads", headers=headers, timeout=10)
     assert lead_response.status_code == 200, lead_response.text

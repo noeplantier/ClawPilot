@@ -206,3 +206,15 @@ def test_the_cached_answer_follows_every_change_that_matters_at_once():
     assert set(_map(h)) == {"Reste"}
     queue, _ = _queue(h)
     assert queue["Dégradé"]["missing_fields"] == ["fit_low"]  # and it did not vanish: it waits to be enriched
+
+
+def test_a_marker_carries_its_crm_stage_and_a_move_in_the_crm_reaches_the_map_at_once():
+    h, account = _org()
+    insert_rows(account, [row("Étape")])
+    first = requests.get(f"{API}/map/prospects", headers=h)
+    drawn = {p["name"]: p for p in first.json()}
+    assert drawn["Étape"]["stage"] == "new"  # the same lead row as the CRM: its pipeline stage, never guessed
+    moved = requests.patch(f"{API}/leads/{drawn['Étape']['id']}", headers=h, json={"stage": "meeting"})
+    assert moved.status_code == 200, moved.text
+    again = requests.get(f"{API}/map/prospects", headers={**h, "If-None-Match": first.headers["ETag"]})
+    assert again.status_code == 200 and again.json()[0]["stage"] == "meeting"  # the cached answer did not hide it

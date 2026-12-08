@@ -33,6 +33,9 @@ test("a reviewer can dismiss a finding only with a reason; unknown signals offer
   const onChanged = jest.fn();
   await render({ canReview: true, onChanged });
   expect(byId("dismiss-stale_listing")).toBeNull(); // nothing to dismiss on an unknown signal
+  // Evidence recorded in English before the server wrote French is shown in French, the stored row untouched.
+  expect(container.textContent).toContain("Aucun site web indiqué dans annuaire");
+  expect(container.textContent).toContain("La source ne donne pas de date de mise à jour");
   await act(async () => byId("dismiss-no_website").click());
   expect(byId("dismiss-confirm-no_website").disabled).toBe(true);
   await type("dismiss-reason-no_website", "abc");
@@ -47,7 +50,7 @@ test("a dismissed signal says so, shows what was observed and can be restored", 
   api.post.mockResolvedValue({ data: {} });
   await render({ canReview: true });
   expect(byId("dismissed-booking_page_missing").textContent).toContain("they do take bookings");
-  expect(byId("dismissed-booking_page_missing").textContent).toContain("Observed: detected");
+  expect(byId("dismissed-booking_page_missing").textContent).toContain("Observé : détecté");
   await act(async () => byId("restore-booking_page_missing").click());
   expect(api.post).toHaveBeenCalledWith("/prospects/p1/signals/booking_page_missing/restore");
 });

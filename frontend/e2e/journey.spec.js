@@ -96,7 +96,7 @@ test("complete journey: discovery → review → draft → dry-run dispatch → 
 
   // 4. Human review, then an evidence-only draft, approved by a human.
   await page.getByTestId("detail-approve").click();
-  await expect(page.getByTestId("detail-status")).toContainText(/approved/i);
+  await expect(page.getByTestId("detail-status")).toContainText(/approuvé/i);
   await page.getByTestId("create-draft").click();
   await expect(page.getByTestId("draft-item")).toBeVisible();
   await expect(page.getByTestId("draft-body")).toContainText("ne plus recevoir"); // the unsubscribe notice is in the draft
@@ -128,7 +128,7 @@ test("complete journey: discovery → review → draft → dry-run dispatch → 
   await expect(page.getByTestId("kpi-sent_today-value")).toHaveText("1");
   await expect(page.getByTestId("kpi-replies-value")).toHaveText("1");
   await expect(page.getByTestId("kpi-unsubscribed-value")).toHaveText("1");
-  await expect(page.getByTestId("inbox-item").first()).toContainText("simulated");
+  await expect(page.getByTestId("inbox-item").first()).toContainText("simulée");
   await expect(page.getByTestId("limits-quota")).toHaveText("1 / 20");
 });
 
@@ -139,7 +139,7 @@ test("real sending stays closed by default: test-send and import refuse, and say
   await page.getByTestId("smtp-test-to").fill("founder@plantiers.com");
   await page.getByTestId("smtp-test-send").click();
   // 501 live_not_available, or 409 when this server has no sender identity: either way nothing was sent.
-  await expect(page.getByTestId("smtp-test-error")).toContainText(/not available|not configured|FEATURE_LIVE_SENDING|sender identity/i);
+  await expect(page.getByTestId("smtp-test-error")).toContainText(/n'est pas disponible|non configuré|n'est pas configurée|FEATURE_LIVE_SENDING/i);
   await page.goto("/app/prospects/import");
   await expect(page.getByTestId("import-disabled")).toContainText("FEATURE_PROSPECT_IMPORT");
 });
@@ -176,15 +176,17 @@ test("manual scoring selection creates and tracks a real account-scoped job", as
   const leadRow = page.locator('[data-testid^="lead-row-"]').filter({ hasText: leadName });
   await leadRow.getByRole("checkbox", { name: `Select ${leadName}` }).check();
   await page.getByTestId("score-selected").click();
-  await expect(page.getByTestId("scoring-job")).toContainText("Scoring failed");
+  await expect(page.getByTestId("scoring-job")).toContainText("Scoring en échec");
   await expect(leadRow.locator('[data-testid^="qualification-"]')).toContainText("Enrichissement requis");
   await expect(page.getByTestId("scoring-job")).toContainText("0 / 1");
-  await expect(page.getByTestId("scoring-job")).toContainText("1 failed");
+  await expect(page.getByTestId("scoring-job")).toContainText("1 en échec");
 });
 
 test("system health uses live service state and does not expose provider credentials", async ({ page }) => {
   await register(page);
   await page.goto("/app/system");
+  await expect(page.getByTestId("health-summary")).toBeVisible();
+  await page.getByTestId("health-details").locator("summary").click(); // the technical rows live in « Détails techniques »
   await expect(page.getByTestId("health-checks")).toBeVisible();
   await expect(page.getByTestId("health-checked-at")).toBeVisible();
   const report = await page.request.get(`${API}/api/system/health`, {
@@ -239,18 +241,18 @@ test("the map shows real places from the search, marks what is published and nev
   await expect(page.getByTestId("map")).toBeVisible();
   await expect(page.getByTestId("map-empty")).toBeVisible();
   await page.getByTestId("map-search").click();
-  await expect(page.getByTestId("map-job")).toContainText("2 places saved from OpenStreetMap");
+  await expect(page.getByTestId("map-job")).toContainText("2 lieux enregistrés depuis OpenStreetMap");
   // "Chez Marcel" is already one of my prospects: it is drawn as a qualified prospect (square), not offered again as a search result.
   // "Déjà prospect" is not qualified (the server says so): it stays out of the map.
-  await expect(page.getByTestId("map-mine-toggle")).toContainText("1 qualified prospect with e-mail, phone and address, 1 with a website, none hot: no commercial intent observed.");
-  await expect(page.getByTestId("map-summary")).toHaveText("1 place: 0 with a published e-mail, 0 with a phone, 0 with a website.");
-  await expect(page.getByTestId("map-found-toggle")).toContainText("0 of 1 shown"); // the new place published neither a phone nor an e-mail
+  await expect(page.getByTestId("map-mine-toggle")).toContainText("1 prospect qualifié avec e-mail, téléphone et adresse, 1 avec un site web, aucun Hot : aucune intention commerciale observée.");
+  await expect(page.getByTestId("map-summary")).toHaveText("1 lieu : 0 avec un e-mail publié, 0 avec un téléphone, 0 avec un site web.");
+  await expect(page.getByTestId("map-found-toggle")).toContainText("0 sur 1 affichés"); // the new place published neither a phone nor an e-mail
   await expect(page.locator(".map-pin")).toHaveCount(1); // only the qualified prospect
   await showAllFound(page);
-  await expect(page.getByTestId("map-found-toggle")).toContainText("1 of 1 shown");
+  await expect(page.getByTestId("map-found-toggle")).toContainText("1 sur 1 affichés");
   await expect(page.locator(".map-pin")).toHaveCount(2); // the qualified prospect + the place, now asked for
   await page.locator(".map-pin").nth(1).dispatchEvent("click"); // the search result (drawn last)
-  await expect(page.locator(".leaflet-popup-content")).toContainText("source on OpenStreetMap");
+  await expect(page.locator(".leaflet-popup-content")).toContainText("source sur OpenStreetMap");
   await page.getByTestId("map-select-all").click();
   await expect(page.getByTestId("map-import-off")).toContainText("FEATURE_PROSPECT_IMPORT"); // import stays closed without its flag
 });
@@ -261,7 +263,7 @@ test("sources: only real sources are offered, never the demo directory, and live
   await page.getByTestId("tab-sources").click();
   await expect(page.getByTestId("sources-page")).toBeVisible();
   // The test server enables FEATURE_DEMO_DATA, yet the fictional directory is not offered: only real providers are listed.
-  await expect(page.getByText("local demo")).toHaveCount(0);
+  await expect(page.getByText("démo locale")).toHaveCount(0);
   await expect(page.getByTestId("source-world_fixture")).toHaveCount(0);
   // The server runs with the flags off: live providers are shown but disabled, with the reason.
   await expect(page.getByTestId("source-openstreetmap-off")).toContainText("FEATURE_EXTERNAL_SOURCES");
@@ -279,46 +281,65 @@ test("the prospects map clusters nearby prospects, filters them, refreshes by po
     route.fulfill({ contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64") }));
   const base = { has_email: false, external_id: null, country: "FR", created_at: "2026-10-03T10:00:00Z", map_ready: true, has_phone: true, has_website: false };
   const rows = [
-    { ...base, id: "a1", name: "Boulangerie Un", city: "Lyon", lat: 45.7641, lon: 4.8358, review_status: "approved", vertical: "bakery", score: 70, signals: ["no_website"] },
-    { ...base, id: "a2", name: "Boulangerie Deux", city: "Lyon", lat: 45.7643, lon: 4.8361, review_status: "pending", vertical: "bakery", score: null, signals: [] },
-    { ...base, id: "a3", name: "Hôtel Trois", city: "Lyon", lat: 45.7642, lon: 4.8359, review_status: "approved", vertical: "hotel", score: 40, signals: ["outdated_technology"] },
-    { ...base, id: "a4", name: "Café Lointain", city: "Paris", lat: 48.8566, lon: 2.3522, review_status: "approved", vertical: "restaurant", score: 55, signals: [] },
+    { ...base, id: "a1", name: "Boulangerie Un", city: "Lyon", lat: 45.7641, lon: 4.8358, review_status: "approved", vertical: "bakery", score: 70, signals: ["no_website"], stage: "contacted" },
+    { ...base, id: "a2", name: "Boulangerie Deux", city: "Lyon", lat: 45.7643, lon: 4.8361, review_status: "pending", vertical: "bakery", score: null, signals: [], stage: "new" },
+    { ...base, id: "a3", name: "Hôtel Trois", city: "Lyon", lat: 45.7642, lon: 4.8359, review_status: "approved", vertical: "hotel", score: 40, signals: ["outdated_technology"], stage: "meeting", email: "contact@trois.example", phone: "+33 4 78 00 00 03" },
+    { ...base, id: "a4", name: "Café Lointain", city: "Paris", lat: 48.8566, lon: 2.3522, review_status: "approved", vertical: "restaurant", score: 55, signals: [], stage: "new" },
     // not qualified (no phone, address…): the server says so, and the map leaves it out
     { ...base, id: "a5", name: "Tiède Cinq", city: "Lyon", lat: 45.7644, lon: 4.8362, review_status: "approved", vertical: "bakery", score: 20, signals: [], map_ready: false, has_phone: false },
   ];
   let polled = 0;
   await page.route("**/api/map/known", (route) => route.fulfill({ json: [] }));
   await page.route("**/api/map/prospects", (route) => { polled += 1; return route.fulfill({ json: rows }); });
+  let moved = null; // a stage moved from a marker's preview: the CRM's own PATCH, the next poll answers with it
+  await page.route("**/api/leads/a3", (route) => {
+    if (route.request().method() !== "PATCH") return route.continue();
+    moved = route.request().postDataJSON();
+    rows[2] = { ...rows[2], stage: moved.stage };
+    return route.fulfill({ json: { id: "a3", stage: moved.stage } });
+  });
   let assigned = null;
   await page.route("**/api/campaigns", (route) =>
     route.request().method() === "POST" ? route.fulfill({ json: { id: "c-map", name: "Map selection" } }) : route.continue());
   await page.route("**/api/campaigns/c-map/assign-leads", (route) => { assigned = route.request().postDataJSON(); return route.fulfill({ json: { id: "c-map" } }); });
 
   await page.goto("/app/map");
-  await expect(page.getByTestId("map-mine-toggle")).toContainText("4 qualified prospects with e-mail, phone and address, 0 with a website, none hot: no commercial intent observed.");
-  await expect(page.getByTestId("filter-summary")).toHaveText("4 prospects on the map.");
+  await expect(page.getByTestId("map-mine-toggle")).toContainText("4 prospects qualifiés avec e-mail, téléphone et adresse, 0 avec un site web, aucun Hot : aucune intention commerciale observée.");
+  await expect(page.getByTestId("filter-summary")).toHaveText("4 prospects sur la carte.");
   await expect(page.locator(".map-cluster")).toHaveText("3"); // the three Lyon prospects merge; Paris is out of view
   await page.getByTestId("filter-vertical").selectOption("hotel");
-  await expect(page.getByTestId("filter-summary")).toHaveText("1 of 4 prospects match the filters.");
+  await expect(page.getByTestId("filter-summary")).toHaveText("1 sur 4 prospects correspondent aux filtres.");
   await expect(page.locator(".map-cluster")).toHaveCount(0);
+  // the marker's preview: the CRM stage and contacts the server sent, a link to this lead in the CRM, and a stage move
+  await page.locator(".map-pin-square").click();
+  const preview = page.getByTestId("prospect-preview");
+  await expect(preview.getByTestId("preview-stage")).toHaveText("Rendez-vous");
+  await expect(preview).toContainText("contact@trois.example");
+  await expect(preview.getByTestId("preview-open-crm")).toHaveAttribute("href", "/app/leads?lead=a3");
+  await preview.getByTestId("preview-move").selectOption("proposal");
+  await expect.poll(() => moved).toEqual({ stage: "proposal" });
+  await expect(page.getByTestId("prospect-preview").getByTestId("preview-stage")).toHaveText("Proposition"); // still open after the redraw
   await page.getByTestId("filter-vertical").selectOption("");
+  await page.getByTestId("filter-stage").selectOption("proposal");
+  await expect(page.getByTestId("filter-summary")).toHaveText("1 sur 4 prospects correspondent aux filtres.");
+  await page.getByTestId("filter-stage").selectOption("");
   await page.getByTestId("filter-score").fill("50");
-  await expect(page.getByTestId("filter-summary")).toHaveText("2 of 4 prospects match the filters."); // "not scored" never passes a threshold
+  await expect(page.getByTestId("filter-summary")).toHaveText("2 sur 4 prospects correspondent aux filtres."); // "not scored" never passes a threshold
   await page.getByTestId("filter-clear").click();
   // No observed intent here: « Hot » finds none and says why, it never calls a merely qualified prospect hot
   await expect(page.getByTestId("filter-priority-hot")).toHaveText("Hot — intention observée (0)");
   await page.getByTestId("filter-priority-hot").click();
-  await expect(page.getByTestId("filter-summary")).toHaveText("0 of 4 prospects match the filters.");
+  await expect(page.getByTestId("filter-summary")).toHaveText("0 sur 4 prospects correspondent aux filtres.");
   await expect(page.getByTestId("mine-none")).toHaveText("Aucun Hot Lead : aucune intention observée et sourcée parmi ces prospects qualifiés.");
   await page.getByTestId("filter-priority-all").click();
 
   await page.locator(".map-cluster").dispatchEvent("click");
-  await expect(page.getByTestId("map-mine-list")).toContainText("Cluster · 3 qualified prospects");
+  await expect(page.getByTestId("map-mine-list")).toContainText("Groupe · 3 prospects qualifiés");
   await expect(page.getByTestId("map-mine-list")).not.toContainText("Tiède Cinq");
-  await expect(page.getByTestId("map-mine-list")).toContainText("not scored");
+  await expect(page.getByTestId("map-mine-list")).toContainText("non noté");
   await page.getByTestId("mine-row").nth(0).getByRole("checkbox").check();
   await page.getByTestId("mine-row").nth(1).getByRole("checkbox").check();
-  await expect(page.getByTestId("start-campaign-note")).toContainText("not approved");
+  await expect(page.getByTestId("start-campaign-note")).toContainText("pas approuvé");
   await page.getByTestId("start-campaign").click();
   await expect(page).toHaveURL(/\/app\/campaigns/);
   expect(assigned.lead_ids.length).toBe(1); // only the approved one is sent to the API
@@ -369,7 +390,7 @@ test("when the server cannot reach OpenStreetMap the failed search is explained 
     route.fulfill(route.request().method() === "POST" ? { status: 202, json: JOB("queued") } : { json: [] }));
   await page.route("**/api/map/search/j9", (route) =>
     route.fulfill({ json: ingested ? JOB("succeeded", { source: "overpass_browser", result_count: 1 }) : JOB("failed", {
-      error_code: "overpass_timeout", error: "The public OpenStreetMap servers did not answer in time. (overpass-api.de: TimeoutError)",
+      error_code: "overpass_timeout", error: "Les serveurs publics OpenStreetMap n'ont pas répondu à temps. (overpass-api.de: TimeoutError)",
       fallback: { query: "[out:json];", endpoints: ["https://overpass.test/api/interpreter"] },
     }) }));
   await page.route("https://overpass.test/**", (route) =>
@@ -379,12 +400,12 @@ test("when the server cannot reach OpenStreetMap the failed search is explained 
 
   await page.goto("/app/map");
   await page.getByTestId("map-search").click();
-  await expect(page.getByTestId("map-job-failed")).toContainText("did not answer in time");
+  await expect(page.getByTestId("map-job-failed")).toContainText("n'ont pas répondu à temps");
   await expect(page.getByTestId("map-job-failed")).toContainText("overpass_timeout"); // the cause is visible, not a blank 502
   await page.getByTestId("map-retry-browser").click();
-  await expect(page.getByTestId("map-job")).toContainText("1 place saved through your browser");
+  await expect(page.getByTestId("map-job")).toContainText("1 lieu enregistré via votre navigateur");
   expect(ingested.data.elements).toHaveLength(1); // the browser's answer went to the server, which stores it
-  await expect(page.getByTestId("map-summary")).toContainText("1 place");
+  await expect(page.getByTestId("map-summary")).toContainText("1 lieu");
 });
 
 test("the last finished search comes back from the database after a reload, without searching again", async ({ page }) => {
@@ -394,15 +415,15 @@ test("the last finished search comes back from the database after a reload, with
     route.fulfill({ json: [JOB("failed", { id: "jx" }), JOB("succeeded", { result_count: 1, duration_ms: 500 })] }));
   await page.route("**/api/map/search/j9/places", (route) => route.fulfill({ json: ONE_PLACE }));
   await page.goto("/app/map");
-  await expect(page.getByTestId("map-job")).toContainText("1 place saved from OpenStreetMap in 0.5 s");
-  await expect(page.getByTestId("map-summary")).toContainText("1 place");
+  await expect(page.getByTestId("map-job")).toContainText("1 lieu enregistré depuis OpenStreetMap en 0,5 s");
+  await expect(page.getByTestId("map-summary")).toContainText("1 lieu");
   // one panel, in four steps, and what was left out is said with its reason
   for (const step of ["map-step-zone", "map-step-search", "map-step-results", "map-step-campaign"]) await expect(page.getByTestId(step)).toBeVisible();
   await expect(page.getByTestId("map-breakdown")).toContainText("1 lieu trouvé");
   await expect(page.getByTestId("map-breakdown")).toContainText("1 exclu : téléphone ou e-mail non publié");
   await expect(page.getByTestId("map-cat-bakeries")).toHaveAttribute("aria-pressed", "true");
   await page.reload();
-  await expect(page.getByTestId("map-job")).toContainText("1 place saved");
+  await expect(page.getByTestId("map-job")).toContainText("1 lieu enregistré");
 });
 
 test("the system page reports the real database and migrations, and probes OpenStreetMap on request", async ({ page }) => {
@@ -412,12 +433,14 @@ test("the system page reports the real database and migrations, and probes OpenS
   await page.getByTestId("nav-control").click();
   await page.getByTestId("tab-system").click();
   await expect(page.getByTestId("system-page")).toBeVisible();
+  await expect(page.getByTestId("health-line-db")).toBeVisible();
+  await page.getByTestId("health-details").locator("summary").click();
   await expect(page.getByTestId("health-database")).toHaveAttribute("data-ok", "true");
   await expect(page.getByTestId("health-migrations")).toHaveAttribute("data-ok", "true");
-  await expect(page.getByTestId("health-jobs")).toContainText("No map search in the last 24 hours");
+  await expect(page.getByTestId("health-jobs")).toContainText("Aucune recherche sur la carte ces dernières 24 heures");
   await page.getByTestId("probe-run").click();
-  await expect(page.getByTestId("probe-result")).toContainText("overpass-api.de: OSError: Network is unreachable");
-  await expect(page.getByTestId("probe-result")).toContainText("None answered");
+  await expect(page.getByTestId("probe-result")).toContainText("overpass-api.de : OSError: Network is unreachable");
+  await expect(page.getByTestId("probe-result")).toContainText("Aucun n'a répondu");
 });
 
 test("the sidebar folds and remembers it; the map has one real basemap and every panel can be closed or minimised", async ({ page }) => {
@@ -432,7 +455,7 @@ test("the sidebar folds and remembers it; the map has one real basemap and every
   await expect(page.getByTestId("sidebar")).toHaveAttribute("data-folded", "true");
   await page.reload();
   await expect(page.getByTestId("sidebar")).toHaveAttribute("data-folded", "true"); // remembered
-  await page.getByTestId("nav-prospecting").click(); // the map is the first tab of Prospection
+  await page.getByTestId("nav-prospecting").click(); // the map is the first tab of the « Carte » section
 
   await expect(page.getByTestId("map")).toBeVisible();
   await expect(page.getByTestId("map-base-dark")).toHaveCount(0); // no light / dark variants
@@ -512,14 +535,14 @@ test("leads come hottest first with the real information behind the heat, and a 
   const rows = page.locator('[data-testid^="lead-row-"]');
   // "A Name Only" has no e-mail, phone or website: it is empty, so it is left out and counted; one click brings it back
   await expect(rows).toHaveCount(1);
-  await expect(page.getByTestId("leads-empty-toggle-note")).toHaveText("1 empty lead hidden (no e-mail, phone or website).");
+  await expect(page.getByTestId("leads-empty-toggle-note")).toHaveText("1 lead vide masqué (ni e-mail, ni téléphone, ni site web).");
   await expect(rows.first()).toContainText("B Rich Lead"); // the lead with the most real information is first
-  await expect(rows.first().getByTestId("heat-badge")).toHaveAttribute("title", /5 of 8 real fields known/);
-  await expect(rows.first().getByTestId("heat-badge")).toHaveAttribute("title", /Missing: website, city, category/);
-  await expect(page.getByTestId("leads-live")).toContainText("Live · updated");
+  await expect(rows.first().getByTestId("heat-badge")).toHaveAttribute("title", /5 champs réels connus sur 8/);
+  await expect(rows.first().getByTestId("heat-badge")).toHaveAttribute("title", /Manquants : site web, ville, catégorie/);
+  await expect(page.getByTestId("leads-live")).toContainText("En direct · mis à jour");
   await page.getByTestId("leads-empty-toggle").click();
   await expect(rows).toHaveCount(2);
-  await expect(rows.last()).toContainText("e-mail not known"); // an unknown is shown as unknown
+  await expect(rows.last()).toContainText("e-mail inconnu"); // an unknown is shown as unknown
 
   // filter by tier
   const cold = page.getByTestId("lane-cold");
@@ -533,7 +556,7 @@ test("leads come hottest first with the real information behind the heat, and a 
   await apiPost(page, "/leads", { full_name: "C New Arrival", email: "c@arrival.example", phone: "+33 4 78 00 00 02", company: "Arrival SAS", title: "CTO", country: "FR" });
   await page.clock.fastForward(16000);
   await expect(page.getByTestId("lead-new")).toHaveCount(1);
-  await expect(page.locator('[data-testid^="lead-row-"]', { hasText: "C New Arrival" })).toContainText("new");
+  await expect(page.locator('[data-testid^="lead-row-"]', { hasText: "C New Arrival" })).toContainText("nouveau");
   await expect(rows).toHaveCount(3);
 });
 
@@ -548,8 +571,8 @@ test("the review queue is split into heat lanes counted by the server, hottest f
   expect(all).toBeGreaterThan(2);
   await expect(page.getByTestId("queue-lane-top")).toHaveText(/^TOP \d+$/); // the TOP lane (heat 80+) is counted by the server too
   await expect(page.getByTestId("queue-empty-toggle")).toHaveCount(0); // nothing is empty here: no control without a reason
-  await expect(page.getByTestId("queue-live")).toContainText("Live · updated");
-  await expect(page.getByTestId("queue-known")).toContainText("Known:");
+  await expect(page.getByTestId("queue-live")).toContainText("En direct · mis à jour");
+  await expect(page.getByTestId("queue-known")).toContainText("Connu :");
   // the first card is the hottest one
   const hottest = await page.getByTestId("queue-name").innerText();
   const firstTier = await page.getByTestId("queue-card").getByTestId("heat-badge").getAttribute("data-tier");
@@ -584,7 +607,7 @@ test("campaign suggestions come from the real data, update on their own, and cre
   await apiPost(page, "/leads", { full_name: "Bob New", phone: "+33 4 78 00 00 03", company: "Bob SAS" });
   await page.clock.fastForward(16000); // the next refresh
   const card = page.getByTestId("suggestion").first();
-  await expect(card).toContainText("New leads still waiting for a first message");
+  await expect(card).toContainText("Nouveaux leads en attente d'un premier message");
   await expect(card.getByTestId("suggestion-new")).toBeVisible();
   await expect(card.getByTestId("suggestion-ready")).toHaveText("2 sur 2 peuvent rejoindre une campagne aujourd'hui");
   await expect(page.getByTestId("suggestions-basis")).toContainText("Calculé à partir de 0 prospects et 2 leads du CRM");
@@ -603,7 +626,7 @@ test("campaign suggestions come from the real data, update on their own, and cre
   await expect(page.getByTestId("builder-note")).toContainText("3 destinataires assignés");
   await page.getByTestId("close-campaign-builder").click();
   const draft = page.getByTestId("campaigns-group-draft").locator('[data-testid^="campaign-card-"]').first();
-  await expect(draft).toContainText("New leads still waiting for a first message");
+  await expect(draft).toContainText("Nouveaux leads en attente d'un premier message");
   await expect(draft.getByTestId("campaign-status")).toHaveText("Brouillon");
   await expect(draft.locator('[data-testid^="next-"]')).toHaveAttribute("data-action", "edit");
 });
@@ -614,7 +637,7 @@ test("suggestions for discovery prospects say why no campaign can start yet inst
   await page.goto("/app/campaigns");
   const first = page.getByTestId("suggestion").first();
   await expect(first).toBeVisible();
-  await expect(first.getByTestId("suggestion-ready")).toContainText("dry-run");
+  await expect(first.getByTestId("suggestion-ready")).toContainText("simulation");
   await expect(first.getByTestId("suggestion-create")).toBeDisabled();
   await expect(first.getByTestId("suggestion-create")).toContainText("PAS ENCORE PRÊT");
 });
@@ -623,25 +646,25 @@ test("settings lists every integration from the server, tests the database live 
   await register(page);
   await page.goto("/app/settings");
   await expect(page.getByTestId("int-database")).toHaveAttribute("data-status", "ready");
-  await expect(page.getByTestId("int-database-facts")).toContainText("latency");
+  await expect(page.getByTestId("int-database-facts")).toContainText("latence");
   // Nothing is configured on the test server: each of these says so and names the variables to set, with no field to type a secret.
-  await expect(page.getByTestId("int-ai-status")).toHaveText("OFF · NOTHING IS GENERATED");
+  await expect(page.getByTestId("int-ai-status")).toHaveText("DÉSACTIVÉ · RIEN N'EST GÉNÉRÉ");
   await expect(page.getByTestId("int-ai-needs")).toContainText("AI_API_KEY");
   await expect(page.getByTestId("int-smtp-needs")).toContainText("SMTP_PASSWORD");
-  await expect(page.getByTestId("int-sendgrid-status")).toContainText("NOTHING IS SENT");
-  await expect(page.getByTestId("int-twilio-status")).toContainText("NOTHING IS SENT");
+  await expect(page.getByTestId("int-sendgrid-status")).toContainText("RIEN NE PART");
+  await expect(page.getByTestId("int-twilio-status")).toContainText("RIEN NE PART");
   // The CI server records sends in-process (OUTREACH_TEST_SINK) and says so; a real server is in dry-run or live.
-  await expect(page.getByTestId("int-sending_mode-status")).toContainText(/DRY-RUN|TEST SINK/);
+  await expect(page.getByTestId("int-sending_mode-status")).toContainText(/SIMULATION|COLLECTEUR DE TEST/);
   await expect(page.locator("input")).toHaveCount(0);
 
   // A live test of the database: real round trip, measured.
   await page.getByTestId("int-database-test").click();
-  await expect(page.getByTestId("int-database-status")).toContainText("VERIFIED");
-  await expect(page.getByTestId("int-database-result")).toContainText("A query ran against the database.");
+  await expect(page.getByTestId("int-database-status")).toContainText("VÉRIFIÉ");
+  await expect(page.getByTestId("int-database-result")).toContainText("Une requête a été exécutée sur la base de données.");
 
   // A service that is not configured is skipped with the reason, and keeps its real status.
   await page.getByTestId("int-smtp-test").click();
-  await expect(page.getByTestId("int-smtp-result")).toContainText("are not all set");
+  await expect(page.getByTestId("int-smtp-result")).toContainText("ne sont pas tous définis");
   await expect(page.getByTestId("int-smtp")).toHaveAttribute("data-status", "missing");
 
   // The town search is called from the browser, so it is tested from the browser (stubbed here: no real network in tests).
@@ -649,7 +672,7 @@ test("settings lists every integration from the server, tests the database live 
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ nom: "Lyon" }]) }),
   );
   await page.getByTestId("int-geocoder-test").click();
-  await expect(page.getByTestId("int-geocoder-status")).toContainText("VERIFIED");
+  await expect(page.getByTestId("int-geocoder-status")).toContainText("VÉRIFIÉ");
 });
 
 test("one click on a map point adds the business to the CRM, with the attestation and exactly what the map published", async ({ page }) => {
@@ -685,21 +708,21 @@ test("one click on a map point adds the business to the CRM, with the attestatio
   await page.locator(".map-pin").first().dispatchEvent("click"); // the pin opens its popup
   const popup = page.getByTestId("place-popup");
   await expect(popup).toContainText("Boulangerie Sept");
-  await expect(popup).toContainText("not published"); // the phone and the e-mail were not published: nothing is invented
+  await expect(popup).toContainText("non publié"); // the phone and the e-mail were not published: nothing is invented
   await expect(page.getByTestId("place-add")).toBeDisabled(); // no attestation yet
   await page.getByTestId("place-attest").check();
   await page.getByTestId("place-add").click();
 
-  await expect(page.getByTestId("place-added")).toContainText("Boulangerie Sept is added.");
-  await expect(page.getByTestId("place-added")).toContainText("in your CRM");
-  await expect(page.getByTestId("place-added")).toContainText("Nothing was sent");
-  await expect(page.getByTestId("place-open-crm")).toHaveAttribute("href", "/app/leads");
+  await expect(page.getByTestId("place-added")).toContainText("Boulangerie Sept est ajouté.");
+  await expect(page.getByTestId("place-added")).toContainText("dans votre CRM");
+  await expect(page.getByTestId("place-added")).toContainText("Rien n'a été envoyé");
+  await expect(page.getByTestId("place-open-crm")).toHaveAttribute("href", "/app/leads?lead=p77");
   expect(sent).toMatchObject({ attestation: true, approve: true, check_website: false });
   expect(sent.place).toMatchObject({ external_id: "node/7", name: "Boulangerie Sept", lat: 45.76, lon: 4.835, source_url: "https://www.openstreetmap.org/node/7" });
   expect(sent.place.phone).toBeUndefined();
-  await expect(page.getByTestId("place-added")).toContainText("Not on the map yet: it needs an e-mail, a phone and an address");
+  await expect(page.getByTestId("place-added")).toContainText("Pas encore sur la carte : il lui faut un e-mail, un téléphone et une adresse");
   // It is now one of my prospects (held, so no longer offered as a search result) but it is not qualified, so no square.
-  await expect(page.getByTestId("map-mine-toggle")).toContainText("No qualified prospect on the map yet: the incomplete ones wait in Leads, to enrich.");
+  await expect(page.getByTestId("map-mine-toggle")).toContainText("Aucun prospect qualifié sur la carte pour l'instant : les incomplets attendent dans Leads › À traiter.");
 });
 
 async function apiGet(page, path) {
@@ -728,7 +751,7 @@ test("the town search opens on every focus, answers as you type, and shows my co
   // before anything is typed: the towns where my hot leads are, hottest first, with the server's counts
   const field = page.getByTestId("map-goto");
   await field.click();
-  await expect(page.getByTestId("city-header")).toHaveText("Your hottest towns");
+  await expect(page.getByTestId("city-header")).toHaveText("Vos villes les plus chaudes");
   await expect(page.getByTestId("map-city-0")).toContainText(top.city);
   await expect(page.getByTestId("map-city-0").getByTestId("city-counts")).toContainText(`${top.hot} hot · ${leads(top.total)}`);
   expect(asked).toHaveLength(0); // nothing leaves the browser until the person types
@@ -776,7 +799,7 @@ test("the dashboard suggests the best zones and leads to contact, and a zone ope
     return route.fulfill({ json: [{ nom: "Lyon", code: "69123", centre: { type: "Point", coordinates: [4.8357, 45.764] }, population: 522000, codesPostaux: ["69001"], departement: { code: "69", nom: "Rhône" } }] });
   });
   await page.goto("/app/dashboard");
-  await expect(page.getByTestId("focus-zone")).toContainText("4 qualified prospects with e-mail, phone and address, 3 with a website");
+  await expect(page.getByTestId("focus-zone")).toContainText("4 prospects qualifiés avec e-mail, téléphone et adresse, 3 avec un site web");
   await expect(page.getByTestId("focus-lead")).toContainText("resa@marcel.example");
   await expect(page.getByTestId("focus-lead")).toHaveAttribute("href", "/app/prospects/p9");
   await page.getByTestId("focus-zone").click();
@@ -801,13 +824,13 @@ test("the TOP leads are marked and have their own lane; empty leads are hidden, 
   await page.goto("/app/leads");
   const rows = page.locator('[data-testid^="lead-row-"]');
   await expect(rows).toHaveCount(2); // the two empty leads are not listed
-  await expect(page.getByTestId("lane-all")).toHaveText("All 2");
+  await expect(page.getByTestId("lane-all")).toHaveText("Tous 2");
   await expect(page.getByTestId("lane-top")).toHaveText("TOP 1");
-  await expect(page.getByTestId("lane-hot")).toHaveText("Priority 2"); // a TOP priority also belongs to this lane
+  await expect(page.getByTestId("lane-hot")).toHaveText("Prioritaire 2"); // a TOP priority also belongs to this lane
   await expect(rows.first().getByTestId("heat-top")).toHaveText("TOP");
-  await expect(rows.first().getByTestId("heat-badge")).toHaveAttribute("title", /TOP priority \(heat 80 or more\)/);
+  await expect(rows.first().getByTestId("heat-badge")).toHaveAttribute("title", /Priorité TOP \(chaleur 80 ou plus\)/);
   await expect(rows.last().getByTestId("heat-top")).toHaveCount(0);
-  await expect(page.getByTestId("leads-empty-toggle-note")).toHaveText("2 empty leads hidden (no e-mail, phone or website).");
+  await expect(page.getByTestId("leads-empty-toggle-note")).toHaveText("2 leads vides masqués (ni e-mail, ni téléphone, ni site web).");
 
   await page.getByTestId("lane-top").click();
   await expect(rows).toHaveCount(1);
@@ -816,8 +839,8 @@ test("the TOP leads are marked and have their own lane; empty leads are hidden, 
 
   await page.getByTestId("leads-empty-toggle").click(); // show them: they come last, and say they are not scored
   await expect(rows).toHaveCount(4);
-  await expect(rows.last()).toContainText("not scored");
-  await expect(page.getByTestId("leads-empty-toggle-note")).toHaveText("Showing 2 empty leads (no e-mail, phone or website).");
+  await expect(rows.last()).toContainText("non noté");
+  await expect(page.getByTestId("leads-empty-toggle-note")).toHaveText("2 leads vides affichés (ni e-mail, ni téléphone, ni site web).");
   await page.reload(); // the choice is remembered in this browser
   await expect(rows).toHaveCount(4);
   await page.getByTestId("leads-empty-toggle").click();
@@ -834,7 +857,7 @@ test("a one-off e-mail is linked to a lead: an unknown address is explained, a l
   // not a lead: said plainly, with the way out, and nothing can be dispatched
   await page.getByTestId("compose-to").fill("stranger@elsewhere.example");
   await page.getByTestId("compose-body").fill("Hello");
-  await expect(page.getByTestId("compose-no-lead")).toContainText("not one of your leads");
+  await expect(page.getByTestId("compose-no-lead")).toContainText("n'est pas celle d'un de vos leads");
   await expect(page.getByTestId("compose-no-lead").getByRole("link")).toHaveAttribute("href", "/app/leads");
   await expect(page.getByTestId("send-message-button")).toBeDisabled();
 
@@ -842,7 +865,7 @@ test("a one-off e-mail is linked to a lead: an unknown address is explained, a l
   await page.getByTestId("compose-to").fill("marcel");
   await page.getByTestId("compose-suggest-0").click();
   await expect(page.getByTestId("compose-to")).toHaveValue("contact@chez-marcel.example");
-  await expect(page.getByTestId("compose-lead")).toContainText("Linked to Chez Marcel");
+  await expect(page.getByTestId("compose-lead")).toContainText("Lié à Chez Marcel");
   await page.getByTestId("compose-subject").fill("Bonjour");
   let sent = null;
   await page.route("**/api/messages/email", (route) => { sent = route.request().postDataJSON(); return route.continue(); });
@@ -852,4 +875,32 @@ test("a one-off e-mail is linked to a lead: an unknown address is explained, a l
   await expect(page.locator("table tbody tr").first()).toContainText("contact@chez-marcel.example");
   expect(sent).toMatchObject({ to: "contact@chez-marcel.example", subject: "Bonjour" });
   expect(sent.lead_id).toMatch(/^[0-9a-f-]{36}$/); // the footer's unsubscribe link belongs to this lead
+});
+
+test("the sales pipeline: a lead dragged to another stage is saved, and survives a reload", async ({ page }) => {
+  await register(page);
+  const token = await page.evaluate(() => localStorage.getItem("outreachos_token"));
+  const headers = { authorization: `Bearer ${token}` };
+  const created = await page.request.post(`${API}/api/leads`, { headers, data: { full_name: "Garage Martin", company: "Garage Martin", email: "garage@martin.example" } });
+  const lead = await created.json();
+  await page.goto("/app/leads?view=pipeline");
+  const card = page.getByTestId(`pipeline-card-${lead.id}`);
+  await expect(card).toBeVisible();
+  await expect(page.getByTestId("pipeline-count-new")).toHaveText("1");
+  // A real mouse gesture (press, move step by step, release): HTML5 drag and drop as a person does it.
+  const from = await card.boundingBox();
+  const to = await page.getByTestId("pipeline-col-contacted").boundingBox();
+  await page.mouse.move(from.x + 20, from.y + 10);
+  await page.mouse.down();
+  for (let i = 1; i <= 15; i++) await page.mouse.move(from.x + 20 + ((to.x + to.width / 2 - from.x - 20) * i) / 15, from.y + 10 + ((to.y + 80 - from.y - 10) * i) / 15);
+  await page.mouse.up();
+  await expect(page.getByTestId("pipeline-count-contacted")).toHaveText("1");
+  await page.reload();
+  await expect(page.getByTestId("pipeline-count-contacted")).toHaveText("1");
+  await expect(page.getByTestId("pipeline-count-new")).toHaveText("0");
+  const saved = await (await page.request.get(`${API}/api/leads/${lead.id}`, { headers })).json();
+  expect(saved.stage).toBe("contacted");
+  // The keyboard way: its « Déplacer vers » menu.
+  await page.getByTestId(`pipeline-move-${lead.id}`).selectOption("proposal");
+  await expect(page.getByTestId("pipeline-count-proposal")).toHaveText("1");
 });

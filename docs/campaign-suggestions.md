@@ -8,7 +8,7 @@ réellement enregistré**, avec des chiffres comptés.
 | Type | Groupe | Exemple de titre |
 |---|---|---|
 | `segment` | prospects d'une même catégorie **connue** et d'une même ville **connue** (≥ 2) | « Bakery in Lyon » |
-| `signal` | prospects chez qui un signal est **détecté** sur leurs propres pages (≥ 2) ; un signal « inconnu » ou rejeté par un relecteur ne compte pas | « No own website listed » + angle « Offer: a first website » |
+| `signal` | prospects chez qui un signal est **détecté** sur leurs propres pages (≥ 2) ; un signal « inconnu » ou rejeté par un relecteur ne compte pas | « Pas de site web propre indiqué » + angle « Offre : un premier site web » |
 | `hot` | contacts **chauds** (voir `docs/scoring.md`) avec e-mail ou téléphone connu | « Your hottest reachable contacts » |
 | `new_leads` | leads CRM au stade `new` avec un contact connu | « New leads still waiting for a first message » |
 
@@ -18,7 +18,7 @@ Classement : chaleur des plus chaudes membres + taille du groupe (plafonnée), 8
 
 ## Ce qui bloque, dit clairement
 Les règles d'envoi s'appliquent : un prospect de la découverte n'est joignable qu'approuvé **et** avec l'envoi réel activé. Sinon la carte affiche
-la raison (« Live sending is off (dry-run) », « N prospects wait for approval in the review queue »…) et le bouton reste « NOT READY » : aucun bouton mort.
+la raison (« L'envoi réel est désactivé (simulation) … », « N prospects attendent une approbation dans la file de relecture »…) et le bouton reste « PAS ENCORE PRÊT » : aucun bouton mort.
 
 ## Créer
 `POST /api/campaigns/suggestions/{id}/create` crée un **brouillon** (sans étape) et y affecte les personnes éligibles, par la même porte que

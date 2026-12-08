@@ -50,11 +50,11 @@ async def _assert_eligible(
     if draft.status != "approved":
         raise DispatchBlocked("draft_not_approved", f"Draft is '{draft.status}': a human must approve it first")
     if lead is None or lead.id != draft.lead_id:
-        raise DispatchBlocked("prospect_gone", "The prospect no longer exists")
+        raise DispatchBlocked("prospect_gone", "Ce prospect n'existe plus")
     if lead.review_status != "approved":
-        raise DispatchBlocked("prospect_not_approved", f"Prospect review status is '{lead.review_status}'")
+        raise DispatchBlocked("prospect_not_approved", f"Statut de relecture du prospect : « {lead.review_status} »")
     if not lead.email:
-        raise DispatchBlocked("no_email", "Prospect has no e-mail address")
+        raise DispatchBlocked("no_email", "Ce prospect n'a pas d'adresse e-mail")
     if await suppression_repo.is_suppressed(
         session,
         account_id,
@@ -62,12 +62,12 @@ async def _assert_eligible(
         phone=normalize_phone(lead.phone),
         domain=normalize_domain(lead.website),
     ):
-        raise DispatchBlocked("suppressed", "Prospect is on the suppression list")
+        raise DispatchBlocked("suppressed", "Ce prospect est sur la liste d'exclusion")
     contact_id = await consent_repo.get_primary_contact_id(session, lead.id)
     if contact_id is not None:
         status = await consent_repo.get_status(session, contact_id, CHANNEL)
         if not consent_repo.can_send(CHANNEL, status):
-            raise DispatchBlocked("opted_out", "Prospect opted out of e-mail")
+            raise DispatchBlocked("opted_out", "Ce prospect s'est désinscrit des e-mails")
     return lead
 
 
@@ -109,12 +109,12 @@ async def dispatch_draft(
 
     sender = drafts.SenderIdentity.from_env()
     if sender is None:
-        raise DispatchBlocked("sender_not_configured", "Sender identity is not configured")
+        raise DispatchBlocked("sender_not_configured", "L'identité de l'expéditeur n'est pas configurée")
     problems = drafts.compliance_problems(draft.body, sender)
     unsubscribe_url = channels.find_unsubscribe_url(draft.body)
     if problems or unsubscribe_url is None:
         raise DispatchBlocked(
-            "not_compliant", f"Draft is not compliant: {', '.join(problems) or 'no unsubscribe link'}"
+            "not_compliant", f"Brouillon non conforme : {', '.join(problems) or 'pas de lien de désinscription'}"
         )
 
     await send_gate.assert_within_limits(session, account_id, CHANNEL, now)
@@ -135,7 +135,7 @@ async def dispatch_draft(
     ):
         raise DispatchBlocked(
             "sandbox_recipient",
-            "Sandbox is on (OUTREACH_SANDBOX): this recipient is not on OUTREACH_LIVE_ALLOWLIST",
+            "Bac à sable actif (OUTREACH_SANDBOX) : ce destinataire n'est pas dans OUTREACH_LIVE_ALLOWLIST",
         )
 
     # The marker: written and committed before anything can leave, so a crash cannot cause a second send.
@@ -233,7 +233,7 @@ async def simulate_event(
     if message.status == "bounced":
         raise DispatchBlocked("already_bounced", "Message already bounced")
     if message.status in ("failed", "sending"):
-        raise DispatchBlocked("not_delivered", "Message was never sent")
+        raise DispatchBlocked("not_delivered", "Ce message n'a jamais été envoyé")
 
     if event == "delivered":
         if message.status == "delivered":

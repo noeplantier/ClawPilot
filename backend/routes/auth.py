@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.session import get_db_session
-from deps import create_access_token, get_current_user, hash_password, verify_password
+from deps import check_password, create_access_token, get_current_user, hash_password_async
 from models import LoginIn, Organization, RegisterIn, TokenOut, User
 from repositories import account_repo
 from services import rate_limit
@@ -32,18 +32,18 @@ async def register(payload: RegisterIn, session: AsyncSession = Depends(get_db_s
     wait = rate_limit.registrations.retry_after("register")
     if wait:
         raise HTTPException(
-            status_code=429, detail="Too many sign-ups, try again later", headers={"Retry-After": str(wait)}
+            status_code=429, detail="Trop d'inscriptions : réessayez plus tard", headers={"Retry-After": str(wait)}
         )
     rate_limit.registrations.record("register")
     existing = await account_repo.get_user_by_email(session, payload.email)
     if existing:
-        raise HTTPException(status_code=400, detail="Email already registered")
+        raise HTTPException(status_code=400, detail="Cette adresse e-mail a déjà un compte")
 
     account, user = await account_repo.create_account_with_owner(
         session,
         org_name=payload.organization_name,
         email=payload.email,
-        password_hash=hash_password(payload.password),
+        password_hash=await hash_password_async(payload.password),
         full_name=payload.full_name,
     )
 
@@ -59,17 +59,19 @@ async def login(payload: LoginIn, session: AsyncSession = Depends(get_db_session
     wait = rate_limit.login_failures.retry_after(key)
     if wait:  # checked before the password: a blocked address learns nothing about whether a guess was right
         raise HTTPException(
-            status_code=429, detail="Too many failed attempts, try again later", headers={"Retry-After": str(wait)}
+            status_code=429,
+            detail="Trop de tentatives échouées : réessayez plus tard",
+            headers={"Retry-After": str(wait)},
         )
     user = await account_repo.get_user_by_email(session, payload.email)
-    if not user or not verify_password(payload.password, user.password_hash):
+    if not await check_password(payload.password, user.password_hash if user else None):
         rate_limit.login_failures.record(key)
-        raise HTTPException(status_code=401, detail="Invalid credentials")
+        raise HTTPException(status_code=401, detail="E-mail ou mot de passe incorrect")
     rate_limit.login_failures.reset(key)
 
     account = await account_repo.get_account(session, str(user.account_id))
     if not account:
-        raise HTTPException(status_code=404, detail="Organization not found")
+        raise HTTPException(status_code=404, detail="Organisation introuvable")
 
     token = create_access_token(str(user.id), str(account.id), user.email, user.role)
     return TokenOut(access_token=token, user=_to_user(user), organization=_to_org(account))

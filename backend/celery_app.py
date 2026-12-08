@@ -59,7 +59,7 @@ celery_app.conf.update(
         "tasks.webhook_tasks.*": {"queue": "webhooks"},
         "tasks.inbox_tasks.*": {"queue": "webhooks"},
         "tasks.prospecting_tasks.*": {"queue": "automation"},
-        # Outreach-mandate sends share the `sends` queue with other guardrailed dispatches.
+        # Outreach-mandate sends are sends, not discovery: they share the `sends` queue with the guarded dispatches.
         "tasks.outreach_mandate_tasks.process_mandate_sends": {"queue": "sends"},
         "tasks.outreach_mandate_tasks.*": {"queue": "automation"},
         "tasks.qualification_tasks.*": {"queue": "automation"},

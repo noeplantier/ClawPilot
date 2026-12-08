@@ -45,8 +45,8 @@ describe("PlacePopup", () => {
     expect(text).toContain("Boulangerie Sept");
     expect(text).toContain("Lyon");
     expect(text).toContain("https://sept.example");
-    expect(text).toContain("not published"); // the phone and the e-mail
-    expect(text).toContain("source on OpenStreetMap");
+    expect(text).toContain("non publié"); // the phone and the e-mail
+    expect(text).toContain("source sur OpenStreetMap");
   });
 
   it("cannot add until the person attests, then sends the place, the attestation and the website choice", async () => {
@@ -60,7 +60,7 @@ describe("PlacePopup", () => {
     expect(api.post).toHaveBeenCalledWith("/map/places/add", expect.objectContaining({ attestation: true, approve: true, check_website: true }));
     expect(api.post.mock.calls[0][1].place).toMatchObject({ external_id: "node/7", name: "Boulangerie Sept", website: "https://sept.example" });
     expect(api.post.mock.calls[0][1].place.email).toBeUndefined();
-    expect(byId("place-done").textContent).toContain("Added to your CRM");
+    expect(byId("place-done").textContent).toContain("Ajouté à votre CRM");
     // the full account (what was found, that nothing was sent) is the map's job: it keeps it on screen after the pin is rebuilt
     expect(onAdded).toHaveBeenCalledWith(ADDED, PLACE, { siteAsked: true });
   });
@@ -71,7 +71,7 @@ describe("PlacePopup", () => {
     api.post.mockResolvedValue({ data: { ...ADDED, review_status: "pending", in_crm: false } });
     await click("place-add-review");
     expect(api.post.mock.calls[0][1].approve).toBe(false);
-    expect(byId("place-done").textContent).toContain("waits for review");
+    expect(byId("place-done").textContent).toContain("il attend votre relecture");
   });
 
   it("reading the website is the person's choice and is not offered for a place without one", async () => {
@@ -112,10 +112,10 @@ describe("AddedCard", () => {
     const onClose = jest.fn();
     await act(async () => root.render(<MemoryRouter><AddedCard out={ADDED} siteAsked onClose={onClose} /></MemoryRouter>));
     const text = byId("place-added").textContent;
-    expect(text).toContain("In your CRM");
-    expect(text).toContain("found on its own website");
-    expect(text).toContain("Nothing was sent");
-    expect(byId("place-open-crm").getAttribute("href")).toBe("/app/leads");
+    expect(text).toContain("Dans votre CRM");
+    expect(text).toContain("trouvé sur son propre site");
+    expect(text).toContain("Rien n'a été envoyé");
+    expect(byId("place-open-crm").getAttribute("href")).toBe("/app/leads?lead=p1");
     expect(byId("place-open-prospect").getAttribute("href")).toBe("/app/prospects/p1");
     await click("place-added-close");
     expect(onClose).toHaveBeenCalled();

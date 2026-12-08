@@ -16,12 +16,12 @@ test("the readout is the map's own centre and zoom", async () => {
   await mount();
   expect(text("map-hud-coords")).toBe("45.7640° N  4.8357° E");
   expect(text("map-hud-zoom")).toBe("Z14");
-  expect(text("map-hud-state")).toBe("AREA READY");
+  expect(text("map-hud-state")).toBe("ZONE PRÊTE");
 });
 
 test("it says when the area is too large and when a search is running", async () => {
   await mount({ tooLarge: true });
-  expect(text("map-hud-state")).toBe("ZOOM IN TO SEARCH");
+  expect(text("map-hud-state")).toBe("ZOOMEZ POUR CHERCHER");
   await mount({ busy: true, tooLarge: true });
-  expect(text("map-hud-state")).toBe("SCANNING");
+  expect(text("map-hud-state")).toBe("RECHERCHE EN COURS");
 });

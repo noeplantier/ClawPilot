@@ -142,6 +142,31 @@ async def record_jobs(
     return created
 
 
+async def request_draft(
+    session: AsyncSession, account_id: uuid.UUID, lead: Lead, program: Optional[str], now: datetime
+) -> str:
+    """A person asks for an AI draft of this prospect, with a chosen program (SEO, redesign, creation, application) or
+    the automatic choice. Queued for the next sweep; returns the job's status ("queued", or "offer_required" while no
+    offer is written). Each request makes a new draft (its key carries the time of the request): a draft already
+    validated or edited by hand is never overwritten."""
+    found = ai_draft.valid_offers(await draft_job_repo.offer_of(session, account_id))
+    ctx, data, language, _ = await _context(session, lead, {"language": found["language"] if found else "fr"})
+    status = "queued" if found else "offer_required"
+    offer_key = ai_draft.offer_hash(found)
+    await draft_job_repo.create(
+        session,
+        account_id,
+        lead.id,
+        key=_key(account_id, lead.id, f"{offer_key}|{program or 'auto'}|{now.isoformat()}", language, data),
+        offer=offer_key,
+        language=language,
+        site_state=ctx.state,
+        status=status,
+        program=program,
+    )
+    return status
+
+
 async def run_job(
     session_factory: async_sessionmaker[AsyncSession],
     account_id: uuid.UUID,
@@ -158,7 +183,7 @@ async def run_job(
         job = await draft_job_repo.claim(session, job_id, now())
         if job is None:
             return "skipped"
-        lead_id, key = job.lead_id, job.idempotency_key
+        lead_id, key, program = job.lead_id, job.idempotency_key, job.program
         await session.commit()
 
     async def end(status: str, **kw: Any) -> str:
@@ -173,17 +198,20 @@ async def run_job(
             found = ai_draft.valid_offers(raw_offer)
             lead = await prospect_repo.get(session, account_id, str(lead_id))
             if found is None:
-                return await end("offer_required", error_code="offer_required", error="Configure your offer first.")
+                return await end("offer_required", error_code="offer_required", error="Décrivez d'abord votre offre.")
             offer = {"language": found["language"]}
             if lead is None:
-                return await end("failed", error_code="prospect_gone", error="The prospect is no longer available.")
+                return await end("failed", error_code="prospect_gone", error="Ce prospect n'est plus disponible.")
             ctx, _, _, latest = await _context(session, lead, offer)
             sender = drafts_svc.SenderIdentity.from_env()
             if sender is None:
                 return await end(
                     "unavailable",
                     error_code="sender_not_configured",
-                    error="Sender identity is not configured (OUTREACH_SENDER_NAME, _COMPANY, _ADDRESS, _EMAIL).",
+                    error=(
+                        "L'identité de l'expéditeur n'est pas configurée (OUTREACH_SENDER_NAME, _COMPANY, "
+                        "_ADDRESS, _EMAIL)."
+                    ),
                 )
             from deps import JWT_SECRET  # the unsubscribe link is signed with the same secret as everywhere else
 
@@ -196,19 +224,8 @@ async def run_job(
                 reply_to=sender.reply_to,
                 whatsapp=sender.whatsapp,
             )
-            # Intelligent 3-topic evaluation from observed signals and persisted prospect metrics
-            effective_signals = await prospect_repo.effective_results(session, lead.id)
-            evaluation = topic_scoring.evaluate_lead(
-                vertical=lead.vertical,
-                website=lead.website if heat_rules.is_known(lead.website) else None,
-                results=effective_signals,
-                fit_score=lead.fit_score,
-                website_quality=lead.website_quality,
-                digital_maturity=lead.digital_maturity,
-                has_email=bool(lead.email),
-                has_phone=bool(lead.phone),
-            )
-            chosen_offer = ai_draft.offer_for(raw_offer, ctx.state, preferred_kind=evaluation.best_topic) or offer
+            # the program a person chose, else the offer that matches what is known of the web presence (never a guess)
+            chosen_offer = ai_draft.offer_for(raw_offer, ctx.state, program) or offer
             business, messages = lead.full_name, ai_draft.build_messages(ctx, chosen_offer)
             try:
                 chosen, cost = await credit_gate.reserve(session, account_id, 1, now())
@@ -239,9 +256,9 @@ async def run_job(
             return await end(
                 "failed",
                 error_code="draft_rejected",
-                error="The proposal was dropped by the safety checks ("
+                error="La proposition a été écartée par les contrôles de sécurité ("
                 + ", ".join(found)
-                + "). Write it yourself or retry.",
+                + "). Écrivez-la vous-même ou réessayez.",
             )
         body = f"{(answer['body'] or '').strip()}\n\n{footer}"
         broken = drafts_svc.compliance_problems(body, sender)
@@ -274,6 +291,7 @@ async def run_job(
                         "prospect_id": str(lead_id),
                         "auto": True,
                         "site_state": ctx.state,
+                        "program": chosen_offer.get("kind"),
                         "business": business[:80],
                     },
                 )
@@ -283,7 +301,9 @@ async def run_job(
         return "ready"
     except Exception as exc:  # noqa: BLE001 (a job must end in a state, never stay generating)
         logger.warning("draft_job job_id=%s failed: %s", job_id, type(exc).__name__)
-        return await end("failed", error_code="internal_error", error="The draft could not be prepared. Retry later.")
+        return await end(
+            "failed", error_code="internal_error", error="Le brouillon n'a pas pu être préparé. Réessayez plus tard."
+        )
 
 
 async def prepare(
@@ -308,9 +328,9 @@ async def prepare(
         model = ai_svc.precision_model()
         if model:
 
-            async def precise_run(
+            async def precise_run(  # type: ignore[no-redef]
                 msgs: list[dict[str, str]], **kwargs: Any
-            ) -> dict[str, Any]:  # type: ignore[no-redef]
+            ) -> dict[str, Any]:
                 return await ai_svc.complete(msgs, model=model, **kwargs)
 
     out = {"queued": 0, "offer_required": 0, "ready": 0, "failed": 0, "unavailable": 0, "skipped": 0}

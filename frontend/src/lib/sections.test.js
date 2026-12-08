@@ -11,9 +11,9 @@ const appRoutes = () => {
   return [...inside.matchAll(/<Route\s+(?:index\s+)?path="([^"]+)"/g)].map((m) => `/app/${m[1].replace(":id", "p1")}`);
 };
 
-test("the sidebar has exactly five primary sections, each with a way in", () => {
-  expect(SECTIONS.map((s) => s.label)).toEqual(["Command Center", "Lead Intelligence", "AI Outreach", "Automations", "Settings"]);
-  expect(new Set(SECTIONS.map((s) => s.id)).size).toBe(5);
+test("the sidebar has exactly six sections, in the order of the brief, each with a way in", () => {
+  expect(SECTIONS.map((s) => s.label)).toEqual(["Vue d’ensemble", "Carte", "Leads", "Lots", "Outreach", "Pilotage"]);
+  expect(new Set(SECTIONS.map((s) => s.id)).size).toBe(6);
   for (const s of SECTIONS) {
     expect(s.tabs.length).toBeGreaterThan(0);
     expect(s.tabs.some((t) => pathOf(t.to) === pathOf(s.to))).toBe(true); // the sidebar link is one of the tabs

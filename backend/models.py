@@ -56,7 +56,7 @@ class TokenOut(BaseModel):
 
 
 # ------------------------ Leads / CRM ------------------------
-LeadStage = Literal["new", "contacted", "engaged", "qualified", "won", "lost"]
+LeadStage = Literal["new", "qualified", "contacted", "replied", "meeting", "proposal", "won", "lost"]
 
 
 ConsentStatus = Literal["opted_in", "opted_out", "unknown"]
@@ -942,6 +942,7 @@ class MapProspectOut(BaseModel):
     lat: float
     lon: float
     review_status: Literal["pending", "approved", "rejected"]
+    stage: Optional[LeadStage] = None  # the CRM pipeline stage (the same lead row as the CRM)
     has_email: bool
     external_id: Optional[str] = None  # the source's id (e.g. OpenStreetMap node/123): lets the map hide duplicates
     vertical: Optional[str] = None
@@ -980,7 +981,7 @@ class OfferOut(BaseModel):
     offer: Optional[OfferIn] = None
 
 
-OfferKind = Literal["refonte_maintenance", "creation", "seo_geo"]
+OfferKind = Literal["refonte_maintenance", "creation", "seo_geo", "application"]
 
 
 class OfferItemIn(BaseModel):
@@ -996,7 +997,7 @@ class OffersIn(BaseModel):
 
     language: Literal["fr", "en"] = "fr"
     default: OfferKind
-    offers: Dict[OfferKind, OfferItemIn] = Field(min_length=1, max_length=3)
+    offers: Dict[OfferKind, OfferItemIn] = Field(min_length=1, max_length=4)
 
 
 class OfferCaseOut(BaseModel):
@@ -1014,6 +1015,13 @@ class OffersOut(BaseModel):
     cases: List[OfferCaseOut]
 
 
+class AIDraftRequestIn(BaseModel):
+    """Ask for an AI draft of one prospect: a program (SEO, redesign, creation, application), or null for the automatic
+    choice from what is known of its web presence."""
+
+    program: Optional[OfferKind] = None
+
+
 class DraftJobOut(BaseModel):
     """The state of the automatic draft of one prospect. A draft is a proposal: it is never sent by this flow."""
 
@@ -1027,6 +1035,7 @@ class DraftJobOut(BaseModel):
     error: Optional[str] = None  # a sentence for the person
     draft_id: Optional[str] = None
     updated_at: Optional[datetime] = None
+    program: Optional[str] = None  # the program a person chose; None = chosen from the web presence
 
 
 class DraftJobSummary(BaseModel):

@@ -237,7 +237,8 @@ async def send_due(
     dispatcher: Dispatcher = dispatch.dispatch_draft,
     max_per_run: int = MAX_PER_RUN,
 ) -> dict[str, int]:
-    """Plan and send what is due for every active mandate. Never raises; never retries an unclear send."""
+    """Plan and send what is due for every active mandate. Never raises for one message; never retries an unclear
+    send."""
     counts: Counter = Counter()
     mandates = (
         (

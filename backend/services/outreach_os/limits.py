@@ -28,7 +28,7 @@ def evaluate(limits: SendLimits, dispatched_today: list[datetime], now: datetime
     restrictive limit is reported; a daily block waits for `day_end` (the next local midnight).
     """
     if len(dispatched_today) >= limits.max_per_day:
-        return LimitDecision(False, "daily", f"daily limit of {limits.max_per_day} reached", day_end)
+        return LimitDecision(False, "daily", f"limite quotidienne de {limits.max_per_day} atteinte", day_end)
 
     window_start = now - timedelta(hours=1)
     last_hour = sorted(t for t in dispatched_today if t > window_start)
@@ -36,12 +36,12 @@ def evaluate(limits: SendLimits, dispatched_today: list[datetime], now: datetime
         retry = (
             (last_hour[len(last_hour) - limits.max_per_hour] + timedelta(hours=1)) if limits.max_per_hour else day_end
         )
-        return LimitDecision(False, "hourly", f"hourly limit of {limits.max_per_hour} reached", retry)
+        return LimitDecision(False, "hourly", f"limite horaire de {limits.max_per_hour} atteinte", retry)
 
     if dispatched_today and limits.min_delay_seconds > 0:
         next_ok = max(dispatched_today) + timedelta(seconds=limits.min_delay_seconds)
         if now < next_ok:
             return LimitDecision(
-                False, "delay", f"minimum delay of {limits.min_delay_seconds}s between messages", next_ok
+                False, "delay", f"délai minimum de {limits.min_delay_seconds} s entre deux messages", next_ok
             )
     return LimitDecision(True)

@@ -18,7 +18,7 @@ def _ai_off(response) -> bool:
     """The AI composer is off on this server (no key or package): it refuses with 503, it never fabricates a message."""
     if response.status_code == 503:
         detail = response.json()["detail"]
-        assert detail["code"] == "ai_not_configured" and "AI composer is off" in detail["message"]
+        assert detail["code"] == "ai_not_configured" and "rédaction par IA est désactivée" in detail["message"]
         return True
     return False
 
@@ -101,7 +101,7 @@ class TestAuthentication:
             },
         )
         assert response.status_code == 400
-        assert "already registered" in response.json()["detail"].lower()
+        assert "déjà un compte" in response.json()["detail"].lower()
         print("✓ Duplicate email rejected correctly")
 
     def test_login_with_demo_credentials(self):
@@ -133,7 +133,7 @@ class TestAuthentication:
             f"{BASE_URL}/api/auth/login", json={"email": "wrong@email.com", "password": "wrongpassword"}
         )
         assert response.status_code == 401
-        assert "invalid" in response.json()["detail"].lower()
+        assert "incorrect" in response.json()["detail"].lower()
         print("✓ Invalid credentials rejected correctly")
 
     def test_me_endpoint_authorized(self):
@@ -221,7 +221,7 @@ class TestAnalytics:
 
         # Verify pipeline stages
         pipeline = data["pipeline"]
-        for stage in ["new", "contacted", "engaged", "qualified", "won", "lost"]:
+        for stage in ["new", "qualified", "contacted", "replied", "meeting", "proposal", "won", "lost"]:
             assert stage in pipeline
 
         print("✓ Analytics overview returns complete data")
@@ -294,7 +294,7 @@ class TestLeads:
             f"{BASE_URL}/api/leads", headers=auth_headers, json={"full_name": "TEST_Dup 2", "email": email}
         )
         assert second.status_code == 409
-        assert "already exists" in second.json()["detail"]
+        assert "existe déjà" in second.json()["detail"]
 
         # The same address in a patch on another lead is refused the same way.
         other = requests.post(

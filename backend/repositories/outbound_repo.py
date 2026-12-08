@@ -185,3 +185,15 @@ async def has_inbound_event(session: AsyncSession, message_id: uuid.UUID, inboun
         .limit(1)
     )
     return rows.first() is not None
+
+
+async def latest_real(session: AsyncSession, account_id: uuid.UUID) -> Optional[OutboundMessage]:
+    """This organisation's latest message that was really submitted to a provider (not a dry run): the health page's
+    evidence of whether real e-mail works."""
+    rows = await session.execute(
+        select(OutboundMessage)
+        .where(OutboundMessage.account_id == account_id, OutboundMessage.dry_run.is_(False))
+        .order_by(OutboundMessage.dispatched_at.desc())
+        .limit(1)
+    )
+    return rows.scalar_one_or_none()

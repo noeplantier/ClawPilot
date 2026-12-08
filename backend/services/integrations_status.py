@@ -93,9 +93,9 @@ TRACKED_ENV = (
 DATABASE_KINDS = {
     "supabase_session_pooler": "Supabase · Session pooler",
     "supabase_transaction_pooler": "Supabase · Transaction pooler",
-    "supabase_direct": "Supabase · direct connection",
+    "supabase_direct": "Supabase · connexion directe",
     "render_postgres": "Render PostgreSQL",
-    "local": "Local PostgreSQL",
+    "local": "PostgreSQL local",
     "other": "PostgreSQL",
 }
 
@@ -177,30 +177,32 @@ def _item(
 
 def _database(f: Facts) -> dict[str, Any]:
     kind = DATABASE_KINDS.get(f.database_kind, DATABASE_KINDS["other"])
-    facts = [("host.kind", kind), ("port", f.database_port or "default")]
+    facts = [("host.kind", kind), ("port", f.database_port or "par défaut")]
     if f.database_ok:
-        facts.append(("latency", f"{f.database_latency_ms} ms" if f.database_latency_ms is not None else "—"))
+        facts.append(("latence", f"{f.database_latency_ms} ms" if f.database_latency_ms is not None else "—"))
     hint = None
-    status, label = ("ready", "CONNECTED") if f.database_ok else ("blocked", "UNREACHABLE")
-    summary = "Every lead, prospect, campaign and event is stored here." + (
-        "" if f.database_ok else " The server could not run a query just now."
+    status, label = ("ready", "CONNECTÉE") if f.database_ok else ("blocked", "INJOIGNABLE")
+    summary = "Chaque lead, prospect, campagne et événement est enregistré ici." + (
+        "" if f.database_ok else " Le serveur n'a pas pu exécuter de requête à l'instant."
     )
     if f.database_kind == "supabase_direct":
-        status, label = ("partial", "DIRECT CONNECTION") if f.database_ok else (status, label)
+        status, label = ("partial", "CONNEXION DIRECTE") if f.database_ok else (status, label)
         hint = (
-            "The direct Supabase host is IPv6 only; a host without IPv6 (Render) cannot reach it: "
-            "use the Session pooler (port 5432)."
+            "L'hôte Supabase direct est en IPv6 seulement ; un hébergeur sans IPv6 (Render) ne peut pas le joindre : "
+            "utilisez le Session pooler (port 5432)."
         )
     elif f.database_kind == "render_postgres":
         hint = (
-            "A free Render database is temporary: for permanent storage "
-            "point DATABASE_URL at Supabase (Session pooler)."
+            "Une base Render gratuite est temporaire : pour un stockage durable, "
+            "faites pointer DATABASE_URL vers Supabase (Session pooler)."
         )
     elif f.database_kind == "supabase_transaction_pooler":
-        hint = "Prefer the Session pooler (port 5432): the transaction pooler (6543) does not keep prepared statements."
+        hint = (
+            "Préférez le Session pooler (port 5432) : le transaction pooler (6543) ne garde pas les requêtes préparées."
+        )
     return _item(
         "database",
-        "Database",
+        "Base de données",
         "data",
         status,
         label,
@@ -218,18 +220,18 @@ def _public_url(f: Facts) -> dict[str, Any]:
     local = host in ("", "localhost", "127.0.0.1")
     production = f.app_env.lower() == "production"
     facts = [
-        ("APP_ENV", f.app_env or "not set"),
-        ("PUBLIC_BASE_URL", url or "not set (defaults to http://localhost:8000)"),
+        ("APP_ENV", f.app_env or "non défini"),
+        ("PUBLIC_BASE_URL", url or "non défini (par défaut http://localhost:8000)"),
     ]
     needs = [] if "PUBLIC_BASE_URL" in f.env_set else ["PUBLIC_BASE_URL"]
-    summary = "Base of the unsubscribe link in every e-mail: it must be the public address of this API."
+    summary = "Base du lien de désinscription de chaque e-mail : ce doit être l'adresse publique de cette API."
     if production and local:
         return _item(
             "public_url",
-            "Public URL",
+            "URL publique",
             "data",
             "blocked",
-            "UNSUBSCRIBE LINKS POINT NOWHERE",
+            "LES LIENS DE DÉSINSCRIPTION NE MÈNENT NULLE PART",
             summary,
             env=("PUBLIC_BASE_URL", "APP_ENV"),
             needs=needs,
@@ -238,10 +240,10 @@ def _public_url(f: Facts) -> dict[str, Any]:
     if production and not url.startswith("https://"):
         return _item(
             "public_url",
-            "Public URL",
+            "URL publique",
             "data",
             "partial",
-            "NOT HTTPS",
+            "PAS EN HTTPS",
             summary,
             env=("PUBLIC_BASE_URL", "APP_ENV"),
             needs=[],
@@ -249,10 +251,10 @@ def _public_url(f: Facts) -> dict[str, Any]:
         )
     return _item(
         "public_url",
-        "Public URL",
+        "URL publique",
         "data",
         "ready",
-        "LOCAL" if local else "CONFIGURED",
+        "LOCALE" if local else "CONFIGURÉ",
         summary,
         env=("PUBLIC_BASE_URL", "APP_ENV"),
         needs=[],
@@ -262,51 +264,56 @@ def _public_url(f: Facts) -> dict[str, Any]:
 
 def _osm(f: Facts) -> dict[str, Any]:
     cooling = list(f.overpass_cooling)
-    facts = [("servers", ", ".join(f.overpass_hosts) or "none"), ("cooling down", ", ".join(cooling) or "none")]
+    facts = [("serveurs", ", ".join(f.overpass_hosts) or "aucun"), ("en pause", ", ".join(cooling) or "aucun")]
     if f.overpass_hosts and len(cooling) >= len(f.overpass_hosts):
-        status, label = "partial", "ALL SERVERS COOLING DOWN"
+        status, label = "partial", "TOUS LES SERVEURS EN PAUSE"
     elif cooling:
-        status, label = "partial", f"{len(cooling)} OF {len(f.overpass_hosts)} COOLING DOWN"
+        status, label = "partial", f"{len(cooling)} SUR {len(f.overpass_hosts)} EN PAUSE"
     else:
-        status, label = "unchecked", "KEYLESS · NOT TESTED"
+        status, label = "unchecked", "SANS CLÉ · NON TESTÉ"
     return _item(
         "osm",
         "OpenStreetMap (Overpass)",
         "sources",
         status,
         label,
-        "Real places for the map search. Public servers, no key; a search that finds none falls back to the browser.",
+        "Les vrais lieux de la recherche sur la carte. Serveurs publics, sans clé ; une recherche qui n'aboutit pas "
+        "passe par le navigateur.",
         env=("OVERPASS_ENDPOINTS",),
         facts=facts,
         test="server",
-        hint="Optional: OVERPASS_ENDPOINTS replaces the public servers with your own instance.",
+        hint="Facultatif : OVERPASS_ENDPOINTS remplace les serveurs publics par votre propre instance.",
     )
 
 
 def _geocoder() -> dict[str, Any]:
     return _item(
         "geocoder",
-        "Town search (geo.api.gouv.fr)",
+        "Recherche de ville (geo.api.gouv.fr)",
         "sources",
         "unchecked",
-        "KEYLESS · NOT TESTED",
-        "Suggests towns as you type on the map and turns the one you pick into coordinates: the official communes "
-        "list, the address service as a fallback. Called from your browser, so the test runs in your browser.",
-        facts=[("called from", "your browser"), ("key", "none"), ("fallback", "api-adresse.data.gouv.fr")],
+        "SANS CLÉ · NON TESTÉ",
+        "Propose des villes pendant la saisie sur la carte et convertit celle choisie en coordonnées "
+        ": la liste officielle "
+        "des "
+        "communes, le service d'adresses en repli. Appelé depuis votre navigateur : le test s'y exécute donc.",
+        facts=[("appelé depuis", "votre navigateur"), ("clé", "aucune"), ("repli", "api-adresse.data.gouv.fr")],
         test="browser",
     )
 
 
 def _registry(f: Facts) -> dict[str, Any]:
-    facts = [("FEATURE_EXTERNAL_SOURCES", "on" if f.external_sources else "off"), ("key", "none")]
+    facts = [("FEATURE_EXTERNAL_SOURCES", "activé" if f.external_sources else "désactivé"), ("clé", "aucune")]
     if not f.external_sources:
         return _item(
             "registry",
-            "French company registry",
+            "Registre des entreprises françaises",
             "sources",
             "off",
-            "OFF · FEATURE_EXTERNAL_SOURCES",
-            "Public company records as a prospect source. Off by default: network sources need an explicit flag.",
+            "DÉSACTIVÉ · FEATURE_EXTERNAL_SOURCES",
+            "Les données publiques des entreprises comme source de prospects. Désactivé par défaut "
+            ": les sources réseau "
+            "demandent un drapeau explicite.",
             env=("FEATURE_EXTERNAL_SOURCES",),
             needs=["FEATURE_EXTERNAL_SOURCES"],
             facts=facts,
@@ -314,11 +321,11 @@ def _registry(f: Facts) -> dict[str, Any]:
         )
     return _item(
         "registry",
-        "French company registry",
+        "Registre des entreprises françaises",
         "sources",
         "unchecked",
-        "KEYLESS · NOT TESTED",
-        "Public company records (recherche-entreprises.api.gouv.fr) as a prospect source.",
+        "SANS CLÉ · NON TESTÉ",
+        "Les données publiques des entreprises (recherche-entreprises.api.gouv.fr) comme source de prospects.",
         env=("FEATURE_EXTERNAL_SOURCES",),
         facts=facts,
         test="server",
@@ -329,25 +336,25 @@ def _sender(f: Facts) -> dict[str, Any]:
     names = ("OUTREACH_SENDER_NAME", "OUTREACH_SENDER_COMPANY", "OUTREACH_SENDER_ADDRESS", "OUTREACH_SENDER_EMAIL")
     needs = _missing(f, names)
     shown = (*names, "OUTREACH_SENDER_WHATSAPP")  # the WhatsApp number is optional: printed in the footer only when set
-    summary = "Identity, postal address and contact details that every outbound e-mail must carry."
+    summary = "L'identité, l'adresse postale et les coordonnées que chaque e-mail sortant doit porter."
     if f.sender_configured:
         return _item(
             "sender",
-            "Sender identity",
+            "Identité de l'expéditeur",
             "sending",
             "ready",
-            "CONFIGURED",
+            "CONFIGURÉ",
             summary,
             env=shown,
             facts=[("sender.email", f.sender_email or "—")],
         )
     return _item(
         "sender",
-        "Sender identity",
+        "Identité de l'expéditeur",
         "sending",
         "missing",
-        "NOT CONFIGURED",
-        summary + " Drafts and sends are refused without it.",
+        "NON CONFIGURÉ",
+        summary + " Sans elle, brouillons et envois sont refusés.",
         env=shown,
         needs=needs,
     )
@@ -355,15 +362,22 @@ def _sender(f: Facts) -> dict[str, Any]:
 
 def _sending_mode(f: Facts) -> dict[str, Any]:
     facts = [
-        ("FEATURE_LIVE_SENDING", "on" if f.live_sending else "off"),
-        ("SEND_KILL_SWITCH", "ON" if f.kill_switch else "off"),
-        ("OUTREACH_SANDBOX", f"on ({f.allowlist_size} e-mail, {f.phones_size} phone allowed)" if f.sandbox else "off"),
+        ("FEATURE_LIVE_SENDING", "activé" if f.live_sending else "désactivé"),
+        ("SEND_KILL_SWITCH", "ACTIVÉ" if f.kill_switch else "désactivé"),
+        (
+            "OUTREACH_SANDBOX",
+            (
+                f"activé ({f.allowlist_size} e-mail(s), {f.phones_size} téléphone(s) autorisé(s))"
+                if f.sandbox
+                else "désactivé"
+            ),
+        ),
     ]
     if not f.sandbox and f.live_sending and f.allowlist_size:
         facts.append(
             (
                 "OUTREACH_LIVE_ALLOWLIST",
-                f"{f.allowlist_size} entries, INACTIVE: the sandbox is off, nobody is restricted",
+                f"{f.allowlist_size} entrée(s), INACTIVE : le bac à sable est désactivé, personne n'est restreint",
             )
         )
     env = (
@@ -373,14 +387,17 @@ def _sending_mode(f: Facts) -> dict[str, Any]:
         "OUTREACH_LIVE_ALLOWLIST",
         "OUTREACH_LIVE_PHONES",
     )
-    summary = "What actually leaves the system. Limits, pause and compliance checks apply to every send path."
+    summary = (
+        "Ce qui sort réellement du système. Limites, pause et contrôles de conformité s'appliquent à chaque chemin "
+        "d'envoi."
+    )
     if f.kill_switch:
         return _item(
             "sending_mode",
-            "Sending mode",
+            "Mode d'envoi",
             "sending",
             "blocked",
-            "HALTED BY THE KILL SWITCH",
+            "ARRÊTÉ PAR L'ARRÊT D'URGENCE",
             summary,
             env=env,
             facts=facts,
@@ -388,26 +405,27 @@ def _sending_mode(f: Facts) -> dict[str, Any]:
     if f.test_sink:
         return _item(
             "sending_mode",
-            "Sending mode",
+            "Mode d'envoi",
             "sending",
             "partial",
-            "TEST SINK · NOTHING IS SENT",
-            summary + " Automated tests only: sends are recorded in-process.",
+            "COLLECTEUR DE TEST · RIEN NE PART",
+            summary + " Tests automatisés seulement : les envois sont enregistrés en mémoire.",
             env=env,
             facts=facts,
         )
     if not f.live_sending:
         return _item(
-            "sending_mode", "Sending mode", "sending", "off", "DRY-RUN · NOTHING LEAVES", summary, env=env, facts=facts
+            "sending_mode", "Mode d'envoi", "sending", "off", "SIMULATION · RIEN NE SORT", summary, env=env, facts=facts
         )
     if not (f.resend_configured or f.brevo_configured or f.smtp_configured):  # mail_provider.live_adapter's order
         return _item(
             "sending_mode",
-            "Sending mode",
+            "Mode d'envoi",
             "sending",
             "blocked",
-            "LIVE FLAG ON · NO E-MAIL CHANNEL",
-            summary + " Sends are refused: set RESEND_API_KEY (or BREVO_API_KEY, or SMTP_HOST, SMTP_USERNAME and "
+            "ENVOI RÉEL ACTIVÉ · AUCUN CANAL E-MAIL",
+            summary
+            + " Les envois sont refusés : définissez RESEND_API_KEY (ou BREVO_API_KEY, ou SMTP_HOST, SMTP_USERNAME et "
             "SMTP_PASSWORD).",
             env=env,
             facts=facts,
@@ -415,57 +433,67 @@ def _sending_mode(f: Facts) -> dict[str, Any]:
     if f.sandbox:
         return _item(
             "sending_mode",
-            "Sending mode",
+            "Mode d'envoi",
             "sending",
             "partial",
-            "LIVE · SANDBOX",
-            summary + " Only allowlisted recipients.",
+            "RÉEL · BAC À SABLE",
+            summary + " Seulement les destinataires autorisés.",
             env=env,
             facts=facts,
         )
-    inert = " The allowlist is NOT applied while the sandbox is off." if f.allowlist_size else ""
+    inert = " La liste autorisée n'est PAS appliquée tant que le bac à sable est désactivé." if f.allowlist_size else ""
     return _item(
-        "sending_mode", "Sending mode", "sending", "ready", "LIVE · REAL E-MAIL", summary + inert, env=env, facts=facts
+        "sending_mode",
+        "Mode d'envoi",
+        "sending",
+        "ready",
+        "RÉEL · VRAIS E-MAILS",
+        summary + inert,
+        env=env,
+        facts=facts,
     )
 
 
 def _resend_bounces(f: Facts) -> str:
     """Under Resend the bounce reports go back to Resend: only its signed webhook brings bounces and complaints here."""
     if f.resend_webhook_configured:
-        return "signed webhook /api/webhooks/resend (not tested: Resend sends the events)"
-    return "not received: add the webhook in Resend and set RESEND_WEBHOOK_SECRET"
+        return "webhook signé /api/webhooks/resend (non testé : c'est Resend qui envoie les événements)"
+    return "non reçus : ajoutez le webhook dans Resend et définissez RESEND_WEBHOOK_SECRET"
 
 
 def _resend(f: Facts) -> dict[str, Any]:
     names = ("RESEND_API_KEY", "RESEND_WEBHOOK_SECRET")
     summary = (
-        "Sends e-mail through Resend's HTTPS API (port 443), first when set (before Brevo and SMTP): the real channel "
-        "where outbound SMTP ports are closed (a free Render instance). The sender is OUTREACH_SENDER_EMAIL, on a "
-        "domain verified in Resend. Accepted by Resend does not mean delivered."
+        "Envoie les e-mails par l'API HTTPS de Resend (port 443), en premier quand elle est définie (avant Brevo et "
+        "SMTP) : le vrai canal "
+        "là où les ports SMTP sortants sont fermés (une instance Render gratuite). L'expéditeur est "
+        "OUTREACH_SENDER_EMAIL, "
+        "sur un "
+        "domaine vérifié dans Resend. Accepté par Resend ne veut pas dire livré."
     )
     if f.resend_configured:
         return _item(
             "resend",
-            "Resend e-mail (API)",
+            "E-mail Resend (API)",
             "sending",
             "unchecked",
-            "CONFIGURED · NOT TESTED",
+            "CONFIGURÉ · NON TESTÉ",
             summary,
             env=names,
             facts=[
                 ("sender.email", f.sender_email or "—"),
-                ("used", "first" if f.live_sending else "dry-run"),
-                ("bounces", _resend_bounces(f)),
+                ("utilisé", "en premier" if f.live_sending else "simulation"),
+                ("rebonds", _resend_bounces(f)),
             ],
             test="server",
-            hint="The test reads the account's domains; it never sends a message.",
+            hint="Le test lit les domaines du compte ; il n'envoie jamais de message.",
         )
     return _item(
         "resend",
-        "Resend e-mail (API)",
+        "E-mail Resend (API)",
         "sending",
         "off",
-        "OPTIONAL · NOT SET",
+        "FACULTATIF · NON DÉFINI",
         summary,
         env=names,
         needs=["RESEND_API_KEY"],
@@ -476,28 +504,30 @@ def _resend(f: Facts) -> dict[str, Any]:
 def _brevo(f: Facts) -> dict[str, Any]:
     names = ("BREVO_API_KEY",)
     summary = (
-        "Sends e-mail through Brevo's HTTPS API (port 443), before SMTP when set: the real channel where outbound SMTP "
-        "ports are closed (a free Render instance). The sender is OUTREACH_SENDER_EMAIL, verified in Brevo."
+        "Envoie les e-mails par l'API HTTPS de Brevo (port 443), avant SMTP quand elle est définie : le vrai canal "
+        "là où les ports SMTP "
+        "sortants sont fermés (une instance Render gratuite). L'expéditeur est OUTREACH_SENDER_EMAIL, vérifié dans "
+        "Brevo."
     )
     if f.brevo_configured:
         return _item(
             "brevo",
-            "Brevo e-mail (API)",
+            "E-mail Brevo (API)",
             "sending",
             "unchecked",
-            "CONFIGURED · NOT TESTED",
+            "CONFIGURÉ · NON TESTÉ",
             summary,
             env=names,
-            facts=[("sender.email", f.sender_email or "—"), ("used", _brevo_use(f))],
+            facts=[("sender.email", f.sender_email or "—"), ("utilisé", _brevo_use(f))],
             test="server",
-            hint="The test reads the account; it never sends a message.",
+            hint="Le test lit le compte ; il n'envoie jamais de message.",
         )
     return _item(
         "brevo",
-        "Brevo e-mail (API)",
+        "E-mail Brevo (API)",
         "sending",
         "off",
-        "OPTIONAL · NOT SET",
+        "FACULTATIF · NON DÉFINI",
         summary,
         env=names,
         needs=list(names),
@@ -507,46 +537,46 @@ def _brevo(f: Facts) -> dict[str, Any]:
 
 def _brevo_use(f: Facts) -> str:
     if not f.live_sending:
-        return "dry-run"
-    return "standby: Resend is used first" if f.resend_configured else "before SMTP"
+        return "simulation"
+    return "en réserve : Resend est utilisé en premier" if f.resend_configured else "avant SMTP"
 
 
 def _smtp(f: Facts) -> dict[str, Any]:
     names = ("SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD")
-    summary = "The real e-mail channel for prospects: TLS is mandatory, the certificate is verified."
+    summary = "Le vrai canal e-mail vers les prospects : TLS obligatoire, certificat vérifié."
     optional = ("SMTP_SECURITY", "SMTP_PORT")
     if f.smtp_configured:
         return _item(
             "smtp",
-            "SMTP e-mail",
+            "E-mail SMTP",
             "sending",
             "unchecked",
-            "CONFIGURED · NOT TESTED",
+            "CONFIGURÉ · NON TESTÉ",
             summary,
             env=names + optional,
-            facts=[("smtp.host", f.smtp_host or "—"), ("security", f.smtp_security or "starttls")],
+            facts=[("smtp.host", f.smtp_host or "—"), ("sécurité", f.smtp_security or "starttls")],
             test="server",
-            hint="The test connects and signs in; it never sends a message.",
+            hint="Le test se connecte et s'identifie ; il n'envoie jamais de message.",
         )
     present = [n for n in names if n in f.env_set]
     if present:  # something is set but the whole is unusable (a missing field, or an invalid security / port)
         return _item(
             "smtp",
-            "SMTP e-mail",
+            "E-mail SMTP",
             "sending",
             "partial",
-            "SET BUT UNUSABLE",
-            summary + " SMTP_SECURITY must be starttls or ssl and SMTP_PORT a valid port.",
+            "DÉFINI MAIS INUTILISABLE",
+            summary + " SMTP_SECURITY doit valoir starttls ou ssl, et SMTP_PORT être un port valide.",
             env=names + optional,
             needs=_missing(f, names),
             test="server",
         )
     return _item(
         "smtp",
-        "SMTP e-mail",
+        "E-mail SMTP",
         "sending",
         "missing",
-        "NOT CONFIGURED",
+        "NON CONFIGURÉ",
         summary,
         env=names + optional,
         needs=list(names),
@@ -556,28 +586,33 @@ def _smtp(f: Facts) -> dict[str, Any]:
 
 def _imap(f: Facts) -> dict[str, Any]:
     names = ("IMAP_HOST", "IMAP_USERNAME", "IMAP_PASSWORD")
-    summary = "Reads replies, hard bounces and STOP requests from the sending mailbox (TLS only, port 993)."
+    summary = (
+        "Lit les réponses, les rebonds définitifs et les demandes STOP dans la boîte d'envoi (TLS seulement, port 993)."
+    )
     optional = ("IMAP_PORT", "IMAP_FOLDER")
     if f.imap_configured:
         return _item(
             "imap",
-            "IMAP mailbox",
+            "Boîte IMAP",
             "sending",
             "unchecked",
-            "CONFIGURED · NOT TESTED",
+            "CONFIGURÉ · NON TESTÉ",
             summary,
             env=names + optional,
             facts=[("imap.host", f.imap_host or "—")],
             test="server",
-            hint="The test signs in and opens the folder read-only; it never marks or changes a message.",
+            hint=(
+                "Le test s'identifie et ouvre le dossier en lecture seule ; il ne marque ni ne modifie "
+                "jamais un message."
+            ),
         )
     if any(n in f.env_set for n in names):
         return _item(
             "imap",
-            "IMAP mailbox",
+            "Boîte IMAP",
             "sending",
             "partial",
-            "SET BUT UNUSABLE",
+            "DÉFINI MAIS INUTILISABLE",
             summary,
             env=names + optional,
             needs=_missing(f, names),
@@ -585,11 +620,11 @@ def _imap(f: Facts) -> dict[str, Any]:
         )
     return _item(
         "imap",
-        "IMAP mailbox",
+        "Boîte IMAP",
         "sending",
         "missing",
-        "NOT CONFIGURED",
-        summary + " Without it, replies and bounces are handled by hand.",
+        "NON CONFIGURÉ",
+        summary + " Sans elle, réponses et rebonds se traitent à la main.",
         env=names + optional,
         needs=list(names),
         test="server",
@@ -598,38 +633,41 @@ def _imap(f: Facts) -> dict[str, Any]:
 
 def _sendgrid(f: Facts) -> dict[str, Any]:
     names = ("SENDGRID_API_KEY", "SENDGRID_FROM_EMAIL")
-    summary = "E-mail provider for CRM messages and campaigns (open and click tracking). SMTP is used first when set."
+    summary = (
+        "Fournisseur e-mail des messages du CRM et des campagnes (suivi des ouvertures et des clics). SMTP passe en "
+        "premier quand il est défini."
+    )
     if f.sendgrid_configured:
         return _item(
             "sendgrid",
-            "SendGrid e-mail",
+            "E-mail SendGrid",
             "sending",
             "unchecked",
-            "CONFIGURED · NOT TESTED",
+            "CONFIGURÉ · NON TESTÉ",
             summary,
             env=names,
             facts=[("from.email", f.sendgrid_from or "—")],
             test="server",
-            hint="The test only reads the key's scopes.",
+            hint="Le test lit seulement les droits de la clé.",
         )
     if f.smtp_configured or f.brevo_configured or f.resend_configured:  # another channel carries the e-mail
         used = "RESEND" if f.resend_configured else "BREVO" if f.brevo_configured else "SMTP"
         return _item(
             "sendgrid",
-            "SendGrid e-mail",
+            "E-mail SendGrid",
             "sending",
             "off",
-            f"NOT NEEDED · {used} IS USED",
+            f"INUTILE · {used} EST UTILISÉ",
             summary,
             env=names,
             test="server",
         )
     return _item(
         "sendgrid",
-        "SendGrid e-mail",
+        "E-mail SendGrid",
         "sending",
         "missing",
-        "NOT CONFIGURED · NOTHING IS SENT",
+        "NON CONFIGURÉ · RIEN NE PART",
         summary,
         env=names,
         needs=_missing(f, names),
@@ -640,7 +678,8 @@ def _sendgrid(f: Facts) -> dict[str, Any]:
 def _twilio(f: Facts) -> dict[str, Any]:
     names = ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_WHATSAPP_FROM")
     summary = (
-        "WhatsApp provider, only to contacts who opted in. Until it is configured nothing is sent or recorded as sent."
+        "Fournisseur WhatsApp, seulement vers les contacts qui ont donné leur accord. Tant qu'il n'est pas configuré, "
+        "rien n'est envoyé ni enregistré comme envoyé."
     )
     if f.twilio_configured:
         return _item(
@@ -648,12 +687,12 @@ def _twilio(f: Facts) -> dict[str, Any]:
             "Twilio WhatsApp",
             "sending",
             "unchecked",
-            "CONFIGURED · NOT TESTED",
+            "CONFIGURÉ · NON TESTÉ",
             summary,
             env=names,
-            facts=[("from.number", f.twilio_from or "default sandbox number")],
+            facts=[("from.number", f.twilio_from or "numéro du bac à sable par défaut")],
             test="server",
-            hint="The test only reads the account record.",
+            hint="Le test lit seulement la fiche du compte.",
         )
     if "TWILIO_ACCOUNT_SID" in f.env_set and not f.twilio_sid_is_account:
         return _item(
@@ -661,8 +700,8 @@ def _twilio(f: Facts) -> dict[str, Any]:
             "Twilio WhatsApp",
             "sending",
             "partial",
-            "SID MUST START WITH AC",
-            summary + " An API key (SK…) cannot send.",
+            "LE SID DOIT COMMENCER PAR AC",
+            summary + " Une clé d'API (SK…) ne peut pas envoyer.",
             env=names,
             needs=_missing(f, ("TWILIO_AUTH_TOKEN",)),
             test="server",
@@ -672,7 +711,7 @@ def _twilio(f: Facts) -> dict[str, Any]:
         "Twilio WhatsApp",
         "sending",
         "missing",
-        "NOT CONFIGURED · NOTHING IS SENT",
+        "NON CONFIGURÉ · RIEN NE PART",
         summary,
         env=names,
         needs=_missing(f, ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN")),
@@ -682,116 +721,123 @@ def _twilio(f: Facts) -> dict[str, Any]:
 
 def _twilio_webhook(f: Facts) -> dict[str, Any]:
     names = ("TWILIO_AUTH_TOKEN", "TWILIO_WEBHOOK_URL")
-    summary = "Inbound WhatsApp events must be signed by Twilio; an unsigned call is rejected in production."
+    summary = (
+        "Les événements WhatsApp entrants doivent être signés par Twilio ; un appel non signé est refusé en production."
+    )
     if not f.twilio_configured and not f.twilio_signature_ready:
         return _item(
             "twilio_webhook",
-            "Twilio webhook signature",
+            "Signature du webhook Twilio",
             "inbound",
             "off",
-            "NOT NEEDED YET",
-            summary + " Needed once Twilio is configured.",
+            "PAS ENCORE UTILE",
+            summary + " Utile dès que Twilio est configuré.",
             env=names,
         )
     needs = _missing(f, names)
     if needs:
         return _item(
             "twilio_webhook",
-            "Twilio webhook signature",
+            "Signature du webhook Twilio",
             "inbound",
             "partial",
-            "INCOMPLETE",
+            "INCOMPLET",
             summary,
             env=names,
             needs=needs,
         )
-    return _item("twilio_webhook", "Twilio webhook signature", "inbound", "ready", "VERIFIED", summary, env=names)
+    return _item("twilio_webhook", "Signature du webhook Twilio", "inbound", "ready", "VÉRIFIÉE", summary, env=names)
 
 
 def _sendgrid_webhook(f: Facts) -> dict[str, Any]:
     names = ("SENDGRID_WEBHOOK_PUBLIC_KEY",)
-    summary = "Inbound e-mail events (delivered, bounced, opened) must carry SendGrid's signature."
+    summary = "Les événements e-mail entrants (livré, rebond, ouvert) doivent porter la signature de SendGrid."
     if not f.sendgrid_configured and not f.sendgrid_signature_ready:
         return _item(
             "sendgrid_webhook",
-            "SendGrid webhook signature",
+            "Signature du webhook SendGrid",
             "inbound",
             "off",
-            "NOT NEEDED YET",
-            summary + " Needed once SendGrid is configured.",
+            "PAS ENCORE UTILE",
+            summary + " Utile dès que SendGrid est configuré.",
             env=names,
         )
     if not f.sendgrid_signature_ready:
         return _item(
             "sendgrid_webhook",
-            "SendGrid webhook signature",
+            "Signature du webhook SendGrid",
             "inbound",
             "partial",
-            "NO PUBLIC KEY",
+            "PAS DE CLÉ PUBLIQUE",
             summary,
             env=names,
             needs=list(names),
         )
-    return _item("sendgrid_webhook", "SendGrid webhook signature", "inbound", "ready", "VERIFIED", summary, env=names)
+    return _item(
+        "sendgrid_webhook", "Signature du webhook SendGrid", "inbound", "ready", "VÉRIFIÉE", summary, env=names
+    )
 
 
 def _light(ai: dict[str, Any]) -> str:
     """The lighter model the short messages ("Rapide") ask for, or that they use the main one."""
     light = ai.get("model_light")
-    return "same as main" if not light or light == ai.get("model") else str(light)
+    return "le même que le principal" if not light or light == ai.get("model") else str(light)
 
 
 def _ai(f: Facts) -> dict[str, Any]:
     ai = f.ai
     names = ("AI_PROVIDER", "AI_API_KEY", "AI_MODEL", "AI_BASE_URL", "AI_MODEL_LIGHT")
     summary = (
-        "Writes messages with the provider you chose. Nothing is generated and no canned text is offered until it is "
-        "configured."
+        "Rédige les messages avec le fournisseur choisi. Rien n'est généré et aucun texte tout fait n'est proposé tant "
+        "qu'il n'est pas "
+        "configuré."
     )
     if ai.get("active"):
         return _item(
             "ai",
-            "AI composer",
+            "Composer IA",
             "ai",
             "unchecked",
-            "CONFIGURED · NOT TESTED",
+            "CONFIGURÉ · NON TESTÉ",
             summary,
             env=names,
             facts=[
-                ("provider", str(ai.get("provider"))),
-                ("model", str(ai.get("model"))),
-                ("model.light", _light(ai)),
-                ("sent to", str(ai.get("host"))),
-                ("api.key", "configured"),
+                ("fournisseur", str(ai.get("provider"))),
+                ("modèle", str(ai.get("model"))),
+                ("modèle.léger", _light(ai)),
+                ("envoyé à", str(ai.get("host"))),
+                ("api.key", "configurée"),
             ],
             test="server",
             hint=(
-                "The recipient's name and company, the offer and the goal are sent to this provider. "
-                "The e-mail and phone never are."
+                "Le nom et l'entreprise du destinataire, l'offre et l'objectif sont envoyés à ce fournisseur. "
+                "L'e-mail et le téléphone, jamais."
             ),
         )
-    reason = ai.get("reason") or "no model can be called"
+    reason = ai.get("reason") or "aucun modèle ne peut être appelé"
     provider_set = bool(ai.get("provider"))
     needs = [n for n in ("AI_PROVIDER", "AI_API_KEY") if n not in f.env_set]
     if ai.get("provider") == "custom":
         needs += [n for n in ("AI_BASE_URL", "AI_MODEL") if n not in f.env_set]
     return _item(
         "ai",
-        "AI composer",
+        "Composer IA",
         "ai",
         "partial" if (ai.get("key_configured") or provider_set) else "missing",
-        "OFF · NOTHING IS GENERATED",
-        f"{summary} Reason: {reason}.",
+        "DÉSACTIVÉ · RIEN N'EST GÉNÉRÉ",
+        f"{summary} Raison : {reason}.",
         env=names,
         needs=needs,
         facts=[
-            ("provider", str(ai.get("provider") or "not set")),
-            ("api.key", "configured" if ai.get("key_configured") else "not set"),
+            ("fournisseur", str(ai.get("provider") or "non défini")),
+            ("api.key", "configurée" if ai.get("key_configured") else "non définie"),
         ],
         test="server",
         hint=(
-            "Groq and Mistral have a free tier. Free tiers have rate limits, and some (Gemini's) may use what is "
-            "sent to improve the provider's products."
+            "Groq et Mistral ont une offre gratuite. Les offres gratuites ont des limites de débit, "
+            "et certaines (celle "
+            "de Gemini) peuvent utiliser ce qui est "
+            "envoyé pour améliorer les produits du fournisseur."
         ),
     )
 

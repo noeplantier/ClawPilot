@@ -60,7 +60,7 @@ async def seed_demo_data(session: AsyncSession, org_id: str) -> None:
         ("Rafael Costa", "rafael@orbita.br", "Orbita", "Head of BD", "BR", "pt"),
         ("Nora Lindqvist", "nora@flux.se", "Flux AB", "CMO", "SE", "en"),
     ]
-    stages = ["new", "new", "contacted", "engaged", "qualified", "won"]
+    stages = ["new", "new", "contacted", "replied", "qualified", "won"]
     lead_ids: list[str] = []
     for nm, em, co, ti, cc, lg in names:
         lead, _ = await lead_repo.create_lead(

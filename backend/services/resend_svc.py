@@ -34,7 +34,7 @@ import requests
 
 from services import feature_flags
 from services.outreach_os import sandbox
-from services.outreach_os.channels import AUTH_FAILED, ChannelMessage, SendResult
+from services.outreach_os.channels import AUTH_FAILED, ChannelMessage, SendResult, provider_reason
 from services.outreach_os.normalize import normalize_email
 
 logger = logging.getLogger(__name__)
@@ -135,38 +135,13 @@ class ResendEmailAdapter:
             except ValueError:
                 message_id = None
             return SendResult("sent", message_id, None, simulated=False)
-        error_name, error_reason = _extract_error(response)
-        # Only safe status, error name, and classified reason are logged: never the key, recipient, or raw body.
-        logger.warning(
-            "Resend answered HTTP %s (name=%s, reason=%s)", code, error_name or "unknown", error_reason or "-"
-        )
-        return SendResult(
-            "failed", None, explain(code, error_name=error_name, error_reason=error_reason), simulated=False
-        )
-
-
-def _extract_error(response: Any) -> tuple[str, str]:
-    """Safely classify Resend's JSON error (`name` + non-PII reason category) without echoing keys or recipient data."""
-    try:
-        payload = response.json()
-    except Exception:  # noqa: BLE001 (non-JSON response such as Cloudflare WAF HTML)
-        return "waf_or_non_json", "non_json_response"
-    if not isinstance(payload, dict):
-        return "", ""
-    raw_name = payload.get("name")
-    name = raw_name if isinstance(raw_name, str) and re.fullmatch(r"[a-z_]{1,40}", raw_name) else ""
-    msg = str(payload.get("message") or "").lower()
-    if "not verified" in msg or "unverified" in msg:
-        return name, "domain_unverified"
-    if "own email" in msg or "testing emails" in msg or "onboarding@resend.dev" in msg:
-        return name, "sandbox_own_email_only"
-    if "restricted" in msg or name == "restricted_api_key":
-        return name or "restricted_api_key", "restricted_api_key"
-    if "invalid" in msg and ("key" in msg or name == "invalid_api_key"):
-        return name or "invalid_api_key", "invalid_api_key"
-    if "domain" in msg:
-        return name, "domain_issue"
-    return name, ""
+        # Resend's own reason, masked (its body can echo the recipient or the text), so the operator sees WHY.
+        try:
+            reason = provider_reason(response.json())
+        except ValueError:
+            reason = None
+        logger.warning("Resend answered HTTP %s: %s", code, reason or "no reason given")
+        return SendResult("failed", None, explain(code, reason), simulated=False)
 
 
 def _before_sending(exc: requests.ConnectionError) -> bool:
@@ -175,7 +150,13 @@ def _before_sending(exc: requests.ConnectionError) -> bool:
     return any(word in text for word in ("NameResolution", "Failed to establish", "ConnectionRefused"))
 
 
-def explain(code: int, *, error_name: str = "", error_reason: str = "") -> str:
+def explain(code: int, reason: Optional[str] = None) -> str:
+    """What a refusal means and what to check; Resend's own reason (already masked) is appended when it gave one."""
+    text = _explain(code)
+    return f"{text}. Resend says: {reason}" if reason else text
+
+
+def _explain(code: int) -> str:
     if code in (401, 403):
         if error_reason == "domain_unverified":
             return (

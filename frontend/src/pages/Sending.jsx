@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { canDecide, outboundApi, prospectsApi, useAsync } from "@/lib/outreach";
 import { LIVE_MS } from "@/lib/live";
 import {
-  LIMIT_RANGES, MESSAGE_STATUS_CHIP, MESSAGE_STATUS_LABEL, describeApiError, describeInboxSync, describeTestSend, describeWhatsappTest, formatDateTime, limitsPatch,
+  LIMIT_RANGES, MESSAGE_STATUS_CHIP, MESSAGE_STATUS_LABEL, describeApiError, failureText, describeInboxSync, describeTestSend, describeWhatsappTest, formatDateTime, limitsPatch,
   validateLimits,
 } from "@/lib/outreachFormat";
 import { statusSummary } from "@/lib/sendingFormat";
@@ -163,6 +163,12 @@ function MessageRow({ message, canEdit, onChanged }) {
               <Link to={`/app/prospects/${message.lead_id}`} className="underline">ouvrir le prospect</Link>
               <span className="mono-accent text-soft">canal {message.adapter} · id {message.provider_message_id || "—"}</span>
             </div>
+            {message.error && (
+              <div role="note" className="rounded-md border border-border bg-card p-3 text-sm" data-testid="message-failure">
+                <p className="font-semibold">{failureText(message.error)}</p>
+                <p className="mt-1 font-mono text-xs text-faint break-words">{message.error}</p>
+              </div>
+            )}
             {detail.loading && <LoadingBlock label="Chargement des événements…" />}
             {detail.error && <ErrorBlock message={detail.error} onRetry={detail.reload} />}
             {detail.data && <HistoryTimeline items={events} />}

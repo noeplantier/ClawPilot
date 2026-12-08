@@ -57,14 +57,14 @@ async def prepare(
 ) -> PreparedEmail:
     """The body to send (footer included) and its headers, or `EmailNotCompliant`."""
     if await suppression_repo.is_suppressed(session, account_id, email=normalize_email(to_email)):
-        raise EmailNotCompliant("suppressed", "Recipient is on the suppression list")
+        raise EmailNotCompliant("suppressed", "Ce destinataire est sur la liste d'exclusion")
     enforce = mail_provider.email_provider() in ("smtp", "sendgrid")  # the test sink sends nothing: not enforced
     sender = SenderIdentity.from_env()
     if sender is None:
         if enforce:
             raise EmailNotCompliant(
                 "sender_not_configured",
-                "Sender identity is not configured (OUTREACH_SENDER_NAME, _COMPANY, _ADDRESS, _EMAIL)",
+                "L'identité de l'expéditeur n'est pas configurée (OUTREACH_SENDER_NAME, _COMPANY, _ADDRESS, _EMAIL)",
             )
         return PreparedEmail(body)
     try:
@@ -93,5 +93,5 @@ async def prepare(
         full, name=sender.name, company=sender.company, postal_address=sender.postal_address, unsubscribe_url=url
     )
     if problems:  # defence in depth: the footer was just appended, this only fires if the rules above drift apart
-        raise EmailNotCompliant("not_compliant", f"Message is not compliant: {', '.join(problems)}")
+        raise EmailNotCompliant("not_compliant", f"Message non conforme : {', '.join(problems)}")
     return PreparedEmail(full, channels.unsubscribe_headers(url))

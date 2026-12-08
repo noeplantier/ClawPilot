@@ -28,11 +28,11 @@ async def enqueue_campaign(session: AsyncSession, campaign_id: str, org_id: str)
     account_id = uuid.UUID(org_id)
     c = await campaign_repo.get_campaign(session, account_id, campaign_id)
     if not c:
-        return {"scheduled": 0, "error": "campaign not found"}
+        return {"scheduled": 0, "error": "campagne introuvable"}
     leads = [str(cl.lead_id) for cl in c.leads]
     steps = sorted(c.steps, key=lambda s: s.step_index)
     if not leads or not steps:
-        return {"scheduled": 0, "error": "no leads or steps"}
+        return {"scheduled": 0, "error": "aucun lead ou aucune étape"}
 
     now = datetime.now(timezone.utc)
     cumulative = 0

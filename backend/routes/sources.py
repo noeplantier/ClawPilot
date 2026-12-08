@@ -65,7 +65,7 @@ def adapters() -> dict[str, DiscoveryAdapter]:
 
 def _availability(adapter: DiscoveryAdapter) -> tuple[bool, str | None]:
     if adapter.kind == "network" and not feature_flags.is_enabled("external_sources"):
-        return False, "FEATURE_EXTERNAL_SOURCES is off on this server"
+        return False, "FEATURE_EXTERNAL_SOURCES est désactivé sur ce serveur"
     return True, None
 
 
@@ -143,7 +143,7 @@ async def discover(
     account_id = uuid.UUID(user["org_id"])
     adapter = adapters().get(payload.provider)
     if adapter is None:
-        raise HTTPException(status_code=422, detail={"code": "unknown_provider", "message": "Unknown provider"})
+        raise HTTPException(status_code=422, detail={"code": "unknown_provider", "message": "Fournisseur inconnu"})
     ok, why = _availability(adapter)
     if not ok:
         raise await _deny(session, user, 409, "provider_disabled", why or "", adapter.name)
@@ -175,7 +175,9 @@ async def discover(
     try:
         discovery.check_params(adapter, params)
         if adapter.kind == "network" and not params.country:
-            raise discovery.BadParams("country is required for this provider (it sets the language and send windows)")
+            raise discovery.BadParams(
+                "le pays est obligatoire pour ce fournisseur (il fixe la langue et les plages d'envoi)"
+            )
         result = await asyncio.to_thread(adapter.fetch, params)
     except (discovery.BadParams, osm.BadArea) as exc:
         raise HTTPException(status_code=422, detail={"code": "bad_params", "message": str(exc)})
@@ -243,7 +245,9 @@ def _run_or_410(account_id: uuid.UUID, run_id: str) -> discovery_runs.Run:
     except ValueError:
         run = None
     if run is None:
-        raise HTTPException(status_code=410, detail={"code": "run_expired", "message": "Results expired: search again"})
+        raise HTTPException(
+            status_code=410, detail={"code": "run_expired", "message": "Résultats expirés : relancez la recherche"}
+        )
     return run
 
 
@@ -273,7 +277,7 @@ async def add_from_run(
             status_code=422,
             detail={
                 "code": "attestation_required",
-                "message": "Confirm that you may use these details (legitimate interest)",
+                "message": "Confirmez que vous pouvez utiliser ces coordonnées (intérêt légitime)",
             },
         )
     if adapter.kind == "network" and not feature_flags.is_enabled("prospect_import"):
@@ -293,7 +297,8 @@ async def add_from_run(
     chosen = [item for item in run.listings if item.external_id in wanted]
     if len(chosen) != len(wanted):
         raise HTTPException(
-            status_code=422, detail={"code": "unknown_selection", "message": "Some results are not in this run"}
+            status_code=422,
+            detail={"code": "unknown_selection", "message": "Certains résultats ne font pas partie de cette exécution"},
         )
 
     groups: dict[str, list[RawListing]] = defaultdict(list)

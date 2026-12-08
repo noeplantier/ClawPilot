@@ -50,7 +50,7 @@ def _now() -> datetime:
 async def _journey(session: AsyncSession, user: dict, journey_id: str) -> Campaign:
     campaign = await campaign_repo.get_campaign(session, _account(user), journey_id)
     if campaign is None or campaign.kind != "individual" or campaign.zone is None:
-        raise HTTPException(status_code=404, detail="Journey not found")
+        raise HTTPException(status_code=404, detail="Parcours introuvable")
     return campaign
 
 
@@ -213,7 +213,7 @@ def _lead_id(raw: str) -> uuid.UUID:
     try:
         return uuid.UUID(raw)
     except ValueError:
-        raise HTTPException(status_code=404, detail="Recipient not found")
+        raise HTTPException(status_code=404, detail="Destinataire introuvable")
 
 
 @router.get("/{journey_id}/recipients", response_model=JourneyOut)

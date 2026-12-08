@@ -43,7 +43,7 @@ function Counts({ counts }) {
   if (counts.total === 0) return <span className="text-[11px] italic text-faint shrink-0" data-testid="city-counts" data-tier="none">{text}</span>;
   const tier = counts.hot > 0 ? "hot" : counts.warm > 0 ? "warm" : "cold";
   return (
-    <span className={`chip chip-${tier} shrink-0`} data-testid="city-counts" data-tier={tier} title={`${counts.hot} hot, ${counts.warm} warm, ${counts.cold} cold`}>
+    <span className={`chip chip-${tier} shrink-0`} data-testid="city-counts" data-tier={tier} title={`${counts.hot} chauds, ${counts.warm} tièdes, ${counts.cold} froids`}>
       {counts.hot > 0 && <Fire size={12} weight="fill" aria-hidden="true" />} {text}
     </span>
   );
@@ -109,7 +109,7 @@ export default function CityBox({ stats, positions, onPick, className = "" }) {
         if (found) at = { ...entry, lat: found.lat, lon: found.lon, population: found.population };
       } catch { /* said below */ }
     }
-    if (at.lat === null || at.lon === null) { setNote(`${entry.name}: no position found. Type the town and pick it from the list.`); return; }
+    if (at.lat === null || at.lon === null) { setNote(`${entry.name} : aucune position trouvée. Tapez la ville et choisissez-la dans la liste.`); return; }
     onPick(at);
   }, [onPick]);
 
@@ -129,26 +129,26 @@ export default function CityBox({ stats, positions, onPick, className = "" }) {
   const edit = (value) => { setPicked(null); setText(value); setOpen(true); setActive(-1); setNote(null); };
   const clear = () => { edit(""); if (input.current) input.current.focus(); };
   const empty = searching && phase !== "loading" && items.length === 0;
-  const header = searching ? null : items.length ? "Your hottest towns" : "Type a town or a postcode";
+  const header = searching ? null : items.length ? "Vos villes les plus chaudes" : "Tapez une ville ou un code postal";
 
   return (
     <div ref={box} className={`relative ${className}`} data-testid="city-box">
       <MapPin size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-faint pointer-events-none" aria-hidden="true" />
       <input
-        ref={input} className="neo-input w-full !pl-9 !pr-9" placeholder="Go to a town or a postcode… (e.g. Lyon)" value={text} autoComplete="off" spellCheck="false"
-        role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list" aria-label="Go to a town"
+        ref={input} className="neo-input w-full !pl-9 !pr-9" placeholder="Aller à une ville ou un code postal… (ex. Lyon)" value={text} autoComplete="off" spellCheck="false"
+        role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list" aria-label="Aller à une ville"
         aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
         onChange={(e) => edit(e.target.value)} onFocus={(e) => { setOpen(true); e.target.select(); }} onClick={() => setOpen(true)} onKeyDown={onKeyDown}
         data-testid="map-goto"
       />
       {phase === "loading" && <CircleNotch size={16} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-brand-lilac" aria-hidden="true" data-testid="city-loading" />}
       {phase !== "loading" && text && (
-        <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-white/10" onClick={clear} aria-label="Clear the town" data-testid="city-clear">
+        <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-white/10" onClick={clear} aria-label="Effacer la ville" data-testid="city-clear">
           <X size={14} />
         </button>
       )}
       {open && (
-        <ul id={listId} role="listbox" aria-label="Towns" className={`absolute left-0 right-0 mt-1 z-20 max-h-72 overflow-auto rounded-lg py-1 ${LIST}`} data-testid="map-cities">
+        <ul id={listId} role="listbox" aria-label="Villes" className={`absolute left-0 right-0 mt-1 z-20 max-h-72 overflow-auto rounded-lg py-1 ${LIST}`} data-testid="map-cities">
           {header && <li role="presentation" className="px-3 pt-1 pb-0.5 mono-accent" data-testid="city-header">{header}</li>}
           {items.map((e, i) => (
             <li key={e.id} role="presentation">
@@ -168,17 +168,17 @@ export default function CityBox({ stats, positions, onPick, className = "" }) {
           ))}
           {empty && phase !== "error" && (
             <li role="presentation" className="px-3 py-2 text-sm text-soft" data-testid="city-none">
-              {/^\d+$/.test(folded) && folded.length < 5 ? "Type the 5 digits of the postcode." : `No town matches “${query.trim()}”.`}
+              {/^\d+$/.test(folded) && folded.length < 5 ? "Tapez les 5 chiffres du code postal." : `Aucune ville ne correspond à « ${query.trim()} ».`}
             </li>
           )}
           {phase === "error" && (
             <li role="presentation" className="px-3 py-2 text-xs text-amber-300" data-testid="city-error">
-              The official town lists did not answer{items.length ? ": showing only the towns of your leads." : ". Check your connection and type again."}
+              Les listes officielles de communes n&apos;ont pas répondu{items.length ? " : seules les villes de vos leads sont affichées." : ". Vérifiez votre connexion et réessayez."}
             </li>
           )}
         </ul>
       )}
-      <p className="sr-only" role="status" aria-live="polite">{open && searching && phase !== "loading" ? `${items.length} town${items.length === 1 ? "" : "s"} found` : ""}</p>
+      <p className="sr-only" role="status" aria-live="polite">{open && searching && phase !== "loading" ? `${items.length} ville${items.length === 1 ? "" : "s"} trouvée${items.length === 1 ? "" : "s"}` : ""}</p>
       {note && <p className="text-xs text-amber-300 mt-1" role="status" data-testid="city-note">{note}</p>}
     </div>
   );

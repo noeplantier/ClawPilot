@@ -190,8 +190,10 @@ async def _score_selected_leads_impl(
 def _selection_error(processed: int, failed: int) -> str | None:
     if not failed:
         return None
-    message = "Some selected leads need completed enrichment or are no longer available."
-    return message if processed else "Selected leads need completed enrichment or are no longer available."
+    message = "Certains leads sélectionnés doivent d'abord être enrichis, ou ne sont plus disponibles."
+    return (
+        message if processed else "Les leads sélectionnés doivent d'abord être enrichis, ou ne sont plus disponibles."
+    )
 
 
 async def _mark_selected_job_failed(session: AsyncSession, job_id: uuid.UUID) -> None:
@@ -202,7 +204,7 @@ async def _mark_selected_job_failed(session: AsyncSession, job_id: uuid.UUID) ->
     job.status = "failed"
     job.finished_at = now
     job.duration_ms = max(0, int((now - job.started_at).total_seconds() * 1000)) if job.started_at else None
-    job.error = "Scoring job failed. Check the worker status and retry later."
+    job.error = "Le calcul des scores a échoué. Vérifiez l'état du worker et réessayez plus tard."
 
 
 @celery_app.task(
