@@ -14,12 +14,12 @@ export function schemaFor(provider) {
   return z
     .object({
       vertical: z.string().refine((v) => provider.verticals.includes(v), "This source does not cover that vertical"),
-      limit: z.number({ invalid_type_error: "Limit must be a number" }).int().min(1, "At least 1").max(100, "At most 100"),
+      limit: z.number({ error: "Limit must be a number" }).int().min(1, "At least 1").max(100, "At most 100"),
       country: z.string().regex(/^[A-Za-z]{2}$/, "Two-letter country code, e.g. FR").optional().or(z.literal("")),
       city: z.string().max(80).optional().or(z.literal("")),
-      lat: z.number({ invalid_type_error: "Latitude must be a number" }).min(-90).max(90).optional(),
-      lon: z.number({ invalid_type_error: "Longitude must be a number" }).min(-180).max(180).optional(),
-      radius_m: z.number({ invalid_type_error: "Radius must be a number" }).int().min(100, "At least 100 m").max(provider.max_radius_m, `At most ${provider.max_radius_m} m`),
+      lat: z.number({ error: "Latitude must be a number" }).min(-90).max(90).optional(),
+      lon: z.number({ error: "Longitude must be a number" }).min(-180).max(180).optional(),
+      radius_m: z.number({ error: "Radius must be a number" }).int().min(100, "At least 100 m").max(provider.max_radius_m, `At most ${provider.max_radius_m} m`),
     })
     .superRefine((v, ctx) => {
       if ((v.lat === undefined) !== (v.lon === undefined)) ctx.addIssue({ code: "custom", path: ["lat"], message: "Latitude and longitude go together" });

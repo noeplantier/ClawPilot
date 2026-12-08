@@ -15,10 +15,10 @@ export const LEGAL_BASES = [
 export const importFormSchema = z
   .object({
     content: z.string().min(1, "Choose a CSV or JSON file"),
-    format: z.enum(["csv", "json"], { errorMap: () => ({ message: "The file must be .csv or .json" }) }),
+    format: z.enum(["csv", "json"], { error: "The file must be .csv or .json" }),
     origin: z.string().trim().min(10, "Say where this list comes from (at least 10 characters)").max(1000),
     legal_basis: z.enum(["legitimate_interest_b2b", "consent", "contract", "other"], {
-      errorMap: () => ({ message: "Choose a legal basis" }),
+      error: "Choose a legal basis",
     }),
     legal_basis_note: z.string().max(1000).optional().or(z.literal("")),
     country: z.string().regex(/^[A-Za-z]{2}$/, "Two-letter country code, e.g. FR"),

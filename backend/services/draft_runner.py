@@ -308,7 +308,9 @@ async def prepare(
         model = ai_svc.precision_model()
         if model:
 
-            async def precise_run(msgs: list[dict[str, str]], **kwargs: Any) -> dict[str, Any]:  # type: ignore[no-redef]
+            async def precise_run(
+                msgs: list[dict[str, str]], **kwargs: Any
+            ) -> dict[str, Any]:  # type: ignore[no-redef]
                 return await ai_svc.complete(msgs, model=model, **kwargs)
 
     out = {"queued": 0, "offer_required": 0, "ready": 0, "failed": 0, "unavailable": 0, "skipped": 0}

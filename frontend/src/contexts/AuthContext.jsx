@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { api } from "@/lib/api";
 import * as swr from "@/lib/swr";
+import { redirectToLogin } from "@/lib/navigation";
 
 const AuthContext = createContext(null);
 const TOKEN = "outreachos_token";
@@ -70,7 +71,7 @@ export function AuthProvider({ children }) {
     swr.clear(); // the next person on this browser must not see this organisation's cached data
     setUser(null);
     setOrg(null);
-    window.location.href = "/login";
+    redirectToLogin();
   };
 
   return (

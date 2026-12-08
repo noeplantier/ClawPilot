@@ -160,6 +160,7 @@ async def dispatch(
             user_id=uuid.UUID(user["id"]),
             idempotency_key=idempotency_key,
             live_adapter=mail_provider.live_adapter(),
+            dry_run_outcome=payload.dry_run_outcome,
         )
     except dispatch_svc.DispatchBlocked as blocked:
         raise await refusal(session, user, blocked, resource_id=draft.id)
@@ -406,8 +407,7 @@ async def simulate(
     user: dict = Depends(decider),
     session: AsyncSession = Depends(get_db_session),
 ):
-    """Dry-run stand-in for the provider webhook: a hard bounce (suppresses the address) or a reply
-    (a STOP-style reply opts the prospect out immediately)."""
+    """Dry-run provider webhook stand-in for delivery, delay, failure, bounce, or reply events."""
     message = await outbound_repo.get(session, _account(user), message_id)
     if message is None:
         raise HTTPException(status_code=404, detail="Message not found")

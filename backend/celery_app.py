@@ -50,14 +50,16 @@ celery_app.conf.update(
     timezone="UTC",
     enable_utc=True,
     task_track_started=True,
+    broker_connection_retry=True,
     broker_connection_retry_on_startup=True,
+    broker_connection_max_retries=None,
     task_routes={
         "tasks.send_tasks.*": {"queue": "sends"},
         "tasks.automation_tasks.*": {"queue": "automation"},
         "tasks.webhook_tasks.*": {"queue": "webhooks"},
         "tasks.inbox_tasks.*": {"queue": "webhooks"},
         "tasks.prospecting_tasks.*": {"queue": "automation"},
-        # Outreach-mandate sends are sends, not discovery: they share the `sends` queue with other guardrailed dispatches.
+        # Outreach-mandate sends share the `sends` queue with other guardrailed dispatches.
         "tasks.outreach_mandate_tasks.process_mandate_sends": {"queue": "sends"},
         "tasks.outreach_mandate_tasks.*": {"queue": "automation"},
         "tasks.qualification_tasks.*": {"queue": "automation"},

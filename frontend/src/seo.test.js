@@ -4,7 +4,7 @@ import fs from "fs";
 import path from "path";
 import { PUBLISHER, SEO } from "@/config/legal";
 
-const html = fs.readFileSync(path.join(__dirname, "../public/index.html"), "utf8");
+const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
 const meta = (attr, name) => (html.match(new RegExp(`<meta ${attr}="${name}" content="([^"]*)"`)) || [])[1];
 
 test("title, description and keywords are the agreed ones", () => {

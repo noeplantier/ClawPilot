@@ -6,7 +6,7 @@ const path = require("path");
 
 // Every path declared under <Route path="/app"> in App.js, with the dynamic ones given a sample value.
 const appRoutes = () => {
-  const source = fs.readFileSync(path.join(__dirname, "..", "App.js"), "utf8");
+  const source = fs.readFileSync(path.join(__dirname, "..", "App.jsx"), "utf8");
   const inside = source.slice(source.indexOf('path="/app"'), source.indexOf('path="*"'));
   return [...inside.matchAll(/<Route\s+(?:index\s+)?path="([^"]+)"/g)].map((m) => `/app/${m[1].replace(":id", "p1")}`);
 };

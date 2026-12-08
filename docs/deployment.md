@@ -72,7 +72,7 @@ Voir le README (« Parcours local OutreachOS »).
 2. **Migrations** : `preDeployCommand: alembic upgrade head` s'exécute avant que la nouvelle version prenne le trafic ; en cas d'échec,
    Render garde l'ancienne version. Vérifier dans les logs du déploiement la ligne `Running upgrade … -> …`.
 3. **Déclenchement** : à chaque push sur `main`, la CI appelle `RENDER_DEPLOY_HOOK_URL` (secret GitHub) si défini ; sinon *Manual Deploy*.
-4. **Interface** : Netlify construit `frontend/` (`netlify.toml`) avec `REACT_APP_BACKEND_URL` = URL publique de l'API ; `CORS_ORIGINS` de
+4. **Interface** : Netlify construit `frontend/` (`netlify.toml`) avec `VITE_BACKEND_URL` = URL publique de l'API ; `CORS_ORIGINS` de
    l'API doit contenir l'URL de l'interface. En-têtes de sécurité posés par `netlify.toml` (cadres refusés, `nosniff`, HSTS, politique de
    référent, permissions).
 5. Vercel n'est pas utilisé ; le même `npm run build` (dossier `build/`, repli SPA vers `index.html`) y fonctionnerait.
@@ -123,7 +123,7 @@ Le Blueprint (`render.yaml`, *New → Blueprint*) est la voie recommandée : il 
    `CORS_ORIGINS` = URL de l'interface Netlify, `PUBLIC_BASE_URL` = URL publique de l'API, puis les `OUTREACH_SENDER_*`. « Generate » n'est
    pertinent que pour `JWT_SECRET` : jamais pour `DATABASE_URL`, `SMTP_*`, `SENDGRID_*`, `TWILIO_*`.
 3. `RUN_MIGRATIONS=0` désactive les migrations au démarrage si un *pre-deploy command* les exécute déjà (offres payantes).
-4. Netlify : `REACT_APP_BACKEND_URL` = URL publique de l'API, puis relancer le build.
+4. Netlify : `VITE_BACKEND_URL` = URL publique de l'API, puis relancer le build.
 5. Offre gratuite : l'API se met en veille après inactivité et la base gratuite expire au bout de 30 jours ; pas de worker ni de beat
    par défaut (planification et envois différés exigent les offres payantes du Blueprint), sauf l'option du worker embarqué
    ci-dessous.

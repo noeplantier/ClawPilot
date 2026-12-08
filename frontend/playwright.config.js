@@ -1,6 +1,6 @@
 // E2E against the REAL backend (PostgreSQL) and the production build of the frontend. Nothing is mocked and nothing is
 // sent: the server runs in dry-run, no provider key is set, and no test opens a connection to a third party.
-// Local: start the API (see docs/deployment.md), `REACT_APP_BACKEND_URL=http://localhost:8000 npm run build`, then `npm run e2e`.
+// Local: start the API (see docs/deployment.md), `VITE_BACKEND_URL=http://localhost:8000 npm run build`, then `npm run e2e`.
 const { defineConfig } = require("@playwright/test");
 
 const FRONT = process.env.E2E_FRONT_URL || "http://localhost:3000";

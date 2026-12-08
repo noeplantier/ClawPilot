@@ -43,6 +43,7 @@ from routes.tasks import router as tasks_router
 from routes.unsubscribe import router as unsubscribe_router
 from routes.usage import router as usage_router
 from routes.webhooks import router as webhooks_router
+from services.request_limits import TwilioFormBodyLimitMiddleware
 
 # Delayed campaign steps run as Celery tasks in a separate worker process now
 # (see celery_app.py, tasks/send_tasks.py) — nothing to start/stop here anymore.
@@ -106,6 +107,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(TwilioFormBodyLimitMiddleware)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("outreachos")

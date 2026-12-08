@@ -2,8 +2,10 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 
 jest.mock("@/lib/api", () => ({ api: { get: jest.fn(), post: jest.fn() } }));
+jest.mock("@/lib/navigation", () => ({ redirectToLogin: jest.fn() }));
 
 import { api } from "@/lib/api";
+import { redirectToLogin } from "@/lib/navigation";
 import * as swr from "@/lib/swr";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 
@@ -27,6 +29,7 @@ beforeEach(() => {
   localStorage.clear();
   api.get.mockReset();
   api.post.mockReset();
+  redirectToLogin.mockReset();
   container = document.createElement("div");
   root = createRoot(container);
 });
@@ -84,23 +87,16 @@ test("a cached identity is never trusted without a token", async () => {
 });
 
 test("signing out forgets the identity and the cached data of the organisation", async () => {
-  const original = window.location;
-  delete window.location;
-  window.location = { href: "/app/dashboard", pathname: "/app/dashboard" };
-  try {
-    localStorage.setItem("outreachos_token", "t");
-    localStorage.setItem("outreachos_session", JSON.stringify(CACHED));
-    swr.write("leads", [{ id: 1 }]);
-    api.get.mockResolvedValue({ data: ME });
-    await mount();
-    await act(async () => auth.logout());
-    expect(localStorage.getItem("outreachos_token")).toBeNull();
-    expect(localStorage.getItem("outreachos_session")).toBeNull();
-    expect(swr.read("leads")).toBeNull();
-    expect(window.location.href).toBe("/login");
-  } finally {
-    window.location = original;
-  }
+  localStorage.setItem("outreachos_token", "t");
+  localStorage.setItem("outreachos_session", JSON.stringify(CACHED));
+  swr.write("leads", [{ id: 1 }]);
+  api.get.mockResolvedValue({ data: ME });
+  await mount();
+  await act(async () => auth.logout());
+  expect(localStorage.getItem("outreachos_token")).toBeNull();
+  expect(localStorage.getItem("outreachos_session")).toBeNull();
+  expect(swr.read("leads")).toBeNull();
+  expect(redirectToLogin).toHaveBeenCalledTimes(1);
 });
 
 test("signing in keeps the identity for the next visit", async () => {

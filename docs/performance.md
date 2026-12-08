@@ -8,7 +8,7 @@ chaque page repartait d'un écran vide. Le reste (hébergement statique Netlify,
 ## Ce qui a été fait (sans rien payer)
 | Levier | Où | Effet |
 |---|---|---|
-| Réveil de l'API pendant le chargement des scripts | `frontend/public/index.html` (préconnexion + `GET /api/health`) | La première requête trouve l'API réveillée |
+| Réveil de l'API pendant le chargement des scripts | `frontend/index.html` (préconnexion + `GET /api/health`) | La première requête trouve l'API réveillée |
 | Ping toutes les 10 min | `.github/workflows/keepalive.yml` (gratuit : dépôt public) | L'API ne s'endort plus |
 | Démarrage instantané d'une session ouverte | `AuthContext` garde l'identité (`outreachos_session`) | L'application s'affiche tout de suite, le serveur confirme ensuite. Seul un 401 ferme la session (un serveur injoignable ne déconnecte plus) |
 | Dernière réponse affichée tout de suite | `lib/swr.js` + option `key` de `useAsync` / `useLive` | Une page déjà vue ou un rechargement n'est jamais vide ; la réponse du serveur remplace la copie. Mémoire + `sessionStorage` (fermer l'onglet l'efface) ; vidé à la déconnexion et sur 401 |

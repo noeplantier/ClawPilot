@@ -52,7 +52,7 @@ export const SECTIONS = [
     icon: "Lightning",
     blurb: "Mandat autonome, agents et exécution contrôlée.",
     tabs: [
-      { to: "/app/automation-max", label: "Automatisation max", testId: "tab-automation-max" },
+      { to: "/app/automation-max", label: "Automatisation max", testId: "tab-automation-max", keywords: ["Automatisation max"] },
       { to: "/app/agents", label: "Agents", testId: "tab-agents" },
     ],
   },

@@ -8,7 +8,7 @@ pour l'installation et `docs/cloud-sessions.md` pour la feuille de route en cour
 
 - Backend : Python 3.12, FastAPI, SQLAlchemy 2.0 async + Alembic, PostgreSQL 16
 - Jobs : Celery 5 + Redis (3 files : `sends`, `automation`, `webhooks`), planification via Celery beat
-- Frontend : React 19 en **JavaScript** (CRA/craco, Tailwind, Radix/shadcn) — ne pas migrer vers TypeScript
+- Frontend : React 19 en **JavaScript** (Vite, Jest 30, Tailwind, Radix/shadcn) — ne pas migrer vers TypeScript
 - Envoi : SMTP puis SendGrid (email), Twilio (WhatsApp). Une intégration non configurée **refuse et dit quoi configurer** : jamais de
   statut « mock », d'envoi simulé ni de texte tout fait (`services/mail_provider.py`). Seul `OUTREACH_TEST_SINK` (tests, jamais en production) enregistre sans envoyer.
 - Ne pas introduire Next.js, Prisma ou Drizzle : la stack est tranchée (option A).
@@ -96,7 +96,7 @@ celery -A celery_app beat -l info
 # frontend/
 npm ci --legacy-peer-deps      # conflit de peer deps date-fns / react-day-picker, connu
 npm run lint && npm test -- --watchAll=false && npm run build
-npm run e2e                    # Playwright, API réelle démarrée + build avec REACT_APP_BACKEND_URL (voir README « Tests »)
+npm run e2e                    # Playwright, API réelle démarrée + build avec VITE_BACKEND_URL (voir README « Tests »)
 ```
 
 ## Découverte (OutreachOS)
@@ -127,8 +127,8 @@ npm run e2e                    # Playwright, API réelle démarrée + build avec
 - Données : `useAsync(fn, deps, { key, intervalMs })` et `useLive(fn, deps, { key })` affichent tout de suite la dernière réponse (`lib/swr.js`, vidé à la
   déconnexion) puis la remplacent par celle du serveur, et se rafraîchissent seuls tant que l'onglet est visible. Toute nouvelle page de données reçoit une
   `key` et un `intervalMs`. Les écrans sont déclarés dans `lib/routes.js` (préchargés). Voir `docs/performance.md`.
-- Tests Jest sans dépendance ajoutée (`react-dom/client` + `act`, API mockée) ; l'alias `@/` et react-router v7 sont
-  mappés dans `craco.config.js` (le Jest 27 de CRA ignore le champ `exports`).
+- Tests Jest sans bibliothèque UI ajoutée (`react-dom/client` + `act`, API mockée) ; l'alias `@/` et react-router v7 sont
+  mappés dans `jest.config.cjs`.
 
 ## Tests
 
