@@ -41,6 +41,7 @@ logger = logging.getLogger(__name__)
 
 API_ROOT = "https://api.resend.com"
 HOST = "api.resend.com"
+USER_AGENT = "Plantiers-OutreachOS/1.0"
 TIMEOUT = (5, 20)  # connect, read (seconds)
 WEBHOOK_TOLERANCE = 300  # seconds: an event signed longer ago (or ahead) than this is refused (replay)
 
@@ -105,7 +106,12 @@ class ResendEmailAdapter:
         try:
             response = self._post(
                 f"{API_ROOT}/emails",
-                headers={"Authorization": f"Bearer {self._config.api_key}", "Content-Type": "application/json"},
+                headers={
+                    "Authorization": f"Bearer {self._config.api_key}",
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "User-Agent": USER_AGENT,
+                },
                 json=payload_for(message, recipient),
                 timeout=TIMEOUT,
                 allow_redirects=False,
@@ -129,9 +135,38 @@ class ResendEmailAdapter:
             except ValueError:
                 message_id = None
             return SendResult("sent", message_id, None, simulated=False)
-        # Only the status is used: Resend's body can echo the request (the recipient, the text).
-        logger.warning("Resend answered HTTP %s", code)
-        return SendResult("failed", None, explain(code), simulated=False)
+        error_name, error_reason = _extract_error(response)
+        # Only safe status, error name, and classified reason are logged: never the key, recipient, or raw body.
+        logger.warning(
+            "Resend answered HTTP %s (name=%s, reason=%s)", code, error_name or "unknown", error_reason or "-"
+        )
+        return SendResult(
+            "failed", None, explain(code, error_name=error_name, error_reason=error_reason), simulated=False
+        )
+
+
+def _extract_error(response: Any) -> tuple[str, str]:
+    """Safely classify Resend's JSON error (`name` + non-PII reason category) without echoing keys or recipient data."""
+    try:
+        payload = response.json()
+    except Exception:  # noqa: BLE001 (non-JSON response such as Cloudflare WAF HTML)
+        return "waf_or_non_json", "non_json_response"
+    if not isinstance(payload, dict):
+        return "", ""
+    raw_name = payload.get("name")
+    name = raw_name if isinstance(raw_name, str) and re.fullmatch(r"[a-z_]{1,40}", raw_name) else ""
+    msg = str(payload.get("message") or "").lower()
+    if "not verified" in msg or "unverified" in msg:
+        return name, "domain_unverified"
+    if "own email" in msg or "testing emails" in msg or "onboarding@resend.dev" in msg:
+        return name, "sandbox_own_email_only"
+    if "restricted" in msg or name == "restricted_api_key":
+        return name or "restricted_api_key", "restricted_api_key"
+    if "invalid" in msg and ("key" in msg or name == "invalid_api_key"):
+        return name or "invalid_api_key", "invalid_api_key"
+    if "domain" in msg:
+        return name, "domain_issue"
+    return name, ""
 
 
 def _before_sending(exc: requests.ConnectionError) -> bool:
@@ -140,8 +175,27 @@ def _before_sending(exc: requests.ConnectionError) -> bool:
     return any(word in text for word in ("NameResolution", "Failed to establish", "ConnectionRefused"))
 
 
-def explain(code: int) -> str:
+def explain(code: int, *, error_name: str = "", error_reason: str = "") -> str:
     if code in (401, 403):
+        if error_reason == "domain_unverified":
+            return (
+                f"{AUTH_FAILED} (Resend HTTP {code}): the sender domain in OUTREACH_SENDER_EMAIL is not verified in "
+                "Resend > Domains (check DNS SPF/DKIM records)"
+            )
+        if error_reason == "sandbox_own_email_only":
+            return (
+                f"{AUTH_FAILED} (Resend HTTP {code}): Resend testing mode only permits sending to your own verified "
+                "account email until a sending domain is verified"
+            )
+        if error_reason == "restricted_api_key":
+            return f"{AUTH_FAILED} (Resend HTTP {code}): RESEND_API_KEY lacks sending permission (restricted API key)"
+        if error_reason == "invalid_api_key":
+            return f"{AUTH_FAILED} (Resend HTTP {code}): RESEND_API_KEY was rejected by Resend (invalid API key)"
+        if error_reason == "non_json_response":
+            return (
+                f"{AUTH_FAILED} (Resend HTTP {code}): Resend edge/WAF rejected the request; verify RESEND_API_KEY, "
+                "sender domain verification, and User-Agent"
+            )
         return (
             f"{AUTH_FAILED} (Resend HTTP {code}): Resend rejected the key or the sender: check RESEND_API_KEY and that "
             "the sender's domain is verified in Resend"

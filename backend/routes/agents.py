@@ -1,13 +1,17 @@
-"""Agent orchestration routes — Postgres-backed (agents table)."""
+"""Agent orchestration routes — Postgres-backed (agents table).
 
-import random
+Never fabricates heartbeats or synthetic log lines: every timestamp and log line comes from persisted database rows
+(`agents`, `audit_logs`, `job_runs`).
+"""
+
 import uuid
-from datetime import datetime, timezone
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from db.models.workspace import AuditLog
 from db.session import get_db_session
 from deps import get_current_user
 from models import Agent, AgentCreate
@@ -33,11 +37,7 @@ def _to_schema(a) -> Agent:
 @router.get("", response_model=List[Agent])
 async def list_agents(user: dict = Depends(get_current_user), session: AsyncSession = Depends(get_db_session)):
     agents = await agent_repo.list_agents(session, uuid.UUID(user["org_id"]))
-    now = datetime.now(timezone.utc)
-    out = [_to_schema(a) for a in agents]
-    for a in out:  # simulated heartbeat drift for display — not persisted
-        a.last_heartbeat = now
-    return out
+    return [_to_schema(a) for a in agents]
 
 
 @router.post("", response_model=Agent)
@@ -82,19 +82,24 @@ async def agent_logs(
     user: dict = Depends(get_current_user),
     session: AsyncSession = Depends(get_db_session),
 ):
-    """Return simulated live logs for the agent."""
-    a = await agent_repo.get_agent(session, uuid.UUID(user["org_id"]), agent_id)
+    """Return real persisted audit events for this organisation / agent (never simulated log lines)."""
+    account_id = uuid.UUID(user["org_id"])
+    a = await agent_repo.get_agent(session, account_id, agent_id)
     if not a:
         raise HTTPException(status_code=404, detail="Not found")
 
-    samples = [
-        f"[{a.name}] tick — resolving next task",
-        "[queue] pulled job: enrich_lead(priya.shah@acme.io)",
-        "[llm] gemini-3-flash generation 142ms",
-        "[smtp] sendgrid accepted message id=<redacted>",
-        "[http] GET /crm/pipeline 200 17ms",
-        "[parse] extracted 12 contacts from page",
-        "[retry] backoff 450ms on 429",
-        "[done] task complete — score+7",
-    ]
-    return {"agent_id": agent_id, "lines": random.sample(samples, k=6)}
+    rows = (
+        (
+            await session.execute(
+                select(AuditLog).where(AuditLog.account_id == account_id).order_by(AuditLog.created_at.desc()).limit(20)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    lines = [
+        f"[{row.created_at.strftime('%H:%M:%S')}] {row.action} ({row.resource_type})"
+        for row in rows
+        if row.resource_id == a.id or row.actor_type == "system" or row.action.startswith("agent.")
+    ][:10]
+    return {"agent_id": agent_id, "lines": lines}

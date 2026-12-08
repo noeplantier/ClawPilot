@@ -181,12 +181,14 @@ def valid_offers(raw: object) -> Optional[dict[str, Any]]:
     return {"language": language, "default": default, "offers": offers}
 
 
-def offer_for(raw: object, state: str) -> Optional[dict[str, str]]:
-    """The offer this prospect receives, from what is known of its web presence, with the angle of that case."""
+def offer_for(raw: object, state: str, *, preferred_kind: Optional[str] = None) -> Optional[dict[str, str]]:
+    """The offer this prospect receives, from what is known of its web presence (or intelligent topic choice), with
+    the angle of that case."""
     found = valid_offers(raw)
     if found is None:
         return None
-    offers, kind = found["offers"], KIND_BY_STATE.get(state)
+    offers = found["offers"]
+    kind = preferred_kind if preferred_kind in OFFER_KINDS else KIND_BY_STATE.get(state)
     chosen = kind if kind in offers else found["default"]
     out = {**offers[chosen], "language": found["language"], "kind": chosen}
     if chosen in KIND_ANGLES:

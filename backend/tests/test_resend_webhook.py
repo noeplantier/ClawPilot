@@ -103,7 +103,7 @@ def test_what_is_not_a_permanent_bounce_or_a_complaint_about_this_message_change
     message_id, to, email_id = _message(org)
     assert _apply(_bounced(email_id, to, "Transient")) == "not_permanent"
     assert _apply(_bounced(email_id, "someone-else@other.example")) == "recipient_mismatch"
-    assert _apply({"type": "email.delivered", "data": {"email_id": email_id, "to": [to]}}) == "ignored"
+    assert _apply({"type": "email.unknown", "data": {"email_id": email_id, "to": [to]}}) == "ignored"
     assert _apply(_bounced(str(uuid.uuid4()), to)) == "unmatched"
     assert _apply({"type": "email.bounced", "data": {"to": [to]}}) == "no_email_id"
     smtp_id, smtp_to, smtp_email_id = _message(org, adapter="smtp")
@@ -112,8 +112,19 @@ def test_what_is_not_a_permanent_bounce_or_a_complaint_about_this_message_change
     assert _state(org, smtp_id) == ("sent", [], 0)
 
 
-def test_the_public_route_needs_the_event_id_and_ignores_other_events():
-    event = {"type": "email.delivered", "data": {"email_id": str(uuid.uuid4()), "to": ["a@b.example"]}}
+def test_delivered_and_opened_events_upgrade_status_separately_from_accepted():
+    org = _register("resend")
+    message_id, to, email_id = _message(org)
+    assert _apply({"type": "email.sent", "data": {"email_id": email_id, "to": [to]}}, "msg_s") == "accepted"
+    assert _state(org, message_id) == ("sent", [], 0)
+    assert _apply({"type": "email.delivered", "data": {"email_id": email_id, "to": [to]}}, "msg_d") == "delivered"
+    assert _state(org, message_id) == ("delivered", ["delivered"], 0)
+    assert _apply({"type": "email.opened", "data": {"email_id": email_id, "to": [to]}}, "msg_o") == "opened"
+    assert _state(org, message_id) == ("delivered", ["delivered", "opened"], 0)
+
+
+def test_the_public_route_needs_the_event_id_and_ignores_unknown_events():
+    event = {"type": "email.unknown", "data": {"email_id": str(uuid.uuid4()), "to": ["a@b.example"]}}
     ok = requests.post(f"{API}/webhooks/resend", json=event, headers={"svix-id": f"msg_{uuid.uuid4().hex}"})
     assert ok.status_code == 200 and ok.json() == {"ok": True, "outcome": "ignored"}
     missing = requests.post(f"{API}/webhooks/resend", json=event)

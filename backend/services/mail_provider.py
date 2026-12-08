@@ -23,7 +23,7 @@ import time
 import uuid
 from typing import Any, Callable, Optional
 
-from services import brevo_svc, feature_flags, resend_svc, sendgrid_svc, smtp_svc, twilio_svc
+from services import brevo_svc, feature_flags, resend_svc, sendgrid_svc, smtp_svc, twilio_svc, whatsapp_cloud_svc
 from services.outreach_os import channels
 from services.outreach_os.drafts import SenderIdentity
 
@@ -32,8 +32,9 @@ logger = logging.getLogger(__name__)
 NOT_CONFIGURED = {
     "email": "No e-mail provider is configured: set RESEND_API_KEY or BREVO_API_KEY, or SMTP_HOST, SMTP_USERNAME and "
     "SMTP_PASSWORD (with FEATURE_LIVE_SENDING=true), or SENDGRID_API_KEY and SENDGRID_FROM_EMAIL. Nothing was sent.",
-    "whatsapp": "No WhatsApp provider is configured: set TWILIO_ACCOUNT_SID (starting with AC), TWILIO_AUTH_TOKEN and "
-    "TWILIO_WHATSAPP_FROM. Nothing was sent.",
+    "whatsapp": "No WhatsApp provider is configured: set WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID "
+    "(Meta Cloud API) or TWILIO_ACCOUNT_SID (starting with AC), TWILIO_AUTH_TOKEN and TWILIO_WHATSAPP_FROM. "
+    "Nothing was sent.",
 }
 
 
@@ -55,6 +56,8 @@ def email_provider() -> Optional[str]:
 def whatsapp_provider() -> Optional[str]:
     if feature_flags.test_sink():
         return "sink"
+    if whatsapp_cloud_svc.is_configured():
+        return "whatsapp_cloud"
     return "twilio" if twilio_svc.is_configured() else None
 
 
@@ -185,10 +188,26 @@ def _send_live(to_email: str, subject: str, body: str, headers: dict[str, str]) 
     return {"status": "failed", "provider_id": None, "error": error, "ambiguous": result.status == "unknown"}
 
 
-def send_whatsapp(to_number: str, body: str) -> dict:
-    """Returns {status, provider_id, error}; `status` is "sent" or "failed"."""
+def send_whatsapp(
+    to_number: str,
+    body: str,
+    *,
+    template_name: Optional[str] = None,
+    template_language: Optional[str] = None,
+    template_params: Optional[list[str]] = None,
+) -> dict:
+    """Returns {status, provider_id, error, provider}; `status` is "sent" or "failed"."""
     if feature_flags.kill_switch():
-        return {"status": "failed", "provider_id": None, "error": "sending halted by the kill switch"}
-    if whatsapp_provider() == "sink":
-        return {"status": "sent", "provider_id": f"sink:{uuid.uuid4().hex[:12]}", "error": None}
-    return twilio_svc.send_whatsapp(to_number, body)
+        return {"status": "failed", "provider_id": None, "error": "sending halted by the kill switch", "provider": None}
+    provider = whatsapp_provider()
+    if provider == "sink":
+        return {"status": "sent", "provider_id": f"sink:{uuid.uuid4().hex[:12]}", "error": None, "provider": "sink"}
+    if provider == "whatsapp_cloud":
+        return whatsapp_cloud_svc.send_whatsapp(
+            to_number,
+            body,
+            template_name=template_name,
+            template_language=template_language,
+            template_params=template_params,
+        )
+    return {**twilio_svc.send_whatsapp(to_number, body), "provider": "twilio" if twilio_svc.is_configured() else None}

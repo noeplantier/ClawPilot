@@ -27,6 +27,7 @@ from services import (
     sendgrid_svc,
     smtp_svc,
     twilio_svc,
+    whatsapp_cloud_svc,
 )
 from services.outreach_os.normalize import normalize_email
 
@@ -157,7 +158,11 @@ def resend(get: Callable[..., Any] = requests.get) -> dict[str, Any]:
     try:
         response = get(
             f"{resend_svc.API_ROOT}/domains",
-            headers={"Authorization": f"Bearer {config.api_key}", "Accept": "application/json"},
+            headers={
+                "Authorization": f"Bearer {config.api_key}",
+                "Accept": "application/json",
+                "User-Agent": resend_svc.USER_AGENT,
+            },
             timeout=(5, 15),
             allow_redirects=False,
         )
@@ -279,6 +284,32 @@ def twilio(client: Optional[Callable[[str, str], Any]] = None) -> dict[str, Any]
     if state and state != "active":
         return _result("failed", f"The Twilio account is {state}.", started)
     return _result("passed", "Twilio accepted the credentials.", started)
+
+
+def whatsapp_cloud(get: Callable[..., Any] = requests.get) -> dict[str, Any]:
+    """Reads the phone number profile from Meta Graph API: proves token & phone ID without sending."""
+    cfg = whatsapp_cloud_svc.WhatsAppCloudConfig.from_env()
+    if cfg is None:
+        return _result("skipped", "WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID are not both set.")
+    started = time.monotonic()
+    try:
+        response = get(
+            f"{whatsapp_cloud_svc.GRAPH_ROOT}/{cfg.phone_number_id}",
+            params={"fields": "display_phone_number,verified_name,quality_rating"},
+            headers={"Authorization": f"Bearer {cfg.access_token}", "Accept": "application/json"},
+            timeout=(5, 15),
+            allow_redirects=False,
+        )
+    except requests.Timeout:
+        return _result("failed", "Meta WhatsApp Cloud API did not answer in time.", started)
+    except requests.RequestException as exc:
+        return _result("failed", f"Meta WhatsApp Cloud API unreachable ({type(exc).__name__}).", started)
+    code = int(response.status_code)
+    if code in (401, 403):
+        return _result("failed", f"Meta rejected WHATSAPP_ACCESS_TOKEN (HTTP {code}).", started)
+    if code != 200:
+        return _result("failed", f"Meta WhatsApp Cloud API answered HTTP {code}.", started)
+    return _result("passed", "Meta WhatsApp Cloud API accepted the credentials. Nothing was sent.", started)
 
 
 MODELS_SHOWN = 8

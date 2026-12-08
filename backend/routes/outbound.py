@@ -36,7 +36,7 @@ from models import (
 )
 from repositories import audit_repo, draft_repo, outbound_repo, outreach_repo, send_policy_repo
 from routes._refusal import refusal
-from services import feature_flags, imap_svc, inbox_sync, mail_provider, send_gate, smtp_svc
+from services import feature_flags, imap_svc, inbox_sync, mail_provider, send_gate, whatsapp_cloud_svc
 from services.outreach_os import channels
 from services.outreach_os import dispatch as dispatch_svc
 from services.outreach_os import drafts, sandbox
@@ -166,14 +166,15 @@ async def dispatch(
     return _out(message, created)
 
 
-# ---------------------------------------------------------------- SMTP connection test
-TEST_SUBJECT = "[Plantiers - OutreachOS] SMTP connection test"
+# ---------------------------------------------------------------- Live e-mail channel connection test
+TEST_SUBJECT = "[Plantiers - OutreachOS] Email channel connection test"
 
 
 def _test_body(sender: drafts.SenderIdentity) -> str:
     return (
-        "Ceci est un message de test technique envoyé depuis Plantiers - OutreachOS. Il vérifie la connexion SMTP et "
-        "l'authentification de l'expéditeur ; ce n'est pas un message de prospection.\n\n"
+        "Ceci est un message de test technique envoyé depuis Plantiers - OutreachOS. Il vérifie la connexion au canal "
+        "d'envoi (Resend, Brevo ou SMTP) et l'authentification de l'expéditeur ; ce n'est pas un message de "
+        "prospection.\n\n"
         f"Expéditeur : {sender.name}, {sender.company}, {sender.postal_address}\n"
         "Origine des données : aucune donnée de prospect ; l'adresse destinataire a été saisie par un administrateur.\n"
         f"Pour ne plus recevoir de test : écrivez à {sender.reply_to}.\n"
@@ -184,7 +185,7 @@ def _test_body(sender: drafts.SenderIdentity) -> str:
 async def smtp_test_send(
     payload: SmtpCheckIn, user: dict = Depends(decider), session: AsyncSession = Depends(get_db_session)
 ):
-    """Send ONE technical message to verify the real SMTP connection and the sender address, before any prospect.
+    """Send ONE technical message to verify the real e-mail channel (Resend, Brevo, or SMTP) before any prospect.
 
     Only to the sender's own address or to `OUTREACH_LIVE_ALLOWLIST` (never a prospect), only when live sending is on,
     through the same kill switch, pause and limits as everything else. Records an `email_sends` row (so it counts toward
@@ -213,10 +214,12 @@ async def smtp_test_send(
         raise await refuse(
             "sandbox_recipient", "A test only goes to the sender's own address or to OUTREACH_LIVE_ALLOWLIST"
         )
-    adapter = smtp_svc.adapter_from_env(extra_allowed=(own,))
+    adapter = mail_provider.live_adapter(extra_allowed=(own,))
     if adapter is None:
         raise await refuse(
-            "live_not_available", "SMTP settings are incomplete (SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD)"
+            "live_not_available",
+            "No e-mail channel is configured (RESEND_API_KEY, BREVO_API_KEY, or SMTP_HOST, SMTP_USERNAME, "
+            "SMTP_PASSWORD)",
         )
     try:
         await send_gate.check(session, account_id, "email")
@@ -232,7 +235,7 @@ async def smtp_test_send(
         body=body,
         sender_name=sender.name,
         sender_email=own,
-        idempotency_key=f"smtp-test:{uuid.uuid4()}",
+        idempotency_key=f"email-test:{uuid.uuid4()}",
         headers={"List-Unsubscribe": f"<mailto:{own}?subject=unsubscribe>"},
     )
     result = await asyncio.to_thread(adapter.send, message)
@@ -243,7 +246,7 @@ async def smtp_test_send(
         subject=TEST_SUBJECT,
         body=body,
         status="sent" if result.status == "sent" else "failed",
-        provider="smtp",
+        provider=adapter.name,
         provider_message_id=result.provider_id,
         error=result.error,
     )
@@ -312,6 +315,7 @@ async def whatsapp_test_send(
         to_number=to,
         body=body,
         status="sent" if result["status"] == "sent" else "failed",
+        provider=result.get("provider") or mail_provider.whatsapp_provider() or "twilio",
         provider_message_sid=result.get("provider_id"),
         error=result.get("error"),
     )
@@ -327,6 +331,26 @@ async def whatsapp_test_send(
     return WhatsAppCheckOut(
         status=result["status"], to=to, provider_message_id=result.get("provider_id"), error=result.get("error")
     )
+
+
+@router.get("/whatsapp-status")
+async def whatsapp_status(user: dict = Depends(get_current_user)):
+    """Real WhatsApp provider connectivity, approved template listing (Meta WABA), and setup checklist."""
+    active = mail_provider.whatsapp_provider()
+    templates_info = (
+        await asyncio.to_thread(whatsapp_cloud_svc.list_templates)
+        if whatsapp_cloud_svc.is_configured()
+        else {"configured": False, "templates": [], "reason": None}
+    )
+    return {
+        "provider": active,
+        "cloud_configured": whatsapp_cloud_svc.is_configured(),
+        "sandbox": feature_flags.sandbox(),
+        "live_phones_count": len(feature_flags.live_phones()),
+        "checklist": whatsapp_cloud_svc.setup_checklist(),
+        "templates": templates_info["templates"],
+        "templates_error": templates_info["reason"],
+    }
 
 
 # ---------------------------------------------------------------- inbound mailbox
@@ -347,7 +371,7 @@ async def sync_inbox(user: dict = Depends(decider), session: AsyncSession = Depe
 # ---------------------------------------------------------------- history
 @router.get("", response_model=list[OutboundMessageOut])
 async def list_messages(
-    status: Optional[str] = Query(default=None, pattern="^(sending|sent|failed|bounced|replied)$"),
+    status: Optional[str] = Query(default=None, pattern="^(sending|sent|delivered|failed|bounced|replied)$"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     user: dict = Depends(get_current_user),

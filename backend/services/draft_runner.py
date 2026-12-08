@@ -30,6 +30,7 @@ from services.outreach_os import ai_draft, credits
 from services.outreach_os import drafts as drafts_svc
 from services.outreach_os import email_footer
 from services.outreach_os import heat as heat_rules
+from services.outreach_os import topic_scoring
 from services.outreach_os.types import SignalState
 from services.outreach_os.unsubscribe import make_token
 
@@ -195,8 +196,19 @@ async def run_job(
                 reply_to=sender.reply_to,
                 whatsapp=sender.whatsapp,
             )
-            # the offer of THIS prospect, from what is known of its web presence (never a guess)
-            chosen_offer = ai_draft.offer_for(raw_offer, ctx.state) or offer
+            # Intelligent 3-topic evaluation from observed signals and persisted prospect metrics
+            effective_signals = await prospect_repo.effective_results(session, lead.id)
+            evaluation = topic_scoring.evaluate_lead(
+                vertical=lead.vertical,
+                website=lead.website if heat_rules.is_known(lead.website) else None,
+                results=effective_signals,
+                fit_score=lead.fit_score,
+                website_quality=lead.website_quality,
+                digital_maturity=lead.digital_maturity,
+                has_email=bool(lead.email),
+                has_phone=bool(lead.phone),
+            )
+            chosen_offer = ai_draft.offer_for(raw_offer, ctx.state, preferred_kind=evaluation.best_topic) or offer
             business, messages = lead.full_name, ai_draft.build_messages(ctx, chosen_offer)
             try:
                 chosen, cost = await credit_gate.reserve(session, account_id, 1, now())

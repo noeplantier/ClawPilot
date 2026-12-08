@@ -170,7 +170,7 @@ async def find_by_provider_ids(session: AsyncSession, provider_ids: list[str]) -
 async def latest_sent_to(session: AsyncSession, email: str) -> Optional[OutboundMessage]:
     rows = await session.execute(
         select(OutboundMessage)
-        .where(OutboundMessage.to_email == email, OutboundMessage.status.in_(("sent", "replied")))
+        .where(OutboundMessage.to_email == email, OutboundMessage.status.in_(("sent", "delivered", "replied")))
         .order_by(OutboundMessage.dispatched_at.desc())
         .limit(1)
     )

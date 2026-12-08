@@ -66,6 +66,7 @@ from services.outreach_os import email_footer
 from services.outreach_os import heat as heat_rules
 from services.outreach_os import pipeline
 from services.outreach_os import signals as sig
+from services.outreach_os import topic_scoring
 from services.outreach_os.normalize import normalize_domain, normalize_email, normalize_phone
 from services.outreach_os.scoring import ScoreConfig
 from services.outreach_os.sources import DEMO_SOURCE_NAME, FixtureDirectoryAdapter, FixtureSiteFetcher
@@ -789,6 +790,35 @@ async def review_draft(
         diff={"prospect_id": str(draft.lead_id), "dry_run": draft.dry_run},
     )
     return _draft_out(draft)
+
+
+@router.get("/{lead_id}/intelligence")
+async def prospect_intelligence(
+    lead_id: str,
+    user: dict = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+):
+    """Structured 3-topic commercial intelligence evaluation for this prospect (purely from persisted evidence)."""
+    lead = await _require_prospect(session, user, lead_id)
+    results = await prospect_repo.effective_results(session, lead.id)
+    evaluation = topic_scoring.evaluate_lead(
+        vertical=lead.vertical,
+        website=lead.website if heat_rules.is_known(lead.website) else None,
+        results=results,
+        fit_score=lead.fit_score,
+        website_quality=lead.website_quality,
+        digital_maturity=lead.digital_maturity,
+        has_email=bool(lead.email),
+        has_phone=bool(lead.phone),
+    )
+    return {
+        "lead_id": str(lead.id),
+        "company": lead.full_name,
+        "website": lead.website,
+        "city": lead.city,
+        "vertical": lead.vertical,
+        **evaluation.as_dict(),
+    }
 
 
 # ---------------------------------------------------------------- history / erasure

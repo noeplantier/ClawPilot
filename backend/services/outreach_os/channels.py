@@ -89,8 +89,8 @@ def select_adapter(
     if live_sending_enabled:
         if live_adapter is None:
             raise LiveSendingNotAvailable(
-                "FEATURE_LIVE_SENDING is on but the SMTP settings are incomplete (SMTP_HOST, SMTP_USERNAME, "
-                "SMTP_PASSWORD): refusing to send"
+                "FEATURE_LIVE_SENDING is on but no email provider is configured (RESEND_API_KEY, BREVO_API_KEY, or "
+                "SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD): refusing to send"
             )
         return live_adapter
     return DryRunEmailAdapter()

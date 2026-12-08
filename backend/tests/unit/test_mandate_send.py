@@ -158,6 +158,7 @@ def test_snapshot_reports_real_states_and_only_approved_drafts(monkeypatch):
         "planned": 1,
         "processing": 1,
         "accepted": 1,
+        "delivered": 0,
         "failed": 1,
         "bounced": 1,
         "reply": 1,

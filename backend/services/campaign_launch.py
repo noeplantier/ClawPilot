@@ -863,7 +863,7 @@ async def _send_one(
 
 
 def _outcome_of(message: OutboundMessage) -> Outcome:
-    if message.status in ("sent", "replied", "bounced"):
+    if message.status in ("sent", "delivered", "replied", "bounced"):
         return Outcome("accepted")
     if message.status == "failed":
         return Outcome("failed", (message.error or "send_failed")[:200])

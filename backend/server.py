@@ -27,10 +27,10 @@ from routes.launches import router as launches_router
 from routes.leads import router as leads_router
 from routes.mandates import router as mandates_router
 from routes.map_search import router as map_router
-from routes.outreach_mandates import router as outreach_mandates_router
 from routes.messages import router as messages_router
 from routes.notes import router as notes_router
 from routes.outbound import router as outbound_router
+from routes.outreach_mandates import router as outreach_mandates_router
 from routes.prospect_imports import router as prospect_imports_router
 from routes.prospecting import router as prospecting_router
 from routes.prospects import router as prospects_router

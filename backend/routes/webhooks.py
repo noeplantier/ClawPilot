@@ -12,12 +12,13 @@ import time
 import uuid
 from typing import List
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import PlainTextResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.session import get_db_session
 from repositories import activity_repo, campaign_repo, consent_repo, lead_repo, outreach_repo
-from services import resend_svc, resend_webhook, sendgrid_svc, twilio_svc
+from services import resend_svc, resend_webhook, sendgrid_svc, twilio_svc, whatsapp_cloud_svc
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
@@ -318,3 +319,134 @@ async def twilio_webhook(request: Request, session: AsyncSession = Depends(get_d
 
     await outreach_repo.mark_webhook_processed(session, webhook_log, error="noop: no matching handler")
     return {"ok": True, "kind": "noop"}
+
+
+# ---------------------------------------------------------------- Meta WhatsApp Business Cloud API webhook
+async def require_whatsapp_signature(request: Request) -> None:
+    """Verify Meta X-Hub-Signature-256 on POST /api/webhooks/whatsapp; fails closed in production."""
+    secret = whatsapp_cloud_svc.app_secret()
+    if not secret:
+        return _reject_or_warn_unverifiable("whatsapp_cloud", "WHATSAPP_APP_SECRET")
+    if not whatsapp_cloud_svc.verify_webhook_signature(
+        await request.body(), request.headers.get("X-Hub-Signature-256"), secret
+    ):
+        logger.warning("whatsapp cloud webhook rejected: invalid or missing signature")
+        raise HTTPException(status_code=403, detail="Invalid signature")
+
+
+@router.get("/whatsapp", response_class=PlainTextResponse)
+async def whatsapp_webhook_verify(
+    hub_mode: str = Query(default="", alias="hub.mode"),
+    hub_verify_token: str = Query(default="", alias="hub.verify_token"),
+    hub_challenge: str = Query(default="", alias="hub.challenge"),
+):
+    """Meta WhatsApp Cloud API webhook verification handshake."""
+    challenge = whatsapp_cloud_svc.verify_challenge(
+        hub_mode, hub_verify_token, hub_challenge, whatsapp_cloud_svc.verify_token()
+    )
+    if challenge is None:
+        raise HTTPException(status_code=403, detail="Invalid verification token")
+    return PlainTextResponse(challenge)
+
+
+@router.post("/whatsapp", dependencies=[Depends(require_whatsapp_signature)])
+async def whatsapp_cloud_webhook(request: Request, session: AsyncSession = Depends(get_db_session)):
+    """Handle Meta WhatsApp Cloud API delivery/read status updates and inbound messages."""
+    try:
+        payload = await request.json()
+    except Exception as exc:
+        return {"ok": False, "error": f"invalid json: {exc}"}
+    if not isinstance(payload, dict):
+        return {"ok": False, "error": "expected object"}
+
+    webhook_log = await outreach_repo.log_webhook_event(session, "whatsapp_cloud", None, payload)
+    status_map = {"sent": "sent", "delivered": "delivered", "read": "opened", "failed": "failed"}
+    processed = 0
+
+    for entry in payload.get("entry") or []:
+        if not isinstance(entry, dict):
+            continue
+        for change in entry.get("changes") or []:
+            value = change.get("value") if isinstance(change, dict) else None
+            if not isinstance(value, dict):
+                continue
+
+            for st in value.get("statuses") or []:
+                if not isinstance(st, dict):
+                    continue
+                wamid = st.get("id")
+                raw_status = str(st.get("status") or "").lower()
+                if not wamid or raw_status not in status_map:
+                    continue
+                new_status = status_map[raw_status]
+                send = await outreach_repo.upgrade_whatsapp_status_by_sid(session, str(wamid))
+                if send:
+                    send.status = new_status
+                    if send.account_id:
+                        if new_status == "opened" and send.campaign_id:
+                            await campaign_repo.increment_counters(
+                                session, send.account_id, str(send.campaign_id), opened=1
+                            )
+                        lead_id = (
+                            await consent_repo.get_lead_id_by_contact(session, send.contact_id)
+                            if send.contact_id
+                            else None
+                        )
+                        await outreach_repo.record_outreach_event(
+                            session,
+                            send.account_id,
+                            channel="whatsapp",
+                            event_type=new_status,
+                            campaign_id=str(send.campaign_id) if send.campaign_id else None,
+                            lead_id=str(lead_id) if lead_id else None,
+                            meta={"via": "whatsapp_cloud", "wamid": str(wamid)},
+                        )
+                    processed += 1
+
+            for msg in value.get("messages") or []:
+                if not isinstance(msg, dict):
+                    continue
+                sender_digits = str(msg.get("from") or "")
+                from_number = f"+{sender_digits.lstrip('+')}" if sender_digits else ""
+                text_body = ((msg.get("text") or {}).get("body") if isinstance(msg.get("text"), dict) else None) or ""
+                wamid = msg.get("id")
+                if not from_number or not text_body:
+                    continue
+                lead = await lead_repo.get_lead_by_phone(session, from_number)
+                org_id = lead.get("org_id") if lead else None
+                account_id = uuid.UUID(org_id) if org_id else None
+                await outreach_repo.create_whatsapp_send(
+                    session,
+                    account_id,
+                    direction="inbound",
+                    from_number=from_number,
+                    to_number=str((value.get("metadata") or {}).get("display_phone_number") or ""),
+                    body=text_body,
+                    status="replied",
+                    provider="whatsapp_cloud",
+                    provider_message_sid=str(wamid) if wamid else None,
+                )
+                if account_id:
+                    await outreach_repo.record_outreach_event(
+                        session,
+                        account_id,
+                        channel="whatsapp",
+                        event_type="replied",
+                        direction="inbound",
+                        lead_id=lead.get("id") if lead else None,
+                        meta={"via": "whatsapp_cloud", "body": text_body[:200]},
+                    )
+                    if lead and lead.get("contact_id") and _is_opt_out_message(text_body):
+                        await consent_repo.record_consent(
+                            session,
+                            account_id,
+                            uuid.UUID(lead["contact_id"]),
+                            channel="whatsapp",
+                            status="opted_out",
+                            source="whatsapp_stop_keyword",
+                            evidence={"wamid": str(wamid or ""), "body": text_body},
+                        )
+                processed += 1
+
+    await outreach_repo.mark_webhook_processed(session, webhook_log)
+    return {"ok": True, "processed": processed}
