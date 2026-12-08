@@ -119,7 +119,9 @@ async def outbound_totals(session: AsyncSession, account_id: uuid.UUID) -> dict:
 async def daily_series(session: AsyncSession, account_id: uuid.UUID, days: int, now: datetime) -> list[dict]:
     """Per UTC day: messages dispatched and replies recorded, zero-filled."""
     start = (now - timedelta(days=days - 1)).replace(hour=0, minute=0, second=0, microsecond=0)
-    sent_day = cast(OutboundMessage.dispatched_at, SqlDate)
+    # PostgreSQL casts timestamptz to date in the connection's timezone. Normalize first so UTC-day buckets do not
+    # depend on the database host's TZ setting (which can differ from the application host).
+    sent_day = cast(func.timezone("UTC", OutboundMessage.dispatched_at), SqlDate)
     sent = _pairs(
         (
             await session.execute(
@@ -133,7 +135,7 @@ async def daily_series(session: AsyncSession, account_id: uuid.UUID, days: int, 
             )
         )
     )
-    reply_day = cast(OutboundEvent.created_at, SqlDate)
+    reply_day = cast(func.timezone("UTC", OutboundEvent.created_at), SqlDate)
     replies = _pairs(
         (
             await session.execute(
@@ -148,7 +150,7 @@ async def daily_series(session: AsyncSession, account_id: uuid.UUID, days: int, 
             )
         )
     )
-    acquired_day = cast(Lead.created_at, SqlDate)
+    acquired_day = cast(func.timezone("UTC", Lead.created_at), SqlDate)
     acquisitions = _pairs(
         (
             await session.execute(

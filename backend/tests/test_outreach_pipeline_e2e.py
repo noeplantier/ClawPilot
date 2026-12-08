@@ -44,7 +44,7 @@ if (
 
 from sqlalchemy import select  # noqa: E402
 
-from db.models import CampaignDispatch, DraftJob, Lead, OutboundMessage  # noqa: E402
+from db.models import CampaignDispatch, DraftJob, Lead, OutboundMessage, SendPolicy  # noqa: E402
 from db.session import AsyncSessionLocal  # noqa: E402
 from repositories import draft_job_repo  # noqa: E402
 from services import draft_runner  # noqa: E402
@@ -239,6 +239,21 @@ def test_real_pipeline_through_campaign_queue_and_simulated_delivery():
         json={"max_per_day": 10, "max_per_hour": 10, "min_delay_seconds": 0},
     )
     assert limits.status_code == 200, limits.text
+
+    # Keep the test independent of wall-clock time: the production default is an 08:00–18:00 local send window.
+    async def open_test_send_window(session):
+        policy = (
+            await session.execute(
+                select(SendPolicy).where(SendPolicy.account_id == account_id, SendPolicy.channel == "email")
+            )
+        ).scalar_one()
+        policy.window_start_hour = 0
+        policy.window_end_hour = 24
+        policy.timezone_source = "account_default"
+        policy.account_default_timezone = "UTC"
+        await session.commit()
+
+    run_async(open_test_send_window)
     created = requests.post(f"{API}/launches", headers=headers, json={"name": f"E2E {token}", "size": 1})
     assert created.status_code == 200, created.text
     assert created.json()["selected"] == 1
@@ -274,7 +289,7 @@ def test_real_pipeline_through_campaign_queue_and_simulated_delivery():
         kwargs={"account_id": str(account_id), "now": due_at.astimezone(timezone.utc).isoformat()},
         queue="sends",
     ).get(timeout=45, propagate=True)
-    assert task_result["accepted"] == 1 and task_result["failed"] == 0
+    assert task_result["accepted"] == 1 and task_result["failed"] == 0, task_result
 
     async def outbound_row(session):
         return (
